@@ -1033,3 +1033,229 @@ public class DistributedCache_Uow_Deferred_Error_Notification_Tests : AbpIntegra
         }
     }
 }
+
+public class DistributedCache_Uow_Compatibility_Tests : AbpIntegratedTest<AbpCachingTestModule>
+{
+    private readonly IDistributedCache<PersonCacheItem> _personCache;
+    private readonly IHybridCache<PersonCacheItem> _hybridCache;
+    private readonly IUnitOfWorkManager _unitOfWorkManager;
+    private readonly ICurrentTenant _currentTenant;
+
+    public DistributedCache_Uow_Compatibility_Tests()
+    {
+        _personCache = GetRequiredService<IDistributedCache<PersonCacheItem>>();
+        _hybridCache = GetRequiredService<IHybridCache<PersonCacheItem>>();
+        _unitOfWorkManager = GetRequiredService<IUnitOfWorkManager>();
+        _currentTenant = GetRequiredService<ICurrentTenant>();
+    }
+
+    [Fact]
+    public async Task ConsiderUow_Without_Active_Uow_Should_Use_Shared_Cache_Directly()
+    {
+        _unitOfWorkManager.Current.ShouldBeNull();
+
+        var key1 = Guid.NewGuid().ToString();
+        var key2 = Guid.NewGuid().ToString();
+
+        _personCache.Set(key1, new PersonCacheItem("sync"), considerUow: true);
+        (await _personCache.GetAsync(key1))!.Name.ShouldBe("sync");
+        await _personCache.SetAsync(key2, new PersonCacheItem("async"), considerUow: true);
+        _personCache.Get(key2)!.Name.ShouldBe("async");
+
+        _personCache.GetMany(new[] { key1, key2 }, considerUow: true)
+            .Select(x => x.Value!.Name).ShouldBe(new[] { "sync", "async" });
+        (await _personCache.GetManyAsync(new[] { key1, key2 }, considerUow: true))
+            .Select(x => x.Value!.Name).ShouldBe(new[] { "sync", "async" });
+
+        _personCache.Remove(key1, considerUow: true);
+        (await _personCache.GetAsync(key1)).ShouldBeNull();
+        await _personCache.RemoveAsync(key2, considerUow: true);
+        (await _personCache.GetAsync(key2)).ShouldBeNull();
+
+        _personCache.SetMany(new[] { new KeyValuePair<string, PersonCacheItem>(key1, new PersonCacheItem("many")) }, considerUow: true);
+        (await _personCache.GetAsync(key1))!.Name.ShouldBe("many");
+        _personCache.RemoveMany(new[] { key1 }, considerUow: true);
+        (await _personCache.GetAsync(key1)).ShouldBeNull();
+
+        await _personCache.SetManyAsync(new[] { new KeyValuePair<string, PersonCacheItem>(key2, new PersonCacheItem("many")) }, considerUow: true);
+        (await _personCache.GetAsync(key2))!.Name.ShouldBe("many");
+        await _personCache.RemoveManyAsync(new[] { key2 }, considerUow: true);
+        (await _personCache.GetAsync(key2)).ShouldBeNull();
+
+        _personCache.GetOrAdd(key1, () => new PersonCacheItem("factory"), considerUow: true)!.Name.ShouldBe("factory");
+        (await _personCache.GetAsync(key1))!.Name.ShouldBe("factory");
+        (await _personCache.GetOrAddManyAsync(
+            new[] { key1, key2 },
+            missingKeys => Task.FromResult(missingKeys.Select(k => new KeyValuePair<string, PersonCacheItem>(k, new PersonCacheItem("many-factory"))).ToList()),
+            considerUow: true
+        )).Select(x => x.Value!.Name).ShouldBe(new[] { "factory", "many-factory" });
+        (await _personCache.GetAsync(key2))!.Name.ShouldBe("many-factory");
+
+        var hybridKey = Guid.NewGuid().ToString();
+        await _hybridCache.SetAsync(hybridKey, new PersonCacheItem("hybrid"), considerUow: true);
+        (await _hybridCache.GetOrCreateAsync(hybridKey, () => Task.FromResult(new PersonCacheItem("factory")), considerUow: true))!
+            .Name.ShouldBe("hybrid");
+        await _hybridCache.RemoveAsync(hybridKey, considerUow: true);
+        (await _hybridCache.GetOrCreateAsync(hybridKey, () => Task.FromResult(new PersonCacheItem("factory"))))!.Name.ShouldBe("factory");
+    }
+
+    [Fact]
+    public async Task Sync_Deferred_Operations_Should_Use_The_Tenant_At_Call_Time()
+    {
+        var removeKey = Guid.NewGuid().ToString();
+        var removeManyKey = Guid.NewGuid().ToString();
+        var setKey = Guid.NewGuid().ToString();
+        var setManyKey = Guid.NewGuid().ToString();
+        var tenantId = Guid.NewGuid();
+
+        foreach (var key in new[] { removeKey, removeManyKey })
+        {
+            _personCache.Set(key, new PersonCacheItem("host"));
+            using (_currentTenant.Change(tenantId))
+            {
+                _personCache.Set(key, new PersonCacheItem("tenant"));
+            }
+        }
+
+        using (var uow = _unitOfWorkManager.Begin(requiresNew: true))
+        {
+            using (_currentTenant.Change(tenantId))
+            {
+                _personCache.Remove(removeKey, considerUow: true);
+                _personCache.RemoveMany(new[] { removeManyKey }, considerUow: true);
+                _personCache.Set(setKey, new PersonCacheItem("tenant"), considerUow: true);
+                _personCache.SetMany(new[] { new KeyValuePair<string, PersonCacheItem>(setManyKey, new PersonCacheItem("tenant")) }, considerUow: true);
+            }
+
+            await uow.CompleteAsync();
+        }
+
+        _personCache.Get(removeKey)!.Name.ShouldBe("host");
+        _personCache.Get(removeManyKey)!.Name.ShouldBe("host");
+        _personCache.Get(setKey).ShouldBeNull();
+        _personCache.Get(setManyKey).ShouldBeNull();
+
+        using (_currentTenant.Change(tenantId))
+        {
+            _personCache.Get(removeKey).ShouldBeNull();
+            _personCache.Get(removeManyKey).ShouldBeNull();
+            _personCache.Get(setKey)!.Name.ShouldBe("tenant");
+            _personCache.Get(setManyKey)!.Name.ShouldBe("tenant");
+        }
+    }
+
+    [Fact]
+    public async Task GetOrAdd_Within_Uow_Should_Publish_Factory_Value_Only_On_Complete()
+    {
+        var syncKey = Guid.NewGuid().ToString();
+        var asyncKey = Guid.NewGuid().ToString();
+
+        using (var uow = _unitOfWorkManager.Begin(requiresNew: true))
+        {
+            _personCache.GetOrAdd(syncKey, () => new PersonCacheItem("sync"), considerUow: true)!.Name.ShouldBe("sync");
+            (await _personCache.GetOrAddAsync(asyncKey, () => Task.FromResult(new PersonCacheItem("async")), considerUow: true))!.Name.ShouldBe("async");
+
+            _personCache.GetOrAdd(syncKey, () => new PersonCacheItem("unexpected"), considerUow: true)!.Name.ShouldBe("sync");
+            (await _personCache.GetOrAddAsync(asyncKey, () => Task.FromResult(new PersonCacheItem("unexpected")), considerUow: true))!.Name.ShouldBe("async");
+
+            _personCache.Get(syncKey).ShouldBeNull();
+            (await _personCache.GetAsync(asyncKey)).ShouldBeNull();
+
+            await uow.CompleteAsync();
+        }
+
+        _personCache.Get(syncKey)!.Name.ShouldBe("sync");
+        (await _personCache.GetAsync(asyncKey))!.Name.ShouldBe("async");
+    }
+
+    [Fact]
+    public async Task Null_Set_Within_Uow_Should_Be_Ignored()
+    {
+        var removedKey = Guid.NewGuid().ToString();
+        var sharedKey = Guid.NewGuid().ToString();
+        await _personCache.SetAsync(removedKey, new PersonCacheItem("old"));
+        await _personCache.SetAsync(sharedKey, new PersonCacheItem("shared"));
+
+        using (var uow = _unitOfWorkManager.Begin(requiresNew: true))
+        {
+            await _personCache.RemoveAsync(removedKey, considerUow: true);
+            await _personCache.SetAsync(removedKey, null!, considerUow: true);
+            _personCache.Set(removedKey, null!, considerUow: true);
+            (await _personCache.GetAsync(removedKey, considerUow: true)).ShouldBeNull();
+
+            await _personCache.SetAsync(sharedKey, null!, considerUow: true);
+            _personCache.SetMany(new[] { new KeyValuePair<string, PersonCacheItem>(sharedKey, null!) }, considerUow: true);
+            (await _personCache.GetAsync(sharedKey, considerUow: true))!.Name.ShouldBe("shared");
+
+            await uow.CompleteAsync();
+        }
+
+        (await _personCache.GetAsync(removedKey)).ShouldBeNull();
+        (await _personCache.GetAsync(sharedKey))!.Name.ShouldBe("shared");
+    }
+
+    [Fact]
+    public async Task HybridCache_RemoveManyAsync_Should_Hide_Values_Until_Complete()
+    {
+        var key1 = Guid.NewGuid().ToString();
+        var key2 = Guid.NewGuid().ToString();
+        await _hybridCache.SetAsync(key1, new PersonCacheItem("old1"));
+        await _hybridCache.SetAsync(key2, new PersonCacheItem("old2"));
+
+        using (var uow = _unitOfWorkManager.Begin(requiresNew: true))
+        {
+            await _hybridCache.RemoveManyAsync(new[] { key1, key2 }, considerUow: true);
+
+            (await _hybridCache.GetOrCreateAsync(key1, () => Task.FromResult(new PersonCacheItem("factory1")), considerUow: true))!.Name.ShouldBe("factory1");
+            await _hybridCache.RemoveAsync(key1, considerUow: true);
+
+            (await _hybridCache.GetOrCreateAsync(key2, () => Task.FromResult(new PersonCacheItem("unexpected"))))!.Name.ShouldBe("old2");
+
+            await uow.CompleteAsync();
+        }
+
+        (await _hybridCache.GetOrCreateAsync(key1, () => Task.FromResult(new PersonCacheItem("after1"))))!.Name.ShouldBe("after1");
+        (await _hybridCache.GetOrCreateAsync(key2, () => Task.FromResult(new PersonCacheItem("after2"))))!.Name.ShouldBe("after2");
+    }
+}
+
+public class DistributedCache_Uow_Fallback_Provider_Sync_Tests : AbpIntegratedTest<AbpCachingTestModule>
+{
+    protected override void AfterAddApplication(IServiceCollection services)
+    {
+        services.Replace(ServiceDescriptor.Singleton<IDistributedCache, MemoryDistributedCache>());
+    }
+
+    [Fact]
+    public async Task Should_Apply_Uow_Rules_On_Fallback_Provider()
+    {
+        GetRequiredService<IDistributedCache>().ShouldNotBeAssignableTo<ICacheSupportsMultipleItems>();
+
+        var personCache = GetRequiredService<IDistributedCache<PersonCacheItem>>();
+        var keepKey = Guid.NewGuid().ToString();
+        var dropKey = Guid.NewGuid().ToString();
+        var setKey = Guid.NewGuid().ToString();
+        personCache.Set(keepKey, new PersonCacheItem("keep"));
+        personCache.Set(dropKey, new PersonCacheItem("drop"));
+
+        using (var uow = GetRequiredService<IUnitOfWorkManager>().Begin(requiresNew: true))
+        {
+            await personCache.RemoveManyAsync(new[] { dropKey }, considerUow: true);
+            personCache.SetMany(new[] { new KeyValuePair<string, PersonCacheItem>(setKey, new PersonCacheItem("set")) }, considerUow: true);
+
+            personCache.GetOrAddMany(
+                new[] { keepKey, dropKey, setKey },
+                missingKeys => missingKeys.Select(k => new KeyValuePair<string, PersonCacheItem>(k, new PersonCacheItem("factory"))).ToList(),
+                considerUow: true
+            ).Select(x => x.Value!.Name).ShouldBe(new[] { "keep", "factory", "set" });
+
+            personCache.Get(dropKey)!.Name.ShouldBe("drop");
+            personCache.Get(setKey).ShouldBeNull();
+
+            await uow.CompleteAsync();
+        }
+
+        personCache.Get(dropKey)!.Name.ShouldBe("factory");
+        personCache.Get(setKey)!.Name.ShouldBe("set");
+    }
+}
