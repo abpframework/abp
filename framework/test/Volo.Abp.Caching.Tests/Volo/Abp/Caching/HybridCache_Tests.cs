@@ -437,6 +437,7 @@ public class HybridCache_Tests : AbpIntegratedTest<AbpCachingTestModule>
         }
     }
 
+    [Fact]
     public async Task Cache_Should_Rollback_With_Uow_For_RemoveAsync()
     {
         const string key = "testkey";
@@ -458,7 +459,7 @@ public class HybridCache_Tests : AbpIntegratedTest<AbpCachingTestModule>
 
             cacheValue = await personCache.GetOrCreateAsync(key, () => Task.FromResult(new PersonCacheItem("john3")), considerUow: true);
             cacheValue.ShouldNotBeNull();
-            cacheValue.Name.ShouldBe("john");
+            cacheValue.Name.ShouldBe("john3");
 
             cacheValue = await personCache.GetOrCreateAsync(key, () => Task.FromResult(new PersonCacheItem("john3")), considerUow: false);
             cacheValue.ShouldNotBeNull();
