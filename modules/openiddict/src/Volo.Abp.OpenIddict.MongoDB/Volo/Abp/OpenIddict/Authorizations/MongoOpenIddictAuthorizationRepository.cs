@@ -126,7 +126,9 @@ public class MongoOpenIddictAuthorizationRepository : MongoDbRepository<OpenIddi
 
         return (await (await GetCollectionAsync(cancellationToken)).UpdateManyAsync(
             filter           : filter,
-            update           : Builders<OpenIddictAuthorization>.Update.Set(authorization => authorization.Status, OpenIddictConstants.Statuses.Revoked),
+            update           : Builders<OpenIddictAuthorization>.Update
+                .Set(authorization => authorization.Status, OpenIddictConstants.Statuses.Revoked)
+                .Set(authorization => authorization.ConcurrencyStamp, Guid.NewGuid().ToString("N")),
             options          : null,
             cancellationToken: cancellationToken)).MatchedCount;
     }
@@ -135,7 +137,9 @@ public class MongoOpenIddictAuthorizationRepository : MongoDbRepository<OpenIddi
     {
         return (await (await GetCollectionAsync(cancellationToken)).UpdateManyAsync(
             filter           : authorization => authorization.ApplicationId == applicationId,
-            update           : Builders<OpenIddictAuthorization>.Update.Set(authorization => authorization.Status, OpenIddictConstants.Statuses.Revoked),
+            update           : Builders<OpenIddictAuthorization>.Update
+                .Set(authorization => authorization.Status, OpenIddictConstants.Statuses.Revoked)
+                .Set(authorization => authorization.ConcurrencyStamp, Guid.NewGuid().ToString("N")),
             options          : null,
             cancellationToken: cancellationToken)).MatchedCount;
     }
@@ -144,7 +148,9 @@ public class MongoOpenIddictAuthorizationRepository : MongoDbRepository<OpenIddi
     {
         return (await (await GetCollectionAsync(cancellationToken)).UpdateManyAsync(
             filter           : authorization => authorization.Subject == subject,
-            update           : Builders<OpenIddictAuthorization>.Update.Set(authorization => authorization.Status, OpenIddictConstants.Statuses.Revoked),
+            update           : Builders<OpenIddictAuthorization>.Update
+                .Set(authorization => authorization.Status, OpenIddictConstants.Statuses.Revoked)
+                .Set(authorization => authorization.ConcurrencyStamp, Guid.NewGuid().ToString("N")),
             options          : null,
             cancellationToken: cancellationToken)).MatchedCount;
     }
