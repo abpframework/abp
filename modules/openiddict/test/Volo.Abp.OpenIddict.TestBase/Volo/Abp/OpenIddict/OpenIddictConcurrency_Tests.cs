@@ -236,6 +236,22 @@ public abstract class OpenIddictConcurrency_Tests<TStartupModule> : OpenIddictTe
     }
 
     [Fact]
+    public async Task Should_Throw_A_Concurrency_Exception_For_A_Stale_Token_Outside_A_Unit_Of_Work()
+    {
+        var id = await CreateTokenAsync();
+        var stale = await FindTokenAsync(id);
+
+        await InRequestAsync(manager => manager.RevokeByAuthorizationIdAsync(_testData.Authorization2Id.ToString()).AsTask());
+
+        // Like the token endpoint, which redeems tokens without an ambient unit of work.
+        using (var scope = ServiceProvider.CreateScope())
+        {
+            var tokenManager = scope.ServiceProvider.GetRequiredService<IOpenIddictTokenManager>();
+            await Should.ThrowAsync<OpenIddictExceptions.ConcurrencyException>(tokenManager.UpdateAsync(stale).AsTask());
+        }
+    }
+
+    [Fact]
     public async Task Should_Not_Update_An_Authorization_With_A_Stale_Copy()
     {
         var id = await CreateAuthorizationAsync();
