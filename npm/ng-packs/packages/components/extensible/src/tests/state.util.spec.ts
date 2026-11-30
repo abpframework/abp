@@ -164,6 +164,34 @@ describe('State Utils', () => {
       expect(editFormList.head.next.next.value.name).toBe('Foo');
       expect(editFormList.head.next.next.next.value.name).toBe('Foo_Text');
     });
+
+    it('should not add a table column for a property that is not available on get', async () => {
+      const entities = createMockEntities();
+      entities.Role.properties.Title.api.onGet.isAvailable = false;
+
+      const contributors = await lastValueFrom(
+        of(entities).pipe(mapEntitiesToContributors(injector, 'AbpIdentity'), take(1)),
+      );
+
+      const propList = new EntityPropList();
+      contributors.prop.Role.forEach(callback => callback(propList));
+
+      expect(propList.toArray().map(prop => prop.name)).toEqual(['IsHero', 'MyEnum', 'Foo_Text']);
+    });
+
+    it('should not add a table column for the text of a lookup property that is not available on get', async () => {
+      const entities = createMockEntities();
+      entities.Role.properties.Foo.api.onGet.isAvailable = false;
+
+      const contributors = await lastValueFrom(
+        of(entities).pipe(mapEntitiesToContributors(injector, 'AbpIdentity'), take(1)),
+      );
+
+      const propList = new EntityPropList();
+      contributors.prop.Role.forEach(callback => callback(propList));
+
+      expect(propList.toArray().map(prop => prop.name)).toEqual(['Title', 'IsHero', 'MyEnum']);
+    });
   });
 });
 
@@ -378,7 +406,7 @@ function createMockEntities(): Record<string, ObjectExtensions.EntityExtensionDt
           displayName: null,
           api: {
             onGet: {
-              isAvailable: false,
+              isAvailable: true,
             },
             onCreate: {
               isAvailable: true,

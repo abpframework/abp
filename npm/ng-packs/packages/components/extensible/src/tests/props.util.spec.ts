@@ -13,6 +13,10 @@ import {
   EntityPropsFactory,
 } from '../lib/models/entity-props';
 import { PropData } from '../lib/models/props';
+import {
+  isLocalizableTextValueResolver,
+  isTextValueResolver,
+} from '../lib/utils/text-value-resolver.util';
 
 class MockPropData<R = any> extends PropData<R> {
   getInjected: PropData<R>['getInjected'];
@@ -30,6 +34,20 @@ describe('Entity Prop Utils', () => {
 
       const bar = await valueResolver(propData).toPromise();
       expect(bar).toBe('bar');
+    });
+
+    it('should resolve undefined when extraProperties does not exist', async () => {
+      const valueResolver = createExtraPropertyValueResolver('foo');
+      const propData = new MockPropData({ extraProperties: null });
+
+      const value = await valueResolver(propData).toPromise();
+      expect(value).toBeUndefined();
+    });
+
+    it('should mark the resolver as a text value resolver', () => {
+      expect(isTextValueResolver(createExtraPropertyValueResolver('foo'))).toBe(true);
+      expect(isLocalizableTextValueResolver(createExtraPropertyValueResolver('foo'))).toBe(true);
+      expect(isTextValueResolver(() => null)).toBe(false);
     });
   });
 
@@ -264,6 +282,31 @@ describe('Entity Prop Utils', () => {
       expect(configState.getFeatureIsEnabled).not.toHaveBeenCalledWith('Feature3');
 
       expect(configState.getGlobalFeatureIsEnabled).toHaveBeenCalledWith('GlobalFeature1');
+    });
+
+    it('should remove the text of a lookup property when the lookup property is removed', () => {
+      const createProperty = (policy: any, ui: any) =>
+        ({
+          policy,
+          displayName: undefined,
+          api: undefined,
+          ui,
+          attributes: [],
+          configuration: undefined,
+          defaultValue: undefined,
+        }) as ObjectExtensions.EntityExtensionProperties[string];
+      const deniedPolicy = { permissions: { permissionNames: ['Permission1'], requiresAll: true } };
+
+      const properties: ObjectExtensions.EntityExtensionProperties = {
+        LookupId: createProperty(deniedPolicy, { lookup: { url: '/api/lookup' } }),
+        LookupId_Text: createProperty(undefined, undefined),
+        Denied: createProperty(deniedPolicy, undefined),
+        Denied_Text: createProperty(undefined, undefined),
+      };
+
+      checkPolicies(injector, properties);
+
+      expect(Object.keys(properties)).toEqual(['Denied_Text']);
     });
   });
 });

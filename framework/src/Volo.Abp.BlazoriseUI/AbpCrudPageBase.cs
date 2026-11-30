@@ -1,6 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
+using System.Net;
 using System.Threading.Tasks;
 using Blazorise;
 using Blazorise.DataGrid;
@@ -11,6 +13,7 @@ using Microsoft.Extensions.Localization;
 using Volo.Abp.Application.Dtos;
 using Volo.Abp.Application.Services;
 using Volo.Abp.AspNetCore.Components;
+using Volo.Abp.Data;
 using Volo.Abp.Localization;
 using Volo.Abp.Authorization;
 using Volo.Abp.BlazoriseUI.Components;
@@ -656,12 +659,21 @@ public abstract class AbpCrudPageBase<
                 continue;
             }
 
-            if (propertyInfo.IsAvailableToClients && propertyInfo.UI.OnTable.IsVisible)
+            if (propertyInfo.IsAvailableToClients && propertyInfo.Api.OnGet.IsAvailable && propertyInfo.UI.OnTable.IsVisible)
             {
-                if (propertyInfo.Name.EndsWith("_Text"))
+                var lookupPropertyDefinition = propertyInfo.Name.EndsWith("_Text")
+                    ? properties.SingleOrDefault(t => t.Name == propertyInfo.Name.RemovePostFix("_Text") && !t.UI.Lookup.Url.IsNullOrEmpty())
+                    : null;
+
+                if (lookupPropertyDefinition != null)
                 {
-                    var lookupPropertyName = propertyInfo.Name.RemovePostFix("_Text");
-                    var lookupPropertyDefinition = properties.SingleOrDefault(t => t.Name == lookupPropertyName)!;
+                    if (!lookupPropertyDefinition.IsAvailableToClients ||
+                        !lookupPropertyDefinition.Api.OnGet.IsAvailable ||
+                        !await ExtensionPropertyPolicyChecker.CheckPolicyAsync(lookupPropertyDefinition.Policy))
+                    {
+                        continue;
+                    }
+
                     tableColumns.Add(new TableColumn
                     {
                         Title = lookupPropertyDefinition.GetLocalizedDisplayName(StringLocalizerFactory),
@@ -686,7 +698,35 @@ public abstract class AbpCrudPageBase<
                     if (propertyInfo.Type.IsEnum)
                     {
                         column.ValueConverter = (val) =>
-                            AbpEnumLocalizer.GetString(propertyInfo.Type, val.As<ExtensibleObject>().ExtraProperties[propertyInfo.Name]!, new IStringLocalizer?[]{ StringLocalizerFactory.CreateDefaultOrNull() });
+                        {
+                            var enumValue = (val as IHasExtraProperties)?.GetProperty(propertyInfo.Name);
+                            if (enumValue == null)
+                            {
+                                return string.Empty;
+                            }
+
+                            if (enumValue is string enumText)
+                            {
+                                if (!Enum.TryParse(propertyInfo.Type, enumText, true, out var parsedEnumValue))
+                                {
+                                    return WebUtility.HtmlEncode(enumText);
+                                }
+
+                                enumValue = parsedEnumValue;
+                            }
+                            else if (enumValue.GetType() != propertyInfo.Type)
+                            {
+                                var typeCode = Type.GetTypeCode(enumValue.GetType());
+                                if (typeCode < TypeCode.SByte || typeCode > TypeCode.UInt64)
+                                {
+                                    return WebUtility.HtmlEncode(Convert.ToString(enumValue, CultureInfo.InvariantCulture) ?? string.Empty);
+                                }
+
+                                enumValue = Enum.ToObject(propertyInfo.Type, enumValue);
+                            }
+
+                            return WebUtility.HtmlEncode(AbpEnumLocalizer.GetString(propertyInfo.Type, enumValue, new IStringLocalizer?[] { StringLocalizerFactory.CreateDefaultOrNull() }));
+                        };
                     }
 
                     tableColumns.Add(column);

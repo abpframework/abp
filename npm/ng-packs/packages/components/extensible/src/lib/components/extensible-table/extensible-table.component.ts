@@ -22,7 +22,15 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AsyncPipe, isPlatformBrowser, NgComponentOutlet, NgTemplateOutlet } from '@angular/common';
 
-import { Observable, map, Subject, debounceTime, distinctUntilChanged } from 'rxjs';
+import {
+  Observable,
+  map,
+  Subject,
+  debounceTime,
+  distinctUntilChanged,
+  combineLatest,
+  of,
+} from 'rxjs';
 
 import { NgbTooltip } from '@ng-bootstrap/ng-bootstrap';
 import {
@@ -35,8 +43,10 @@ import {
 import {
   ABP,
   ConfigStateService,
+  escapeHtmlChars,
   ListService,
   LocalizationPipe,
+  LocalizationService,
   PermissionDirective,
   PermissionService,
   TimezoneService,
@@ -49,6 +59,11 @@ import {
 } from '@abp/ng.theme.shared';
 
 import { ePropType } from '../../enums/props.enum';
+import {
+  isLocalizableTextValueResolver,
+  isTextValueResolver,
+  localizeTextValue,
+} from '../../utils/text-value-resolver.util';
 import { EntityActionList } from '../../models/entity-actions';
 import { EntityProp, EntityPropList } from '../../models/entity-props';
 import { ReadonlyPropData } from '../../models/props';
@@ -99,6 +114,7 @@ export class ExtensibleTableComponent<R = any> implements AfterViewInit, OnDestr
   readonly getInjected = this.#injector.get.bind(this.#injector);
   protected readonly locale = inject(LOCALE_ID);
   protected readonly config = inject(ConfigStateService);
+  protected readonly localizationService = inject(LocalizationService);
   protected readonly timeZoneService = inject(TimezoneService);
   protected readonly entityPropTypeClasses = inject(ENTITY_PROP_TYPE_CLASSES);
   protected readonly permissionService = inject(PermissionService);
@@ -250,9 +266,11 @@ export class ExtensibleTableComponent<R = any> implements AfterViewInit, OnDestr
       const value = this.getContent(prop.value, propData);
 
       const propKey = `_${prop.value.name}`;
+      const isPlainText = this.isPlainText(prop.value);
       record[propKey] = {
         visible: prop.value.visible(propData),
-        value,
+        value: isPlainText ? this.getPlainTextContent(prop.value, value) : value,
+        isPlainText,
       };
       if (prop.value.component) {
         record[propKey].injector = Injector.create({
@@ -287,12 +305,38 @@ export class ExtensibleTableComponent<R = any> implements AfterViewInit, OnDestr
     return key;
   }
 
+  private isPlainText(prop: EntityProp<R>): boolean {
+    // The values produced by the framework resolvers are final texts: default cells escape them
+    // instead of rendering them as HTML or localizing them. Custom value resolvers may return HTML,
+    // and custom components receive the raw value.
+    return prop.type !== ePropType.Boolean && isTextValueResolver(prop.valueResolver);
+  }
+
+  private getPlainTextContent(prop: EntityProp<R>, content: Observable<any>): Observable<string> {
+    if (!isLocalizableTextValueResolver(prop.valueResolver)) {
+      return content.pipe(map(value => escapeHtmlChars(value ?? '')));
+    }
+
+    const resourceName = this.config.getOne('localization')?.defaultResourceName;
+    const texts = resourceName
+      ? this.localizationService.getResource$(resourceName)
+      : of(undefined);
+
+    return combineLatest([content, texts]).pipe(
+      map(([value, resourceTexts]) =>
+        escapeHtmlChars(localizeTextValue(value, resourceTexts) ?? ''),
+      ),
+    );
+  }
+
   getContent(prop: EntityProp<R>, data: ReadonlyPropData): Observable<string> {
     return prop.valueResolver(data).pipe(
       map(value => {
         switch (prop.type) {
           case ePropType.Boolean:
-            return this.getIcon(value);
+            return prop.isExtra && (value === undefined || value === null)
+              ? ''
+              : this.getIcon(value);
           case ePropType.Enum:
             return this.getEnum(value, prop.enumList || []);
           default:

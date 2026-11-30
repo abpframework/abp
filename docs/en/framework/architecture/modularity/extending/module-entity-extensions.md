@@ -71,6 +71,8 @@ New properties also appear in the data table of the related page:
 
 `SocialSecurityNumber` column comes into the table. Next sections will explain the option to hide this column from the data table.
 
+Property values are shown as plain text in the data table. Use a custom column component if you need to render HTML.
+
 ## Property Options
 
 There are some options that you can configure while defining a new property.
@@ -337,7 +339,7 @@ property =>
 }
 ````
 
-In addition to the `property.Api.OnUpdate`, you can set `property.Api.OnCreate` and `property.Api.OnGet` for a fine control the API endpoint.
+In addition to the `property.Api.OnUpdate`, you can set `property.Api.OnCreate` and `property.Api.OnGet` for a fine control the API endpoint. A property that is not available on `OnGet` is not shown on the data table. For a lookup property, this also applies to its text property (`<PropertyName>_Text`).
 
 ## Special Types
 
