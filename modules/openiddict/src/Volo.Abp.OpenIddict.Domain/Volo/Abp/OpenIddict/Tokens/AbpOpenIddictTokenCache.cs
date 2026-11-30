@@ -32,7 +32,7 @@ public class AbpOpenIddictTokenCache : AbpOpenIddictCacheBase<OpenIddictToken, O
 
     public virtual async IAsyncEnumerable<OpenIddictTokenModel> FindAsync(string subject, string client, string status, string type, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        var tokens = await ArrayCache.GetOrAddAsync($"{nameof(FindAsync)}_{subject}_{client}_{status}_{type}", async () =>
+        var tokens = await GetOrAddArrayAsync($"{nameof(FindAsync)}_{subject}_{client}_{status}_{type}", async () =>
         {
             var tokens = new List<OpenIddictTokenModel>();
             await foreach (var token in Store.FindAsync(subject, client, status, type, cancellationToken))
@@ -53,7 +53,7 @@ public class AbpOpenIddictTokenCache : AbpOpenIddictCacheBase<OpenIddictToken, O
     {
         Check.NotNullOrEmpty(identifier, nameof(identifier));
 
-        var tokens = await ArrayCache.GetOrAddAsync($"{nameof(FindByApplicationIdAsync)}_{identifier}", async () =>
+        var tokens = await GetOrAddArrayAsync($"{nameof(FindByApplicationIdAsync)}_{identifier}", async () =>
         {
             var tokens = new List<OpenIddictTokenModel>();
             await foreach (var token in Store.FindByApplicationIdAsync(identifier, cancellationToken))
@@ -74,7 +74,7 @@ public class AbpOpenIddictTokenCache : AbpOpenIddictCacheBase<OpenIddictToken, O
     {
         Check.NotNullOrEmpty(identifier, nameof(identifier));
 
-        var tokens = await ArrayCache.GetOrAddAsync($"{nameof(FindByAuthorizationIdAsync)}_{identifier}", async () =>
+        var tokens = await GetOrAddArrayAsync($"{nameof(FindByAuthorizationIdAsync)}_{identifier}", async () =>
         {
             var tokens = new List<OpenIddictTokenModel>();
             await foreach (var token in Store.FindByAuthorizationIdAsync(identifier, cancellationToken))
@@ -95,7 +95,7 @@ public class AbpOpenIddictTokenCache : AbpOpenIddictCacheBase<OpenIddictToken, O
     {
         Check.NotNullOrEmpty(identifier, nameof(identifier));
 
-        return await Cache.GetOrAddAsync($"{nameof(FindByIdAsync)}_{identifier}",  async () =>
+        return await GetOrAddAsync($"{nameof(FindByIdAsync)}_{identifier}",  async () =>
         {
             var token = await Store.FindByIdAsync(identifier, cancellationToken);
             if (token != null)
@@ -110,7 +110,7 @@ public class AbpOpenIddictTokenCache : AbpOpenIddictCacheBase<OpenIddictToken, O
     {
         Check.NotNullOrEmpty(identifier, nameof(identifier));
 
-        return await Cache.GetOrAddAsync($"{nameof(FindByReferenceIdAsync)}_{identifier}",  async () =>
+        return await GetOrAddAsync($"{nameof(FindByReferenceIdAsync)}_{identifier}",  async () =>
         {
             var token = await Store.FindByReferenceIdAsync(identifier, cancellationToken);
             if (token != null)
@@ -125,7 +125,7 @@ public class AbpOpenIddictTokenCache : AbpOpenIddictCacheBase<OpenIddictToken, O
     {
         Check.NotNullOrEmpty(subject, nameof(subject));
 
-        var tokens = await ArrayCache.GetOrAddAsync($"{nameof(FindBySubjectAsync)}_{subject}", async () =>
+        var tokens = await GetOrAddArrayAsync($"{nameof(FindBySubjectAsync)}_{subject}", async () =>
         {
             var tokens = new List<OpenIddictTokenModel>();
             await foreach (var token in Store.FindBySubjectAsync(subject, cancellationToken))
@@ -146,7 +146,7 @@ public class AbpOpenIddictTokenCache : AbpOpenIddictCacheBase<OpenIddictToken, O
     {
         await ArrayCache.RemoveManyAsync(new[]
         {
-            $"{nameof(FindAsync)}_{await Store.GetSubjectAsync(token, cancellationToken)}_{await Store.GetApplicationIdAsync(token, cancellationToken)}_{Store.GetStatusAsync(token, cancellationToken)}_{Store.GetTypeAsync(token, cancellationToken)}",
+            $"{nameof(FindAsync)}_{await Store.GetSubjectAsync(token, cancellationToken)}_{await Store.GetApplicationIdAsync(token, cancellationToken)}_{await Store.GetStatusAsync(token, cancellationToken)}_{await Store.GetTypeAsync(token, cancellationToken)}",
             $"{nameof(FindByApplicationIdAsync)}_{await Store.GetApplicationIdAsync(token, cancellationToken)}",
             $"{nameof(FindByAuthorizationIdAsync)}_{await Store.GetAuthorizationIdAsync(token, cancellationToken)}",
             $"{nameof(FindBySubjectAsync)}_{await Store.GetSubjectAsync(token, cancellationToken)}"

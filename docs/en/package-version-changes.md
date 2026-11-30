@@ -26,6 +26,11 @@
 |---------|-------------|-------------|-----|
 | MongoDB.Driver | 3.14.0 | 3.14.1 | #26538 |
 | Npgsql.EntityFrameworkCore.PostgreSQL | 11.0.0-rc.3 | 11.0.0 | #26540 |
+| OpenIddict.Abstractions | 7.9.0 | 7.10.0 | #26572 |
+| OpenIddict.Core | 7.9.0 | 7.10.0 | #26572 |
+| OpenIddict.Server.AspNetCore | 7.9.0 | 7.10.0 | #26572 |
+| OpenIddict.Validation.AspNetCore | 7.9.0 | 7.10.0 | #26572 |
+| OpenIddict.Validation.ServerIntegration | 7.9.0 | 7.10.0 | #26572 |
 
 ## 11.0.0-rc.2
 

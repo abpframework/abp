@@ -44,7 +44,7 @@ public class AbpOpenIddictAuthorizationCache : AbpOpenIddictCacheBase<OpenIddict
     {
         Check.NotNullOrEmpty(applicationId, nameof(applicationId));
 
-        var authorizations = await ArrayCache.GetOrAddAsync($"{nameof(FindByApplicationIdAsync)}_{applicationId}", async () =>
+        var authorizations = await GetOrAddArrayAsync($"{nameof(FindByApplicationIdAsync)}_{applicationId}", async () =>
         {
             var applications = new List<OpenIddictAuthorizationModel>();
             await foreach (var authorization in Store.FindByApplicationIdAsync(applicationId, cancellationToken))
@@ -65,7 +65,7 @@ public class AbpOpenIddictAuthorizationCache : AbpOpenIddictCacheBase<OpenIddict
     {
         Check.NotNullOrEmpty(id, nameof(id));
 
-        return await Cache.GetOrAddAsync($"{nameof(FindByIdAsync)}_{id}",
+        return await GetOrAddAsync($"{nameof(FindByIdAsync)}_{id}",
             async () => await Store.FindByIdAsync(id, cancellationToken), token: cancellationToken);
     }
 
@@ -73,7 +73,7 @@ public class AbpOpenIddictAuthorizationCache : AbpOpenIddictCacheBase<OpenIddict
     {
         Check.NotNullOrEmpty(subject, nameof(subject));
 
-        var authorizations = await ArrayCache.GetOrAddAsync($"{nameof(FindBySubjectAsync)}_{subject}", async () =>
+        var authorizations = await GetOrAddArrayAsync($"{nameof(FindBySubjectAsync)}_{subject}", async () =>
         {
             var applications = new List<OpenIddictAuthorizationModel>();
             await foreach (var authorization in Store.FindBySubjectAsync(subject, cancellationToken))

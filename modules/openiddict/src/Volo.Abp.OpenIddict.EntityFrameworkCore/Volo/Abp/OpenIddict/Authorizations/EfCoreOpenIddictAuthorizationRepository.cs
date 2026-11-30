@@ -96,23 +96,26 @@ public class EfCoreOpenIddictAuthorizationRepository : EfCoreRepository<IOpenIdd
             .WhereIf(!status.IsNullOrWhiteSpace(), x => x.Status == status)
             .WhereIf(!type.IsNullOrWhiteSpace(), x => x.Type == type);
 
-        return await query.ExecuteUpdateAsync(entity => entity.SetProperty(
-            authorization => authorization.Status, OpenIddictConstants.Statuses.Revoked), cancellationToken);
+        return await query.ExecuteUpdateAsync(entity => entity
+                .SetProperty(authorization => authorization.Status, OpenIddictConstants.Statuses.Revoked)
+                .SetProperty(authorization => authorization.ConcurrencyStamp, Guid.NewGuid().ToString("N")), cancellationToken);
     }
 
     public virtual async ValueTask<long> RevokeByApplicationIdAsync(Guid applicationId, CancellationToken cancellationToken = default)
     {
         return await (from authorization in await GetQueryableAsync()
             where authorization.ApplicationId == applicationId
-            select authorization).ExecuteUpdateAsync(entity => entity.SetProperty(
-            authorization => authorization.Status, OpenIddictConstants.Statuses.Revoked), cancellationToken);
+            select authorization).ExecuteUpdateAsync(entity => entity
+                .SetProperty(authorization => authorization.Status, OpenIddictConstants.Statuses.Revoked)
+                .SetProperty(authorization => authorization.ConcurrencyStamp, Guid.NewGuid().ToString("N")), cancellationToken);
     }
 
     public virtual async ValueTask<long> RevokeBySubjectAsync(string subject, CancellationToken cancellationToken = default)
     {
         return await (from authorization in await GetQueryableAsync()
             where authorization.Subject == subject
-            select authorization).ExecuteUpdateAsync(entity => entity.SetProperty(
-            authorization => authorization.Status, OpenIddictConstants.Statuses.Revoked), cancellationToken);
+            select authorization).ExecuteUpdateAsync(entity => entity
+                .SetProperty(authorization => authorization.Status, OpenIddictConstants.Statuses.Revoked)
+                .SetProperty(authorization => authorization.ConcurrencyStamp, Guid.NewGuid().ToString("N")), cancellationToken);
     }
 }
