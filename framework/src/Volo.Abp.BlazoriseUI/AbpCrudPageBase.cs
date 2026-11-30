@@ -722,7 +722,11 @@ public abstract class AbpCrudPageBase<
                                     return WebUtility.HtmlEncode(Convert.ToString(enumValue, CultureInfo.InvariantCulture) ?? string.Empty);
                                 }
 
-                                enumValue = Enum.ToObject(propertyInfo.Type, enumValue);
+                                // Numeric values are kept, so their localization keys (like "Enum:MyEnum.0") can be used.
+                                if (enumValue is Enum)
+                                {
+                                    enumValue = Enum.ToObject(propertyInfo.Type, enumValue);
+                                }
                             }
 
                             return WebUtility.HtmlEncode(AbpEnumLocalizer.GetString(propertyInfo.Type, enumValue, new IStringLocalizer?[] { StringLocalizerFactory.CreateDefaultOrNull() }));
