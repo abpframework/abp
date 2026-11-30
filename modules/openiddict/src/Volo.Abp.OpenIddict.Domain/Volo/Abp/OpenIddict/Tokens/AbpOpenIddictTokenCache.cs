@@ -71,7 +71,7 @@ public class AbpOpenIddictTokenCache : AbpOpenIddictCacheBase<OpenIddictToken, O
             yield break;
         }
 
-        var tokens = await ArrayCache.GetOrAddAsync($"{nameof(FindByApplicationIdAsync)}_{identifier}", async () =>
+        var tokens = await GetOrAddArrayAsync($"{nameof(FindByApplicationIdAsync)}_{identifier}", async () =>
         {
             var tokens = new List<OpenIddictTokenModel>();
             await foreach (var token in Store.FindByApplicationIdAsync(identifier, cancellationToken))
@@ -101,7 +101,7 @@ public class AbpOpenIddictTokenCache : AbpOpenIddictCacheBase<OpenIddictToken, O
             yield break;
         }
 
-        var tokens = await ArrayCache.GetOrAddAsync($"{nameof(FindByAuthorizationIdAsync)}_{identifier}", async () =>
+        var tokens = await GetOrAddArrayAsync($"{nameof(FindByAuthorizationIdAsync)}_{identifier}", async () =>
         {
             var tokens = new List<OpenIddictTokenModel>();
             await foreach (var token in Store.FindByAuthorizationIdAsync(identifier, cancellationToken))
@@ -127,7 +127,7 @@ public class AbpOpenIddictTokenCache : AbpOpenIddictCacheBase<OpenIddictToken, O
             return await Store.FindByIdAsync(identifier, cancellationToken);
         }
 
-        return await Cache.GetOrAddAsync($"{nameof(FindByIdAsync)}_{identifier}",  async () =>
+        return await GetOrAddAsync($"{nameof(FindByIdAsync)}_{identifier}",  async () =>
         {
             var token = await Store.FindByIdAsync(identifier, cancellationToken);
             if (token != null)
@@ -147,7 +147,7 @@ public class AbpOpenIddictTokenCache : AbpOpenIddictCacheBase<OpenIddictToken, O
             return await Store.FindByReferenceIdAsync(identifier, cancellationToken);
         }
 
-        return await Cache.GetOrAddAsync($"{nameof(FindByReferenceIdAsync)}_{identifier}",  async () =>
+        return await GetOrAddAsync($"{nameof(FindByReferenceIdAsync)}_{identifier}",  async () =>
         {
             var token = await Store.FindByReferenceIdAsync(identifier, cancellationToken);
             if (token != null)
@@ -171,7 +171,7 @@ public class AbpOpenIddictTokenCache : AbpOpenIddictCacheBase<OpenIddictToken, O
             yield break;
         }
 
-        var tokens = await ArrayCache.GetOrAddAsync($"{nameof(FindBySubjectAsync)}_{subject}", async () =>
+        var tokens = await GetOrAddArrayAsync($"{nameof(FindBySubjectAsync)}_{subject}", async () =>
         {
             var tokens = new List<OpenIddictTokenModel>();
             await foreach (var token in Store.FindBySubjectAsync(subject, cancellationToken))

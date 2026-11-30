@@ -142,7 +142,9 @@ public class MongoOpenIddictAuthorizationRepository : MongoDbRepository<OpenIddi
         cancellationToken = GetCancellationToken(cancellationToken);
         var collection = await GetCollectionAsync(cancellationToken);
         var sessionHandle = await GetSessionHandleAsync(cancellationToken);
-        var update = Builders<OpenIddictAuthorization>.Update.Set(authorization => authorization.Status, OpenIddictConstants.Statuses.Revoked);
+        var update = Builders<OpenIddictAuthorization>.Update
+            .Set(authorization => authorization.Status, OpenIddictConstants.Statuses.Revoked)
+            .Set(authorization => authorization.ConcurrencyStamp, Guid.NewGuid().ToString("N"));
 
         var result = sessionHandle != null
             ? await collection.UpdateManyAsync(sessionHandle, filter, update, cancellationToken: cancellationToken)

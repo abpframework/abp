@@ -241,20 +241,27 @@ public class DistributedCache<TCacheItem, TCacheKey> : IDistributedCache<TCacheI
     {
         hideErrors = hideErrors ?? _distributedCacheOption.HideErrors;
 
+        string? normalizedKey = null;
         if (ShouldConsiderUow(considerUow))
         {
-            var value = GetUnitOfWorkCache().GetOrDefault(key)?.GetUnRemovedValueOrNull();
-            if (value != null)
+            if (!TryNormalizeKey(key, hideErrors, out var uowKey))
             {
-                return value;
+                return null;
             }
+
+            if (GetUnitOfWorkCache().TryGetUowValue(uowKey, out var uowValue))
+            {
+                return uowValue;
+            }
+
+            normalizedKey = uowKey;
         }
 
         byte[]? cachedBytes;
 
         try
         {
-            cachedBytes = Cache.Get(NormalizeKey(key));
+            cachedBytes = Cache.Get(normalizedKey ?? NormalizeKey(key));
         }
         catch (Exception ex)
         {
@@ -287,26 +294,14 @@ public class DistributedCache<TCacheItem, TCacheKey> : IDistributedCache<TCacheI
             );
         }
 
-        var notCachedKeys = new List<TCacheKey>();
-        var cachedValues = new List<KeyValuePair<TCacheKey, TCacheItem?>>();
         if (ShouldConsiderUow(considerUow))
         {
-            var uowCache = GetUnitOfWorkCache();
-            foreach (var key in keyArray)
-            {
-                var value = uowCache.GetOrDefault(key)?.GetUnRemovedValueOrNull();
-                if (value != null)
-                {
-                    cachedValues.Add(new KeyValuePair<TCacheKey, TCacheItem?>(key, value));
-                }
-            }
-
-            notCachedKeys = keyArray.Except(cachedValues.Select(x => x.Key)).ToList();
-            if (!notCachedKeys.Any())
-            {
-                return cachedValues.ToArray();
-            }
+            return GetManyWithUnitOfWork(keyArray, cacheSupportsMultipleItems, hideErrors)?.ToCacheItems()
+                   ?? ToCacheItemsWithDefaultValues(keyArray);
         }
+
+        var notCachedKeys = new List<TCacheKey>();
+        var cachedValues = new List<KeyValuePair<TCacheKey, TCacheItem?>>();
 
         hideErrors = hideErrors ?? _distributedCacheOption.HideErrors;
         byte[]?[] cachedBytes;
@@ -377,26 +372,14 @@ public class DistributedCache<TCacheItem, TCacheKey> : IDistributedCache<TCacheI
             );
         }
 
-        var notCachedKeys = new List<TCacheKey>();
-        var cachedValues = new List<KeyValuePair<TCacheKey, TCacheItem?>>();
         if (ShouldConsiderUow(considerUow))
         {
-            var uowCache = GetUnitOfWorkCache();
-            foreach (var key in keyArray)
-            {
-                var value = uowCache.GetOrDefault(key)?.GetUnRemovedValueOrNull();
-                if (value != null)
-                {
-                    cachedValues.Add(new KeyValuePair<TCacheKey, TCacheItem?>(key, value));
-                }
-            }
-
-            notCachedKeys = keyArray.Except(cachedValues.Select(x => x.Key)).ToList();
-            if (!notCachedKeys.Any())
-            {
-                return cachedValues.ToArray();
-            }
+            return (await GetManyWithUnitOfWorkAsync(keyArray, cacheSupportsMultipleItems, hideErrors, CancellationTokenProvider.FallbackToProvider(token)))?.ToCacheItems()
+                   ?? ToCacheItemsWithDefaultValues(keyArray);
         }
+
+        var notCachedKeys = new List<TCacheKey>();
+        var cachedValues = new List<KeyValuePair<TCacheKey, TCacheItem?>>();
 
         hideErrors = hideErrors ?? _distributedCacheOption.HideErrors;
         byte[]?[] cachedBytes;
@@ -474,12 +457,18 @@ public class DistributedCache<TCacheItem, TCacheKey> : IDistributedCache<TCacheI
     {
         hideErrors = hideErrors ?? _distributedCacheOption.HideErrors;
 
+        string? normalizedKey = null;
         if (ShouldConsiderUow(considerUow))
         {
-            var value = GetUnitOfWorkCache().GetOrDefault(key)?.GetUnRemovedValueOrNull();
-            if (value != null)
+            normalizedKey = await NormalizeKeyOrNullAsync(key, hideErrors);
+            if (normalizedKey == null)
             {
-                return value;
+                return null;
+            }
+
+            if (GetUnitOfWorkCache().TryGetUowValue(normalizedKey, out var uowValue))
+            {
+                return uowValue;
             }
         }
 
@@ -488,7 +477,7 @@ public class DistributedCache<TCacheItem, TCacheKey> : IDistributedCache<TCacheI
         try
         {
             cachedBytes = await Cache.GetAsync(
-                NormalizeKey(key),
+                normalizedKey ?? NormalizeKey(key),
                 CancellationTokenProvider.FallbackToProvider(token)
             );
         }
@@ -544,19 +533,6 @@ public class DistributedCache<TCacheItem, TCacheKey> : IDistributedCache<TCacheI
 
             value = factory();
 
-            if (ShouldConsiderUow(considerUow))
-            {
-                var uowCache = GetUnitOfWorkCache();
-                if (uowCache.TryGetValue(key, out var item))
-                {
-                    item.SetValue(value);
-                }
-                else
-                {
-                    uowCache.Add(key, new UnitOfWorkCacheItem<TCacheItem>(value));
-                }
-            }
-
             Set(key, value, optionsFactory?.Invoke(), hideErrors, considerUow);
         }
 
@@ -599,19 +575,6 @@ public class DistributedCache<TCacheItem, TCacheKey> : IDistributedCache<TCacheI
 
             value = await factory();
 
-            if (ShouldConsiderUow(considerUow))
-            {
-                var uowCache = GetUnitOfWorkCache();
-                if (uowCache.TryGetValue(key, out var item))
-                {
-                    item.SetValue(value);
-                }
-                else
-                {
-                    uowCache.Add(key, new UnitOfWorkCacheItem<TCacheItem>(value));
-                }
-            }
-
             await SetAsync(key, value, optionsFactory?.Invoke(), hideErrors, considerUow, token);
         }
 
@@ -638,28 +601,14 @@ public class DistributedCache<TCacheItem, TCacheKey> : IDistributedCache<TCacheI
                 considerUow
             );
         }
+        else if (ShouldConsiderUow(considerUow))
+        {
+            return GetOrAddManyWithUnitOfWork(keyArray, cacheSupportsMultipleItems, factory, optionsFactory, hideErrors);
+        }
         else
         {
             var notCachedKeys = new List<TCacheKey>();
             var cachedValues = new List<KeyValuePair<TCacheKey, TCacheItem?>>();
-            if (ShouldConsiderUow(considerUow))
-            {
-                var uowCache = GetUnitOfWorkCache();
-                foreach (var key in keyArray)
-                {
-                    var value = uowCache.GetOrDefault(key)?.GetUnRemovedValueOrNull();
-                    if (value != null)
-                    {
-                        cachedValues.Add(new KeyValuePair<TCacheKey, TCacheItem?>(key, value));
-                    }
-                }
-
-                notCachedKeys = keyArray.Except(cachedValues.Select(x => x.Key)).ToList();
-                if (!notCachedKeys.Any())
-                {
-                    return cachedValues.ToArray();
-                }
-            }
 
             hideErrors = hideErrors ?? _distributedCacheOption.HideErrors;
             byte[]?[] cachedBytes;
@@ -729,28 +678,14 @@ public class DistributedCache<TCacheItem, TCacheKey> : IDistributedCache<TCacheI
                 hideErrors,
                 considerUow, token);
         }
+        else if (ShouldConsiderUow(considerUow))
+        {
+            return await GetOrAddManyWithUnitOfWorkAsync(keyArray, cacheSupportsMultipleItems, factory, optionsFactory, hideErrors, token);
+        }
         else
         {
             var notCachedKeys = new List<TCacheKey>();
             var cachedValues = new List<KeyValuePair<TCacheKey, TCacheItem?>>();
-            if (ShouldConsiderUow(considerUow))
-            {
-                var uowCache = GetUnitOfWorkCache();
-                foreach (var key in keyArray)
-                {
-                    var value = uowCache.GetOrDefault(key)?.GetUnRemovedValueOrNull();
-                    if (value != null)
-                    {
-                        cachedValues.Add(new KeyValuePair<TCacheKey, TCacheItem?>(key, value));
-                    }
-                }
-
-                notCachedKeys = keyArray.Except(cachedValues.Select(x => x.Key)).ToList();
-                if (!notCachedKeys.Any())
-                {
-                    return cachedValues.ToArray();
-                }
-            }
 
             hideErrors = hideErrors ?? _distributedCacheOption.HideErrors;
             byte[]?[] cachedBytes;
@@ -815,14 +750,14 @@ public class DistributedCache<TCacheItem, TCacheKey> : IDistributedCache<TCacheI
         bool? hideErrors = null,
         bool considerUow = false)
     {
-        void SetRealCache()
+        void SetRealCache(string? normalizedKey)
         {
             hideErrors = hideErrors ?? _distributedCacheOption.HideErrors;
 
             try
             {
                 Cache.Set(
-                    NormalizeKey(key),
+                    normalizedKey ?? NormalizeKey(key),
                     Serializer.Serialize(value),
                     options ?? DefaultCacheOptions
                 );
@@ -841,25 +776,22 @@ public class DistributedCache<TCacheItem, TCacheKey> : IDistributedCache<TCacheI
 
         if (ShouldConsiderUow(considerUow))
         {
-            var uowCache = GetUnitOfWorkCache();
-            if (uowCache.TryGetValue(key, out _))
+            if (value == null || !TryNormalizeKey(key, hideErrors, out var normalizedKey))
             {
-                uowCache[key].SetValue(value);
+                return;
             }
-            else
-            {
-                uowCache.Add(key, new UnitOfWorkCacheItem<TCacheItem>(value));
-            }
+
+            GetUnitOfWorkCache().SetUowValue(normalizedKey, value);
 
             UnitOfWorkManager.Current?.OnCompleted(() =>
             {
-                SetRealCache();
+                SetRealCache(normalizedKey);
                 return Task.CompletedTask;
             });
         }
         else
         {
-            SetRealCache();
+            SetRealCache(null);
         }
     }
     /// <summary>
@@ -880,14 +812,14 @@ public class DistributedCache<TCacheItem, TCacheKey> : IDistributedCache<TCacheI
         bool considerUow = false,
         CancellationToken token = default)
     {
-        async Task SetRealCache()
+        async Task SetRealCache(string? normalizedKey)
         {
             hideErrors = hideErrors ?? _distributedCacheOption.HideErrors;
 
             try
             {
                 await Cache.SetAsync(
-                    NormalizeKey(key),
+                    normalizedKey ?? NormalizeKey(key),
                     Serializer.Serialize(value),
                     options ?? DefaultCacheOptions,
                     CancellationTokenProvider.FallbackToProvider(token)
@@ -907,21 +839,24 @@ public class DistributedCache<TCacheItem, TCacheKey> : IDistributedCache<TCacheI
 
         if (ShouldConsiderUow(considerUow))
         {
-            var uowCache = GetUnitOfWorkCache();
-            if (uowCache.TryGetValue(key, out _))
+            if (value == null)
             {
-                uowCache[key].SetValue(value);
-            }
-            else
-            {
-                uowCache.Add(key, new UnitOfWorkCacheItem<TCacheItem>(value));
+                return;
             }
 
-            UnitOfWorkManager.Current?.OnCompleted(SetRealCache);
+            var normalizedKey = await NormalizeKeyOrNullAsync(key, hideErrors);
+            if (normalizedKey == null)
+            {
+                return;
+            }
+
+            GetUnitOfWorkCache().SetUowValue(normalizedKey, value);
+
+            UnitOfWorkManager.Current?.OnCompleted(() => SetRealCache(normalizedKey));
         }
         else
         {
-            await SetRealCache();
+            await SetRealCache(null);
         }
     }
 
@@ -946,14 +881,14 @@ public class DistributedCache<TCacheItem, TCacheKey> : IDistributedCache<TCacheI
             return;
         }
 
-        void SetRealCache()
+        void SetRealCache(Func<KeyValuePair<string, byte[]>[]> rawCacheItemsFactory)
         {
             hideErrors = hideErrors ?? _distributedCacheOption.HideErrors;
 
             try
             {
                 cacheSupportsMultipleItems.SetMany(
-                    ToRawCacheItems(itemsArray),
+                    rawCacheItemsFactory(),
                     options ?? DefaultCacheOptions
                 );
             }
@@ -971,29 +906,45 @@ public class DistributedCache<TCacheItem, TCacheKey> : IDistributedCache<TCacheI
 
         if (ShouldConsiderUow(considerUow))
         {
-            var uowCache = GetUnitOfWorkCache();
-
-            foreach (var pair in itemsArray)
+            var uowItems = itemsArray.Where(x => x.Value != null).ToArray();
+            if (uowItems.Length == 0)
             {
-                if (uowCache.TryGetValue(pair.Key, out _))
+                return;
+            }
+
+            var normalizedKeys = TryNormalizeKeys(uowItems.Select(x => x.Key).ToArray(), hideErrors);
+            if (normalizedKeys == null)
+            {
+                return;
+            }
+
+            var uowCache = GetUnitOfWorkCache();
+            for (var i = 0; i < uowItems.Length; i++)
+            {
+                uowCache.SetUowValue(normalizedKeys[i], uowItems[i].Value);
+            }
+
+            var currentTenant = UnitOfWorkManager.Current!.ServiceProvider.GetRequiredService<ICurrentTenant>();
+            var tenantId = currentTenant.Id;
+            var tenantName = currentTenant.Name;
+
+            KeyValuePair<string, byte[]>[] ToRawCacheItemsOfRegisteredTenant()
+            {
+                using (currentTenant.Change(tenantId, tenantName))
                 {
-                    uowCache[pair.Key].SetValue(pair.Value);
-                }
-                else
-                {
-                    uowCache.Add(pair.Key, new UnitOfWorkCacheItem<TCacheItem>(pair.Value));
+                    return ToRawCacheItems(uowItems);
                 }
             }
 
             UnitOfWorkManager.Current?.OnCompleted(() =>
             {
-                SetRealCache();
+                SetRealCache(ToRawCacheItemsOfRegisteredTenant);
                 return Task.CompletedTask;
             });
         }
         else
         {
-            SetRealCache();
+            SetRealCache(() => ToRawCacheItems(itemsArray));
         }
     }
 
@@ -1053,14 +1004,14 @@ public class DistributedCache<TCacheItem, TCacheKey> : IDistributedCache<TCacheI
             return;
         }
 
-        async Task SetRealCache()
+        async Task SetRealCache(Func<KeyValuePair<string, byte[]>[]> rawCacheItemsFactory)
         {
             hideErrors = hideErrors ?? _distributedCacheOption.HideErrors;
 
             try
             {
                 await cacheSupportsMultipleItems.SetManyAsync(
-                    ToRawCacheItems(itemsArray),
+                    rawCacheItemsFactory(),
                     options ?? DefaultCacheOptions,
                     CancellationTokenProvider.FallbackToProvider(token)
                 );
@@ -1079,25 +1030,41 @@ public class DistributedCache<TCacheItem, TCacheKey> : IDistributedCache<TCacheI
 
         if (ShouldConsiderUow(considerUow))
         {
-            var uowCache = GetUnitOfWorkCache();
-
-            foreach (var pair in itemsArray)
+            var uowItems = itemsArray.Where(x => x.Value != null).ToArray();
+            if (uowItems.Length == 0)
             {
-                if (uowCache.TryGetValue(pair.Key, out _))
+                return;
+            }
+
+            var normalizedKeys = await NormalizeKeysOrNullAsync(uowItems.Select(x => x.Key).ToArray(), hideErrors);
+            if (normalizedKeys == null)
+            {
+                return;
+            }
+
+            var uowCache = GetUnitOfWorkCache();
+            for (var i = 0; i < uowItems.Length; i++)
+            {
+                uowCache.SetUowValue(normalizedKeys[i], uowItems[i].Value);
+            }
+
+            var currentTenant = UnitOfWorkManager.Current!.ServiceProvider.GetRequiredService<ICurrentTenant>();
+            var tenantId = currentTenant.Id;
+            var tenantName = currentTenant.Name;
+
+            KeyValuePair<string, byte[]>[] ToRawCacheItemsOfRegisteredTenant()
+            {
+                using (currentTenant.Change(tenantId, tenantName))
                 {
-                    uowCache[pair.Key].SetValue(pair.Value);
-                }
-                else
-                {
-                    uowCache.Add(pair.Key, new UnitOfWorkCacheItem<TCacheItem>(pair.Value));
+                    return ToRawCacheItems(uowItems);
                 }
             }
 
-            UnitOfWorkManager.Current?.OnCompleted(SetRealCache);
+            UnitOfWorkManager.Current?.OnCompleted(() => SetRealCache(ToRawCacheItemsOfRegisteredTenant));
         }
         else
         {
-            await SetRealCache();
+            await SetRealCache(() => ToRawCacheItems(itemsArray));
         }
     }
 
@@ -1269,13 +1236,13 @@ public class DistributedCache<TCacheItem, TCacheKey> : IDistributedCache<TCacheI
         bool? hideErrors = null,
         bool considerUow = false)
     {
-        void RemoveRealCache()
+        void RemoveRealCache(string? normalizedKey)
         {
             hideErrors = hideErrors ?? _distributedCacheOption.HideErrors;
 
             try
             {
-                Cache.Remove(NormalizeKey(key));
+                Cache.Remove(normalizedKey ?? NormalizeKey(key));
             }
             catch (Exception ex)
             {
@@ -1291,21 +1258,22 @@ public class DistributedCache<TCacheItem, TCacheKey> : IDistributedCache<TCacheI
 
         if (ShouldConsiderUow(considerUow))
         {
-            var uowCache = GetUnitOfWorkCache();
-            if (uowCache.TryGetValue(key, out _))
+            if (!TryNormalizeKey(key, hideErrors, out var normalizedKey))
             {
-                uowCache[key].RemoveValue();
+                return;
             }
+
+            GetUnitOfWorkCache().MarkUowValueRemoved(normalizedKey);
 
             UnitOfWorkManager.Current?.OnCompleted(() =>
             {
-                RemoveRealCache();
+                RemoveRealCache(normalizedKey);
                 return Task.CompletedTask;
             });
         }
         else
         {
-            RemoveRealCache();
+            RemoveRealCache(null);
         }
     }
 
@@ -1323,13 +1291,13 @@ public class DistributedCache<TCacheItem, TCacheKey> : IDistributedCache<TCacheI
         bool considerUow = false,
         CancellationToken token = default)
     {
-        async Task RemoveRealCache()
+        async Task RemoveRealCache(string? normalizedKey)
         {
             hideErrors = hideErrors ?? _distributedCacheOption.HideErrors;
 
             try
             {
-                await Cache.RemoveAsync(NormalizeKey(key), CancellationTokenProvider.FallbackToProvider(token));
+                await Cache.RemoveAsync(normalizedKey ?? NormalizeKey(key), CancellationTokenProvider.FallbackToProvider(token));
             }
             catch (Exception ex)
             {
@@ -1345,17 +1313,19 @@ public class DistributedCache<TCacheItem, TCacheKey> : IDistributedCache<TCacheI
 
         if (ShouldConsiderUow(considerUow))
         {
-            var uowCache = GetUnitOfWorkCache();
-            if (uowCache.TryGetValue(key, out _))
+            var normalizedKey = await NormalizeKeyOrNullAsync(key, hideErrors);
+            if (normalizedKey == null)
             {
-                uowCache[key].RemoveValue();
+                return;
             }
 
-            UnitOfWorkManager.Current?.OnCompleted(RemoveRealCache);
+            GetUnitOfWorkCache().MarkUowValueRemoved(normalizedKey);
+
+            UnitOfWorkManager.Current?.OnCompleted(() => RemoveRealCache(normalizedKey));
         }
         else
         {
-            await RemoveRealCache();
+            await RemoveRealCache(null);
         }
     }
 
@@ -1368,14 +1338,14 @@ public class DistributedCache<TCacheItem, TCacheKey> : IDistributedCache<TCacheI
 
         if (Cache is ICacheSupportsMultipleItems cacheSupportsMultipleItems)
         {
-            void RemoveRealCache()
+            void RemoveRealCache(string[]? normalizedKeys)
             {
                 hideErrors = hideErrors ?? _distributedCacheOption.HideErrors;
 
                 try
                 {
                     cacheSupportsMultipleItems.RemoveMany(
-                        keyArray.Select(NormalizeKey)
+                        normalizedKeys ?? keyArray.Select(NormalizeKey)
                     );
                 }
                 catch (Exception ex)
@@ -1392,25 +1362,27 @@ public class DistributedCache<TCacheItem, TCacheKey> : IDistributedCache<TCacheI
 
             if (ShouldConsiderUow(considerUow))
             {
-                var uowCache = GetUnitOfWorkCache();
-
-                foreach (var key in keyArray)
+                var normalizedKeys = TryNormalizeKeys(keyArray, hideErrors);
+                if (normalizedKeys == null)
                 {
-                    if (uowCache.TryGetValue(key, out _))
-                    {
-                        uowCache[key].RemoveValue();
-                    }
+                    return;
+                }
+
+                var uowCache = GetUnitOfWorkCache();
+                foreach (var normalizedKey in normalizedKeys)
+                {
+                    uowCache.MarkUowValueRemoved(normalizedKey);
                 }
 
                 UnitOfWorkManager.Current?.OnCompleted(() =>
                 {
-                    RemoveRealCache();
+                    RemoveRealCache(normalizedKeys);
                     return Task.CompletedTask;
                 });
             }
             else
             {
-                RemoveRealCache();
+                RemoveRealCache(null);
             }
         }
         else
@@ -1432,14 +1404,14 @@ public class DistributedCache<TCacheItem, TCacheKey> : IDistributedCache<TCacheI
 
         if (Cache is ICacheSupportsMultipleItems cacheSupportsMultipleItems)
         {
-            async Task RemoveRealCache()
+            async Task RemoveRealCache(string[]? normalizedKeys)
             {
                 hideErrors = hideErrors ?? _distributedCacheOption.HideErrors;
 
                 try
                 {
                     await cacheSupportsMultipleItems.RemoveManyAsync(
-                        keyArray.Select(NormalizeKey), token);
+                        normalizedKeys ?? keyArray.Select(NormalizeKey), token);
                 }
                 catch (Exception ex)
                 {
@@ -1455,21 +1427,23 @@ public class DistributedCache<TCacheItem, TCacheKey> : IDistributedCache<TCacheI
 
             if (ShouldConsiderUow(considerUow))
             {
-                var uowCache = GetUnitOfWorkCache();
-
-                foreach (var key in keyArray)
+                var normalizedKeys = await NormalizeKeysOrNullAsync(keyArray, hideErrors);
+                if (normalizedKeys == null)
                 {
-                    if (uowCache.TryGetValue(key, out _))
-                    {
-                        uowCache[key].RemoveValue();
-                    }
+                    return;
                 }
 
-                UnitOfWorkManager.Current?.OnCompleted(RemoveRealCache);
+                var uowCache = GetUnitOfWorkCache();
+                foreach (var normalizedKey in normalizedKeys)
+                {
+                    uowCache.MarkUowValueRemoved(normalizedKey);
+                }
+
+                UnitOfWorkManager.Current?.OnCompleted(() => RemoveRealCache(normalizedKeys));
             }
             else
             {
-                await RemoveRealCache();
+                await RemoveRealCache(null);
             }
         }
         else
@@ -1558,7 +1532,7 @@ public class DistributedCache<TCacheItem, TCacheKey> : IDistributedCache<TCacheI
         return UowCacheName + CacheName;
     }
 
-    protected virtual Dictionary<TCacheKey, UnitOfWorkCacheItem<TCacheItem>> GetUnitOfWorkCache()
+    protected virtual Dictionary<string, UnitOfWorkCacheItem<TCacheItem>> GetUnitOfWorkCache()
     {
         if (UnitOfWorkManager.Current == null)
         {
@@ -1566,6 +1540,283 @@ public class DistributedCache<TCacheItem, TCacheKey> : IDistributedCache<TCacheI
         }
 
         return UnitOfWorkManager.Current.GetOrAddItem(GetUnitOfWorkCacheKey(),
-            key => new Dictionary<TCacheKey, UnitOfWorkCacheItem<TCacheItem>>());
+            key => new Dictionary<string, UnitOfWorkCacheItem<TCacheItem>>());
+    }
+
+    private bool TryNormalizeKey(TCacheKey key, bool? hideErrors, out string normalizedKey)
+    {
+        try
+        {
+            normalizedKey = NormalizeKey(key);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            if ((hideErrors ?? _distributedCacheOption.HideErrors) == true)
+            {
+                HandleException(ex);
+                normalizedKey = default!;
+                return false;
+            }
+
+            throw;
+        }
+    }
+
+    private string[]? TryNormalizeKeys(TCacheKey[] keys, bool? hideErrors)
+    {
+        try
+        {
+            return keys.Select(NormalizeKey).ToArray();
+        }
+        catch (Exception ex)
+        {
+            if ((hideErrors ?? _distributedCacheOption.HideErrors) == true)
+            {
+                HandleException(ex);
+                return null;
+            }
+
+            throw;
+        }
+    }
+
+    private async Task<string?> NormalizeKeyOrNullAsync(TCacheKey key, bool? hideErrors)
+    {
+        try
+        {
+            return NormalizeKey(key);
+        }
+        catch (Exception ex)
+        {
+            if ((hideErrors ?? _distributedCacheOption.HideErrors) == true)
+            {
+                await HandleExceptionAsync(ex);
+                return null;
+            }
+
+            throw;
+        }
+    }
+
+    private async Task<string[]?> NormalizeKeysOrNullAsync(TCacheKey[] keys, bool? hideErrors)
+    {
+        try
+        {
+            return keys.Select(NormalizeKey).ToArray();
+        }
+        catch (Exception ex)
+        {
+            if ((hideErrors ?? _distributedCacheOption.HideErrors) == true)
+            {
+                await HandleExceptionAsync(ex);
+                return null;
+            }
+
+            throw;
+        }
+    }
+
+    private UnitOfWorkBatch? GetManyWithUnitOfWork(
+        TCacheKey[] keys,
+        ICacheSupportsMultipleItems cache,
+        bool? hideErrors)
+    {
+        hideErrors = hideErrors ?? _distributedCacheOption.HideErrors;
+
+        var normalizedKeys = TryNormalizeKeys(keys, hideErrors);
+        if (normalizedKeys == null)
+        {
+            return null;
+        }
+
+        var batch = new UnitOfWorkBatch(keys, normalizedKeys);
+        var readKeys = batch.ResolveFromUnitOfWork(GetUnitOfWorkCache());
+        if (readKeys.Length == 0)
+        {
+            return batch;
+        }
+
+        byte[]?[] cachedBytes;
+
+        try
+        {
+            cachedBytes = cache.GetMany(readKeys.Select(x => x.Value));
+        }
+        catch (Exception ex)
+        {
+            if (hideErrors == true)
+            {
+                HandleException(ex);
+                return null;
+            }
+
+            throw;
+        }
+
+        batch.AddValues(ToCacheItems(cachedBytes, readKeys.Select(x => x.Key).ToArray()));
+        return batch;
+    }
+
+    private async Task<UnitOfWorkBatch?> GetManyWithUnitOfWorkAsync(
+        TCacheKey[] keys,
+        ICacheSupportsMultipleItems cache,
+        bool? hideErrors,
+        CancellationToken token)
+    {
+        hideErrors = hideErrors ?? _distributedCacheOption.HideErrors;
+
+        var normalizedKeys = await NormalizeKeysOrNullAsync(keys, hideErrors);
+        if (normalizedKeys == null)
+        {
+            return null;
+        }
+
+        var batch = new UnitOfWorkBatch(keys, normalizedKeys);
+        var readKeys = batch.ResolveFromUnitOfWork(GetUnitOfWorkCache());
+        if (readKeys.Length == 0)
+        {
+            return batch;
+        }
+
+        byte[]?[] cachedBytes;
+
+        try
+        {
+            cachedBytes = await cache.GetManyAsync(readKeys.Select(x => x.Value), token);
+        }
+        catch (Exception ex)
+        {
+            if (hideErrors == true)
+            {
+                await HandleExceptionAsync(ex);
+                return null;
+            }
+
+            throw;
+        }
+
+        batch.AddValues(ToCacheItems(cachedBytes, readKeys.Select(x => x.Key).ToArray()));
+        return batch;
+    }
+
+    private KeyValuePair<TCacheKey, TCacheItem?>[] GetOrAddManyWithUnitOfWork(
+        TCacheKey[] keys,
+        ICacheSupportsMultipleItems cache,
+        Func<IEnumerable<TCacheKey>, List<KeyValuePair<TCacheKey, TCacheItem>>> factory,
+        Func<DistributedCacheEntryOptions>? optionsFactory,
+        bool? hideErrors)
+    {
+        var batch = GetManyWithUnitOfWork(keys, cache, hideErrors);
+        if (batch == null)
+        {
+            return ToCacheItemsWithDefaultValues(keys);
+        }
+
+        var missingKeys = batch.GetMissingKeys();
+        if (!missingKeys.Any())
+        {
+            return batch.ToCacheItems();
+        }
+
+        var missingValues = factory.Invoke(missingKeys).ToArray();
+
+        SetMany(missingValues, optionsFactory?.Invoke(), hideErrors, considerUow: true);
+
+        batch.AddValues(missingValues.Select(x => new KeyValuePair<TCacheKey, TCacheItem?>(x.Key, x.Value)));
+        return batch.ToCacheItems();
+    }
+
+    private async Task<KeyValuePair<TCacheKey, TCacheItem?>[]> GetOrAddManyWithUnitOfWorkAsync(
+        TCacheKey[] keys,
+        ICacheSupportsMultipleItems cache,
+        Func<IEnumerable<TCacheKey>, Task<List<KeyValuePair<TCacheKey, TCacheItem>>>> factory,
+        Func<DistributedCacheEntryOptions>? optionsFactory,
+        bool? hideErrors,
+        CancellationToken token)
+    {
+        var batch = await GetManyWithUnitOfWorkAsync(keys, cache, hideErrors, token);
+        if (batch == null)
+        {
+            return ToCacheItemsWithDefaultValues(keys);
+        }
+
+        var missingKeys = batch.GetMissingKeys();
+        if (!missingKeys.Any())
+        {
+            return batch.ToCacheItems();
+        }
+
+        var missingValues = (await factory.Invoke(missingKeys)).ToArray();
+
+        await SetManyAsync(missingValues, optionsFactory?.Invoke(), hideErrors, considerUow: true, token);
+
+        batch.AddValues(missingValues.Select(x => new KeyValuePair<TCacheKey, TCacheItem?>(x.Key, x.Value)));
+        return batch.ToCacheItems();
+    }
+
+    private sealed class UnitOfWorkBatch
+    {
+        private readonly TCacheKey[] _keys;
+
+        private readonly string[] _normalizedKeys;
+
+        private readonly Dictionary<TCacheKey, string> _normalizedKeyMap = new();
+
+        private readonly Dictionary<string, TCacheItem?> _values = new();
+
+        public UnitOfWorkBatch(TCacheKey[] keys, string[] normalizedKeys)
+        {
+            _keys = keys;
+            _normalizedKeys = normalizedKeys;
+
+            for (var i = 0; i < keys.Length; i++)
+            {
+                _normalizedKeyMap[keys[i]] = normalizedKeys[i];
+            }
+        }
+
+        public KeyValuePair<TCacheKey, string>[] ResolveFromUnitOfWork(Dictionary<string, UnitOfWorkCacheItem<TCacheItem>> uowCache)
+        {
+            var unresolvedKeys = new List<KeyValuePair<TCacheKey, string>>();
+            var unresolvedNormalizedKeys = new HashSet<string>();
+
+            for (var i = 0; i < _keys.Length; i++)
+            {
+                if (uowCache.TryGetUowValue(_normalizedKeys[i], out var value))
+                {
+                    _values[_normalizedKeys[i]] = value;
+                }
+                else if (unresolvedNormalizedKeys.Add(_normalizedKeys[i]))
+                {
+                    unresolvedKeys.Add(new KeyValuePair<TCacheKey, string>(_keys[i], _normalizedKeys[i]));
+                }
+            }
+
+            return unresolvedKeys.ToArray();
+        }
+
+        public void AddValues(IEnumerable<KeyValuePair<TCacheKey, TCacheItem?>> items)
+        {
+            foreach (var item in items)
+            {
+                if (item.Value != null && _normalizedKeyMap.TryGetValue(item.Key, out var normalizedKey))
+                {
+                    _values[normalizedKey] = item.Value;
+                }
+            }
+        }
+
+        public List<TCacheKey> GetMissingKeys()
+        {
+            return _keys.Where((_, i) => _values.GetOrDefault(_normalizedKeys[i]) == null).ToList();
+        }
+
+        public KeyValuePair<TCacheKey, TCacheItem?>[] ToCacheItems()
+        {
+            return _keys
+                .Select((key, i) => new KeyValuePair<TCacheKey, TCacheItem?>(key, _values.GetOrDefault(_normalizedKeys[i])))
+                .ToArray();
+        }
     }
 }

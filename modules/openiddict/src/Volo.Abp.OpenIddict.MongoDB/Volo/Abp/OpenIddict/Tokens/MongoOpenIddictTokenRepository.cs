@@ -108,7 +108,7 @@ public class MongoOpenIddictTokenRepository : MongoDbRepository<OpenIddictMongoD
             .Where(x => x.CreationDate < date)
             .Where(x => (x.Status != OpenIddictConstants.Statuses.Inactive &&
                          x.Status != OpenIddictConstants.Statuses.Valid) ||
-                        authorizationIds.Contains(x.Id) ||
+                        (x.AuthorizationId != null && authorizationIds.Contains(x.AuthorizationId.Value)) ||
                         x.ExpirationDate < DateTime.UtcNow)
             .OrderBy(x => x.Id)
             .ToListAsync(GetCancellationToken(cancellationToken));
@@ -165,7 +165,9 @@ public class MongoOpenIddictTokenRepository : MongoDbRepository<OpenIddictMongoD
         cancellationToken = GetCancellationToken(cancellationToken);
         var collection = await GetCollectionAsync(cancellationToken);
         var sessionHandle = await GetSessionHandleAsync(cancellationToken);
-        var update = Builders<OpenIddictToken>.Update.Set(token => token.Status, OpenIddictConstants.Statuses.Revoked);
+        var update = Builders<OpenIddictToken>.Update
+            .Set(token => token.Status, OpenIddictConstants.Statuses.Revoked)
+            .Set(token => token.ConcurrencyStamp, Guid.NewGuid().ToString("N"));
 
         var result = sessionHandle != null
             ? await collection.UpdateManyAsync(sessionHandle, filter, update, cancellationToken: cancellationToken)
