@@ -206,16 +206,21 @@ public class AbpHybridCache<TCacheItem, TCacheKey> : IHybridCache<TCacheItem, TC
         {
             using (await SyncSemaphore.LockAsync(token))
             {
+                var isRemovedInUow = false;
                 if (ShouldConsiderUow(considerUow))
                 {
-                    value = GetUnitOfWorkCache().GetOrDefault(key)?.GetUnRemovedValueOrNull();
-                    if (value != null)
+                    if (GetUnitOfWorkCache().TryGetUowValue(NormalizeKey(key), out var uowValue))
                     {
-                        return value;
+                        if (uowValue != null)
+                        {
+                            return uowValue;
+                        }
+
+                        isRemovedInUow = true;
                     }
                 }
 
-                if (await DistributedCache.GetAsync(NormalizeKey(key), token) != null)
+                if (!isRemovedInUow && await DistributedCache.GetAsync(NormalizeKey(key), token) != null)
                 {
                     // Because HybridCache wraps the cache in L2(distributed cache), we can’t unwrap it directly and can only retrieve the value through its API
                     return await HybridCache.GetOrCreateAsync(
@@ -227,19 +232,6 @@ public class AbpHybridCache<TCacheItem, TCacheKey> : IHybridCache<TCacheItem, TC
                 }
 
                 value = await factory();
-
-                if (ShouldConsiderUow(considerUow))
-                {
-                    var uowCache = GetUnitOfWorkCache();
-                    if (uowCache.TryGetValue(key, out var item))
-                    {
-                        item.SetValue(value);
-                    }
-                    else
-                    {
-                        uowCache.Add(key, new UnitOfWorkCacheItem<TCacheItem>(value));
-                    }
-                }
 
                 await SetAsync(key, value, optionsFactory?.Invoke(), hideErrors, considerUow, token);
             }
@@ -276,7 +268,7 @@ public class AbpHybridCache<TCacheItem, TCacheKey> : IHybridCache<TCacheItem, TC
         bool considerUow = false,
         CancellationToken token = default)
     {
-        async Task SetRealCache()
+        async Task SetRealCache(string? normalizedKey)
         {
             token = CancellationTokenProvider.FallbackToProvider(token);
             hideErrors ??= DistributedCacheOption.HideErrors;
@@ -284,7 +276,7 @@ public class AbpHybridCache<TCacheItem, TCacheKey> : IHybridCache<TCacheItem, TC
             try
             {
                 await HybridCache.SetAsync(
-                    key: NormalizeKey(key),
+                    key: normalizedKey ?? NormalizeKey(key),
                     value: value,
                     options: options ?? DefaultCacheOptions,
                     tags: null,
@@ -305,21 +297,24 @@ public class AbpHybridCache<TCacheItem, TCacheKey> : IHybridCache<TCacheItem, TC
 
         if (ShouldConsiderUow(considerUow))
         {
-            var uowCache = GetUnitOfWorkCache();
-            if (uowCache.TryGetValue(key, out _))
+            if (value == null)
             {
-                uowCache[key].SetValue(value);
-            }
-            else
-            {
-                uowCache.Add(key, new UnitOfWorkCacheItem<TCacheItem>(value));
+                return;
             }
 
-            UnitOfWorkManager.Current?.OnCompleted(SetRealCache);
+            var normalizedKeys = await NormalizeKeysOrNullAsync(new[] { key }, hideErrors);
+            if (normalizedKeys == null)
+            {
+                return;
+            }
+
+            GetUnitOfWorkCache().SetUowValue(normalizedKeys[0], value);
+
+            UnitOfWorkManager.Current?.OnCompleted(() => SetRealCache(normalizedKeys[0]));
         }
         else
         {
-            await SetRealCache();
+            await SetRealCache(null);
         }
     }
 
@@ -356,14 +351,14 @@ public class AbpHybridCache<TCacheItem, TCacheKey> : IHybridCache<TCacheItem, TC
     {
         var keyArray = keys.ToArray();
 
-        async Task RemoveRealCache()
+        async Task RemoveRealCache(string[]? normalizedKeys)
         {
             hideErrors ??= DistributedCacheOption.HideErrors;
 
             try
             {
                 await HybridCache.RemoveAsync(
-                    keyArray.Select(NormalizeKey), token);
+                    normalizedKeys ?? keyArray.Select(NormalizeKey), token);
             }
             catch (Exception ex)
             {
@@ -379,21 +374,23 @@ public class AbpHybridCache<TCacheItem, TCacheKey> : IHybridCache<TCacheItem, TC
 
         if (ShouldConsiderUow(considerUow))
         {
-            var uowCache = GetUnitOfWorkCache();
-
-            foreach (var key in keyArray)
+            var normalizedKeys = await NormalizeKeysOrNullAsync(keyArray, hideErrors);
+            if (normalizedKeys == null)
             {
-                if (uowCache.TryGetValue(key, out _))
-                {
-                    uowCache[key].RemoveValue();
-                }
+                return;
             }
 
-            UnitOfWorkManager.Current?.OnCompleted(RemoveRealCache);
+            var uowCache = GetUnitOfWorkCache();
+            foreach (var normalizedKey in normalizedKeys)
+            {
+                uowCache.MarkUowValueRemoved(normalizedKey);
+            }
+
+            UnitOfWorkManager.Current?.OnCompleted(() => RemoveRealCache(normalizedKeys));
         }
         else
         {
-            await RemoveRealCache();
+            await RemoveRealCache(null);
         }
     }
 
@@ -409,6 +406,24 @@ public class AbpHybridCache<TCacheItem, TCacheKey> : IHybridCache<TCacheItem, TC
         }
     }
 
+    private async Task<string[]?> NormalizeKeysOrNullAsync(TCacheKey[] keys, bool? hideErrors)
+    {
+        try
+        {
+            return keys.Select(NormalizeKey).ToArray();
+        }
+        catch (Exception ex)
+        {
+            if ((hideErrors ?? DistributedCacheOption.HideErrors) == true)
+            {
+                await HandleExceptionAsync(ex);
+                return null;
+            }
+
+            throw;
+        }
+    }
+
     protected virtual bool ShouldConsiderUow(bool considerUow)
     {
         return considerUow && UnitOfWorkManager.Current != null;
@@ -419,7 +434,7 @@ public class AbpHybridCache<TCacheItem, TCacheKey> : IHybridCache<TCacheItem, TC
         return UowCacheName + CacheName;
     }
 
-    protected virtual Dictionary<TCacheKey, UnitOfWorkCacheItem<TCacheItem>> GetUnitOfWorkCache()
+    protected virtual Dictionary<string, UnitOfWorkCacheItem<TCacheItem>> GetUnitOfWorkCache()
     {
         if (UnitOfWorkManager.Current == null)
         {
@@ -427,7 +442,7 @@ public class AbpHybridCache<TCacheItem, TCacheKey> : IHybridCache<TCacheItem, TC
         }
 
         return UnitOfWorkManager.Current.GetOrAddItem(GetUnitOfWorkCacheKey(),
-            key => new Dictionary<TCacheKey, UnitOfWorkCacheItem<TCacheItem>>());
+            key => new Dictionary<string, UnitOfWorkCacheItem<TCacheItem>>());
     }
 
     private readonly ConcurrentDictionary<Type, object> _serializersCache = new();
