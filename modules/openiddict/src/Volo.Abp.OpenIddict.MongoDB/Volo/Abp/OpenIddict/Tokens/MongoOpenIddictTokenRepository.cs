@@ -108,7 +108,7 @@ public class MongoOpenIddictTokenRepository : MongoDbRepository<OpenIddictMongoD
             .Where(x => x.CreationDate < date)
             .Where(x => (x.Status != OpenIddictConstants.Statuses.Inactive &&
                          x.Status != OpenIddictConstants.Statuses.Valid) ||
-                        authorizationIds.Contains(x.Id) ||
+                        (x.AuthorizationId != null && authorizationIds.Contains(x.AuthorizationId.Value)) ||
                         x.ExpirationDate < DateTime.UtcNow)
             .OrderBy(x => x.Id)
             .ToListAsync(GetCancellationToken(cancellationToken));
@@ -144,7 +144,9 @@ public class MongoOpenIddictTokenRepository : MongoDbRepository<OpenIddictMongoD
 
         return (await (await GetCollectionAsync(cancellationToken)).UpdateManyAsync(
             filter           : filter,
-            update           : Builders<OpenIddictToken>.Update.Set(authorization => authorization.Status, OpenIddictConstants.Statuses.Revoked),
+            update           : Builders<OpenIddictToken>.Update
+                .Set(authorization => authorization.Status, OpenIddictConstants.Statuses.Revoked)
+                .Set(authorization => authorization.ConcurrencyStamp, Guid.NewGuid().ToString("N")),
             options          : null,
             cancellationToken: cancellationToken)).MatchedCount;
     }
@@ -153,7 +155,9 @@ public class MongoOpenIddictTokenRepository : MongoDbRepository<OpenIddictMongoD
     {
         return (await (await GetCollectionAsync(GetCancellationToken(cancellationToken))).UpdateManyAsync(
             filter           : token => token.AuthorizationId == id,
-            update           : Builders<OpenIddictToken>.Update.Set(token => token.Status, OpenIddictConstants.Statuses.Revoked),
+            update           : Builders<OpenIddictToken>.Update
+                .Set(token => token.Status, OpenIddictConstants.Statuses.Revoked)
+                .Set(token => token.ConcurrencyStamp, Guid.NewGuid().ToString("N")),
             options          : null,
             cancellationToken: GetCancellationToken(cancellationToken))).MatchedCount;
     }
@@ -162,7 +166,9 @@ public class MongoOpenIddictTokenRepository : MongoDbRepository<OpenIddictMongoD
     {
         return (await (await GetCollectionAsync(cancellationToken)).UpdateManyAsync(
             filter           : token => token.ApplicationId == applicationId,
-            update           : Builders<OpenIddictToken>.Update.Set(token => token.Status, OpenIddictConstants.Statuses.Revoked),
+            update           : Builders<OpenIddictToken>.Update
+                .Set(token => token.Status, OpenIddictConstants.Statuses.Revoked)
+                .Set(token => token.ConcurrencyStamp, Guid.NewGuid().ToString("N")),
             options          : null,
             cancellationToken: cancellationToken)).MatchedCount;
     }
@@ -171,7 +177,9 @@ public class MongoOpenIddictTokenRepository : MongoDbRepository<OpenIddictMongoD
     {
         return (await (await GetCollectionAsync(cancellationToken)).UpdateManyAsync(
             filter           : token => token.Subject == subject,
-            update           : Builders<OpenIddictToken>.Update.Set(token => token.Status, OpenIddictConstants.Statuses.Revoked),
+            update           : Builders<OpenIddictToken>.Update
+                .Set(token => token.Status, OpenIddictConstants.Statuses.Revoked)
+                .Set(token => token.ConcurrencyStamp, Guid.NewGuid().ToString("N")),
             options          : null,
             cancellationToken: cancellationToken)).MatchedCount;
     }
