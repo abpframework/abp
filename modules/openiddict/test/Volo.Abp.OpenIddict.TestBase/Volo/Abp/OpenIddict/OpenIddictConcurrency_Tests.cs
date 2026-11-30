@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Caching.Distributed;
@@ -132,23 +133,23 @@ public abstract class OpenIddictConcurrency_Tests<TStartupModule> : OpenIddictTe
     public async Task Should_Remove_The_Cached_Token_Query_When_A_Token_Is_Updated()
     {
         var id = await CreateTokenAsync();
-        var descriptor = CreateTokenDescriptor();
+        var subject = CreateTokenDescriptor().Subject;
 
-        Task<int> CountValidTokensAsync() => InRequestAsync(async manager =>
+        Task<string[]> GetTokenStatusesAsync() => InRequestAsync(async manager =>
         {
-            var count = 0;
-            await foreach (var _ in manager.FindAsync(descriptor.Subject, descriptor.ApplicationId, OpenIddictConstants.Statuses.Valid, descriptor.Type))
+            var statuses = new List<string>();
+            await foreach (var token in manager.FindBySubjectAsync(subject))
             {
-                count++;
+                statuses.Add(await manager.GetStatusAsync(token));
             }
-            return count;
+            return statuses.ToArray();
         });
 
-        (await CountValidTokensAsync()).ShouldBe(1);
+        (await GetTokenStatusesAsync()).ShouldBe(new[] { OpenIddictConstants.Statuses.Valid });
 
         (await InRequestAsync(async manager => await manager.TryRedeemAsync(await manager.FindByIdAsync(id)))).ShouldBeTrue();
 
-        (await CountValidTokensAsync()).ShouldBe(0);
+        (await GetTokenStatusesAsync()).ShouldBe(new[] { OpenIddictConstants.Statuses.Redeemed });
     }
 
     [Fact]
@@ -228,7 +229,8 @@ public abstract class OpenIddictConcurrency_Tests<TStartupModule> : OpenIddictTe
         var tokenCache = new AbpOpenIddictTokenCache(
             cache,
             GetRequiredService<IDistributedCache<OpenIddictTokenModel[]>>(),
-            GetRequiredService<IOpenIddictTokenStore<OpenIddictTokenModel>>());
+            GetRequiredService<IOpenIddictTokenStore<OpenIddictTokenModel>>(),
+            GetRequiredService<IUnitOfWorkManager>());
 
         var token = await WithUnitOfWorkAsync(() => tokenCache.FindByIdAsync(id, CancellationToken.None).AsTask());
 
