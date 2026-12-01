@@ -87,6 +87,17 @@ public class WildcardRedirectTestModule : AbpModule
 
             await manager.CreateAsync(descriptor);
         }
+
+        var portClient = new AbpApplicationDescriptor
+        {
+            ClientId = "port-client",
+            ClientType = OpenIddictConstants.ClientTypes.Public,
+            Permissions = { OpenIddictConstants.Permissions.Endpoints.EndSession }
+        };
+        portClient.PostLogoutRedirectUris.Add(new Uri("https://trusted.test:443/port-signed-out"));
+        portClient.PostLogoutRedirectUris.Add(new Uri("https://trusted.test?from=port-client"));
+        await manager.CreateAsync(portClient);
+
         var tenants = await scope.ServiceProvider.GetRequiredService<ITenantStore>().GetListAsync();
         var users = scope.ServiceProvider.GetRequiredService<Volo.Abp.Identity.IdentityUserManager>();
         var currentTenant = scope.ServiceProvider.GetRequiredService<ICurrentTenant>();
@@ -137,6 +148,20 @@ public class WildcardRedirect_Integration_Tests : AbpAspNetCoreIntegratedTestBas
         };
         await GetRequiredService<AbpValidateAuthorizedParty>().HandleAsync(validation);
         validation.IsRejected.ShouldBe(rejected);
+    }
+
+    [Fact]
+    public async Task Logout_Without_ClientId_Should_Find_Callbacks_Registered_With_The_Default_Port()
+    {
+        (await GetRequiredService<AbpOpenIddictWildcardDomainValidator>().IsValidPostLogoutAsync(
+            "https://any.trusted.test/port-signed-out", null, false)).ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task Logout_Without_ClientId_Should_Find_Root_Callbacks_Registered_Without_The_Slash()
+    {
+        (await GetRequiredService<AbpOpenIddictWildcardDomainValidator>().IsValidPostLogoutAsync(
+            "https://any.trusted.test/?from=port-client", null, false)).ShouldBeTrue();
     }
 
     [Theory]
