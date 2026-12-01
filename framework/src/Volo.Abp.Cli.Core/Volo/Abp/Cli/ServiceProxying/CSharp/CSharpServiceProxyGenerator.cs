@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -218,10 +219,8 @@ public class CSharpServiceProxyGenerator : ServiceProxyGeneratorBase<CSharpServi
     private async Task CreateJsonFile(GenerateProxyArgs args, ApplicationApiDescriptionModel applicationApiDescriptionModel)
     {
         var folder = args.Folder.IsNullOrWhiteSpace() ? ProxyDirectory : args.Folder;
-        var directory = Path.Combine(args.WorkDirectory, folder);
-        DirectoryHelper.CreateIfNotExists(directory);
-
-        var filePath = Path.Combine(directory, $"{args.Module}-generate-proxy.json");
+        var filePath = GetOutputFilePath(args, folder, $"{args.Module}-generate-proxy.json");
+        DirectoryHelper.CreateIfNotExists(Path.GetDirectoryName(filePath)!);
         using (var writer = new StreamWriter(filePath))
         {
             await writer.WriteAsync(JsonSerializer.Serialize(applicationApiDescriptionModel, indented: true));
@@ -232,6 +231,10 @@ public class CSharpServiceProxyGenerator : ServiceProxyGeneratorBase<CSharpServi
         GenerateProxyArgs args,
         ControllerApiDescriptionModel controllerApiDescription)
     {
+        CheckNamespace(GetTypeNamespace(controllerApiDescription.Type));
+        CheckTypeReference(controllerApiDescription.Interfaces.Last().Type);
+        CheckIdentifier(controllerApiDescription.ControllerName);
+
         var folder = args.Folder.IsNullOrWhiteSpace()
             ? ProxyDirectory + Path.DirectorySeparatorChar + GetTypeNamespace(controllerApiDescription.Type).Replace(".", Path.DirectorySeparatorChar.ToString())
             : args.Folder;
@@ -245,7 +248,7 @@ public class CSharpServiceProxyGenerator : ServiceProxyGeneratorBase<CSharpServi
         classTemplateEmptyPart.Replace(ClassNamePlaceholder, clientProxyName);
         classTemplateEmptyPart.Replace(NamespacePlaceholder, rootNamespace);
 
-        var filePath = Path.Combine(args.WorkDirectory, folder, $"{clientProxyName}.cs");
+        var filePath = GetOutputFilePath(args, folder, $"{clientProxyName}.cs");
         DirectoryHelper.CreateIfNotExists(Path.GetDirectoryName(filePath)!);
         if (!File.Exists(filePath))
         {
@@ -281,7 +284,7 @@ public class CSharpServiceProxyGenerator : ServiceProxyGeneratorBase<CSharpServi
         classTemplate.Replace($"{UsingPlaceholder}", string.Join(Environment.NewLine, classUsingNamespaceList.Distinct().OrderBy(x => x).Select(x => x)));
         classTemplate.Replace($"{Environment.NewLine}{Environment.NewLine}    {MethodPlaceholder}", string.Empty).Replace(MethodPlaceholder, string.Empty);
 
-        filePath = Path.Combine(args.WorkDirectory, folder, $"{clientProxyName}.Generated.cs");
+        filePath = GetOutputFilePath(args, folder, $"{clientProxyName}.Generated.cs");
         DirectoryHelper.CreateIfNotExists(Path.GetDirectoryName(filePath)!);
         using (var writer = new StreamWriter(filePath))
         {
@@ -311,7 +314,7 @@ public class CSharpServiceProxyGenerator : ServiceProxyGeneratorBase<CSharpServi
             interfaceTemplate.Replace($"{Environment.NewLine}{Environment.NewLine}    {MethodPlaceholder}", string.Empty);
             interfaceTemplate.Replace(NamespacePlaceholder, rootNamespace);
 
-            filePath = Path.Combine(args.WorkDirectory, folder, $"{appServiceTypeName}.cs");
+            filePath = GetOutputFilePath(args, folder, $"{appServiceTypeName}.cs");
             DirectoryHelper.CreateIfNotExists(Path.GetDirectoryName(filePath)!);
             using (var writer = new StreamWriter(filePath))
             {
@@ -342,11 +345,11 @@ public class CSharpServiceProxyGenerator : ServiceProxyGeneratorBase<CSharpServi
 
     private void GenerateSyncClassMethod(ActionApiDescriptionModel action, string returnTypeName, StringBuilder methodBuilder, List<string> usingNamespaceList)
     {
-        methodBuilder.AppendLine($"public virtual {returnTypeName} {action.Name}(<args>)");
+        methodBuilder.AppendLine($"public virtual {returnTypeName} {CheckIdentifier(action.Name)}(<args>)");
 
-        foreach (var parameter in action.Parameters.GroupBy(x => x.Name).Select(x => x.First()))
+        foreach (var parameter in action.ParametersOnMethod.GroupBy(x => x.Name).Select(x => x.First()))
         {
-            methodBuilder.Replace("<args>", $"{GetTypeReference(parameter.Type, usingNamespaceList)} {parameter.Name}, <args>");
+            methodBuilder.Replace("<args>", $"{GetTypeReference(parameter.Type, usingNamespaceList)} {CheckIdentifier(parameter.Name)}, <args>");
         }
 
         methodBuilder.Replace("<args>", string.Empty);
@@ -372,12 +375,12 @@ public class CSharpServiceProxyGenerator : ServiceProxyGeneratorBase<CSharpServi
         var returnSign = isAsyncEnumerable ? returnTypeName : returnTypeName == "void" ? "Task" : $"Task<{returnTypeName}>";
 
         methodBuilder.AppendLine(isAsyncEnumerable
-            ? $"public virtual {returnSign} {action.Name}(<args>)"
-            : $"public virtual async {returnSign} {action.Name}(<args>)");
+            ? $"public virtual {returnSign} {CheckIdentifier(action.Name)}(<args>)"
+            : $"public virtual async {returnSign} {CheckIdentifier(action.Name)}(<args>)");
 
         foreach (var parameter in action.ParametersOnMethod)
         {
-            methodBuilder.Replace("<args>", $"{GetTypeReference(parameter.Type, usingNamespaceList)} {parameter.Name}, <args>");
+            methodBuilder.Replace("<args>", $"{GetTypeReference(parameter.Type, usingNamespaceList)} {CheckIdentifier(parameter.Name)}, <args>");
         }
 
         methodBuilder.Replace("<args>", string.Empty);
@@ -392,14 +395,14 @@ public class CSharpServiceProxyGenerator : ServiceProxyGeneratorBase<CSharpServi
         var args = action.ParametersOnMethod.Any() ? argsTemplate : string.Empty;
 
         methodBuilder.AppendLine(isAsyncEnumerable
-            ? $"        return RequestAsyncEnumerable<{asyncEnumerableTypeName}>(nameof({action.Name}), {args});"
+            ? $"        return RequestAsyncEnumerable<{asyncEnumerableTypeName}>(nameof({CheckIdentifier(action.Name)}), {args});"
             : returnTypeName == "void"
-                ? $"        await RequestAsync(nameof({action.Name}), {args});"
-                : $"        return await RequestAsync<{returnTypeName}>(nameof({action.Name}), {args});");
+                ? $"        await RequestAsync(nameof({CheckIdentifier(action.Name)}), {args});"
+                : $"        return await RequestAsync<{returnTypeName}>(nameof({CheckIdentifier(action.Name)}), {args});");
 
         foreach (var parameter in action.ParametersOnMethod)
         {
-            methodBuilder.Replace("<args>", $"{Environment.NewLine}            {{ typeof({GetTypeReference(parameter.Type)}), {parameter.Name} }},<args>");
+            methodBuilder.Replace("<args>", $"{Environment.NewLine}            {{ typeof({GetTypeReference(parameter.Type)}), {CheckIdentifier(parameter.Name)} }},<args>");
         }
 
         methodBuilder.Replace(",<args>", string.Empty);
@@ -427,11 +430,11 @@ public class CSharpServiceProxyGenerator : ServiceProxyGeneratorBase<CSharpServi
 
     private void GenerateSyncInterfaceMethod(InterfaceMethodApiDescriptionModel action, string returnTypeName, StringBuilder methodBuilder, List<string> usingNamespaceList)
     {
-        methodBuilder.AppendLine($"public {returnTypeName} {action.Name}(<args>)");
+        methodBuilder.AppendLine($"public {returnTypeName} {CheckIdentifier(action.Name)}(<args>)");
 
         foreach (var parameter in action.ParametersOnMethod.GroupBy(x => x.Name).Select(x => x.First()))
         {
-            methodBuilder.Replace("<args>", $"{GetTypeReference(parameter.Type, usingNamespaceList)} {parameter.Name}, <args>");
+            methodBuilder.Replace("<args>", $"{GetTypeReference(parameter.Type, usingNamespaceList)} {CheckIdentifier(parameter.Name)}, <args>");
         }
 
         if (action.ParametersOnMethod.Count == 0)
@@ -449,11 +452,11 @@ public class CSharpServiceProxyGenerator : ServiceProxyGeneratorBase<CSharpServi
             ? returnTypeName
             : returnTypeName == "void" ? "Task" : $"Task<{returnTypeName}>";
 
-        methodBuilder.AppendLine($"{returnSign} {action.Name}(<args>)");
+        methodBuilder.AppendLine($"{returnSign} {CheckIdentifier(action.Name)}(<args>)");
 
         foreach (var parameter in action.ParametersOnMethod)
         {
-            methodBuilder.Replace("<args>", $"{GetTypeReference(parameter.Type, usingNamespaceList)} {parameter.Name}, <args>");
+            methodBuilder.Replace("<args>", $"{GetTypeReference(parameter.Type, usingNamespaceList)} {CheckIdentifier(parameter.Name)}, <args>");
         }
 
         if (action.ParametersOnMethod.Count == 0)
@@ -822,6 +825,11 @@ public class CSharpServiceProxyGenerator : ServiceProxyGeneratorBase<CSharpServi
 
     private static string GetDtoTypeName(string typeKey, TypeApiDescriptionModel type)
     {
+        foreach (var genericArgument in type.GenericArguments ?? Array.Empty<string>())
+        {
+            CheckIdentifier(genericArgument);
+        }
+
         return type.GenericArguments.IsNullOrEmpty()
             ? typeKey
             : $"{typeKey.Left(typeKey.IndexOf('<'))}<{type.GenericArguments.JoinAsString(",")}>";
@@ -844,7 +852,7 @@ public class CSharpServiceProxyGenerator : ServiceProxyGeneratorBase<CSharpServi
             dtoFileName = $"{GetTypeNamespace(genericTypeName.Split('<')[0])}.{dtoFileName}";
         }
 
-        return Path.Combine(args.WorkDirectory, folder, $"{dtoFileName}.cs");
+        return GetOutputFilePath(args, folder, $"{dtoFileName}.cs");
     }
 
     private async Task GenerateDtoFileAsync(GenerateProxyArgs args, ApplicationApiDescriptionModel applicationApiDescriptionModel)
@@ -853,6 +861,7 @@ public class CSharpServiceProxyGenerator : ServiceProxyGeneratorBase<CSharpServi
 
         foreach (var type in applicationApiDescriptionModel.Types.Where(x => filePaths.ContainsKey(x.Key)))
         {
+            CheckTypeReference(type.Key);
             var dto = new StringBuilder(DtoTemplate);
             var dtoUsingNamespaceList = new List<string>(DtoUsingNamespaceList)
             {
@@ -871,12 +880,24 @@ public class CSharpServiceProxyGenerator : ServiceProxyGeneratorBase<CSharpServi
             var properties = new StringBuilder();
             if (type.Value.IsEnum)
             {
-                for (var i = 0; i < type.Value.EnumNames.Length; i++)
+                var enumNames = type.Value.EnumNames ?? Array.Empty<string>();
+                var enumValues = type.Value.EnumValues ?? Array.Empty<object>();
+                if (enumNames.Length != enumValues.Length)
                 {
-                    var enumName = type.Value.EnumNames[i];
-                    properties.Append($"{enumName} = {type.Value.EnumValues[i]}");
+                    throw new CliUsageException($"The API definition contains an invalid enum: {type.Key}");
+                }
 
-                    if (i < type.Value.EnumNames.Length - 1)
+                for (var i = 0; i < enumNames.Length; i++)
+                {
+                    var enumValue = Convert.ToString(enumValues[i], CultureInfo.InvariantCulture);
+                    if (enumValue == null || !EnumValueRegex.IsMatch(enumValue))
+                    {
+                        throw new CliUsageException($"The API definition contains an invalid enum value: {type.Key}.{enumNames[i]}");
+                    }
+
+                    properties.Append($"{CheckIdentifier(enumNames[i])} = {enumValue}");
+
+                    if (i < enumNames.Length - 1)
                     {
                         properties.Append($",");
                         properties.AppendLine();
@@ -893,7 +914,7 @@ public class CSharpServiceProxyGenerator : ServiceProxyGeneratorBase<CSharpServi
                         var property = type.Value.Properties[i];
                         properties.Append("public ");
                         properties.Append(GetTypeReference(property.Type, dtoUsingNamespaceList));
-                        properties.Append($" {property.Name}");
+                        properties.Append($" {CheckIdentifier(property.Name)}");
                         properties.Append(" { get; set; }");
                         if (i < type.Value.Properties.Length - 1)
                         {
@@ -930,6 +951,7 @@ public class CSharpServiceProxyGenerator : ServiceProxyGeneratorBase<CSharpServi
 
     private string GetTypeReference(string typeName, List<string> usingNamespaceList = null)
     {
+        CheckTypeReference(typeName);
         return GetRealTypeName(typeName, usingNamespaceList, _ambiguousTypeNames);
     }
 
@@ -1069,6 +1091,55 @@ public class CSharpServiceProxyGenerator : ServiceProxyGeneratorBase<CSharpServi
         {
             throw new CliUsageException("No project file(csproj) found in the directory.");
         }
+    }
+
+    // Names, types and enum values from the API definition are written into the generated code as they are, so
+    // they are checked where they are written: names must be C# identifiers, types may only use the characters of
+    // type references (and the {Key:Value} dictionary notation), and enum values must be integer literals.
+    private static readonly Regex IdentifierRegex = new(@"^@?[\p{L}\p{Nl}_][\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\p{Cf}]*\z");
+
+    private static readonly Regex TypeReferenceRegex = new(@"^[\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\p{Cf}.,<>\[\]{}:?+@` ]*\z");
+
+    private static readonly Regex EnumValueRegex = new(@"^-?[0-9]+\z");
+
+    private static string CheckIdentifier(string name)
+    {
+        if (name == null || !IdentifierRegex.IsMatch(name))
+        {
+            throw new CliUsageException($"The API definition contains an invalid name: {name}");
+        }
+
+        return name;
+    }
+
+    private static void CheckNamespace(string @namespace)
+    {
+        foreach (var part in @namespace.Split('.'))
+        {
+            CheckIdentifier(part);
+        }
+    }
+
+    private static void CheckTypeReference(string typeName)
+    {
+        if (typeName != null && !TypeReferenceRegex.IsMatch(typeName))
+        {
+            throw new CliUsageException($"The API definition contains an invalid type: {typeName}");
+        }
+    }
+
+    // The --folder value is chosen by the user and may point anywhere; only the parts that come from the
+    // API definition (namespaces and type names) must not leave it.
+    private static string GetOutputFilePath(GenerateProxyArgs args, string folder, string fileName)
+    {
+        var root = Path.GetFullPath(Path.Combine(args.WorkDirectory, args.Folder.IsNullOrWhiteSpace() ? ProxyDirectory : args.Folder));
+        var filePath = Path.GetFullPath(Path.Combine(args.WorkDirectory, folder, fileName));
+        if (!filePath.StartsWith(root.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+        {
+            throw new CliUsageException($"The generated file path is outside the proxy folder: {filePath}");
+        }
+
+        return filePath;
     }
 
     private static void CheckFolder(string folder)

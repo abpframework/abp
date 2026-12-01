@@ -90,7 +90,7 @@ public class AuthService : IAuthService, ITransientDependency
         {
             Directory.CreateDirectory(CliPaths.Root);                        
         }
-        File.WriteAllText(CliPaths.AccessToken, accessToken, Encoding.UTF8);
+        WriteAccessToken(CliPaths.AccessToken, accessToken);
     }
 
     public async Task DeviceLoginAsync()
@@ -105,7 +105,35 @@ public class AuthService : IAuthService, ITransientDependency
 
         var accessToken = await AuthenticationService.GetAccessTokenAsync(configuration);
 
-        File.WriteAllText(CliPaths.AccessToken, accessToken, Encoding.UTF8);
+        WriteAccessToken(CliPaths.AccessToken, accessToken);
+    }
+
+    protected virtual void WriteAccessToken(string path, string accessToken)
+    {
+        // The token is a bearer credential for abp.io, so only the current user may read it. The file is created
+        // with these permissions instead of being restricted after the token is written. On Windows the file inherits
+        // the user profile's permissions; the .NET Standard builds keep the default permissions.
+#if NET7_0_OR_GREATER
+        if (!OperatingSystem.IsWindows())
+        {
+            const UnixFileMode mode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+            if (File.Exists(path))
+            {
+                File.SetUnixFileMode(path, mode);
+            }
+
+            using var stream = new FileStream(path, new FileStreamOptions
+            {
+                Mode = FileMode.Create,
+                Access = FileAccess.Write,
+                UnixCreateMode = mode
+            });
+            using var writer = new StreamWriter(stream, Encoding.UTF8);
+            writer.Write(accessToken);
+            return;
+        }
+#endif
+        File.WriteAllText(path, accessToken, Encoding.UTF8);
     }
 
     public async Task LogoutAsync()
