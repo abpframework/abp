@@ -7,12 +7,30 @@
 
 # Package Version Changes
 
+## 11.1.0-rc.1
+
+| Package | Old Version | New Version | PR |
+|---------|-------------|-------------|-----|
+| ModelContextProtocol | 0.5.0-preview.1 | 1.1.0 | #26564 |
+
+**Added:**
+
+| Package | Version | PR |
+|---------|---------|-----|
+| Microsoft.Extensions.AI.Abstractions | 10.3.0 | #26564 |
+| ModelContextProtocol.AspNetCore | 1.1.0 | #26564 |
+
 ## 11.0.1
 
 | Package | Old Version | New Version | PR |
 |---------|-------------|-------------|-----|
 | MongoDB.Driver | 3.14.0 | 3.14.1 | #26538 |
 | Npgsql.EntityFrameworkCore.PostgreSQL | 11.0.0-rc.3 | 11.0.0 | #26540 |
+| OpenIddict.Abstractions | 7.9.0 | 7.10.0 | #26572 |
+| OpenIddict.Core | 7.9.0 | 7.10.0 | #26572 |
+| OpenIddict.Server.AspNetCore | 7.9.0 | 7.10.0 | #26572 |
+| OpenIddict.Validation.AspNetCore | 7.9.0 | 7.10.0 | #26572 |
+| OpenIddict.Validation.ServerIntegration | 7.9.0 | 7.10.0 | #26572 |
 
 ## 11.0.0-rc.2
 
