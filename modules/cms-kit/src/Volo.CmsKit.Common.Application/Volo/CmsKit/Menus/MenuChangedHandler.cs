@@ -20,18 +20,24 @@ public class MenuChangedHandler :
         DistributedCache = distributedCache;
     }
 
+    // Remove after commit; removing before it lets a request cache the old menu until the cache expires.
+    protected virtual Task RemoveMainMenuCacheAsync()
+    {
+        return DistributedCache.RemoveAsync(MenuApplicationConsts.MainMenuCacheKey, considerUow: true);
+    }
+
     public Task HandleEventAsync(EntityUpdatedEventData<MenuItem> eventData)
     {
-        return DistributedCache.RemoveAsync(MenuApplicationConsts.MainMenuCacheKey);
+        return RemoveMainMenuCacheAsync();
     }
 
     public Task HandleEventAsync(EntityDeletedEventData<MenuItem> eventData)
     {
-        return DistributedCache.RemoveAsync(MenuApplicationConsts.MainMenuCacheKey);
+        return RemoveMainMenuCacheAsync();
     }
 
     public Task HandleEventAsync(EntityCreatedEventData<MenuItem> eventData)
     {
-        return DistributedCache.RemoveAsync(MenuApplicationConsts.MainMenuCacheKey);
+        return RemoveMainMenuCacheAsync();
     }
 }

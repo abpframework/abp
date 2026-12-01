@@ -57,8 +57,6 @@ namespace Volo.Docs.Admin.Documents
         {
             var project = await _projectRepository.GetAsync(input.ProjectId);
 
-            await ProjectLanguageCacheKeyProvider.InvalidateAsync(project);
-
             var languageCacheKey = CacheKeyGenerator.GenerateProjectLanguageCacheKey(project);
             await _languageCache.RemoveAsync(languageCacheKey, true);
 
@@ -79,6 +77,17 @@ namespace Volo.Docs.Admin.Documents
             await _documentUpdateCache.RemoveManyAsync(documentUpdateInfoCacheKeys);
 
             await _documentRepository.UpdateProjectLastCachedTimeAsync(project.Id, DateTime.MinValue);
+
+            // Registered last so it runs after the commit and the other cache removals; a failure is still reported
+            // without undoing them.
+            if (UnitOfWorkManager.Current != null)
+            {
+                UnitOfWorkManager.Current.OnCompleted(() => ProjectLanguageCacheKeyProvider.InvalidateAsync(project));
+            }
+            else
+            {
+                await ProjectLanguageCacheKeyProvider.InvalidateAsync(project);
+            }
         }
 
         public virtual async Task PullAllAsync(PullAllDocumentInput input)

@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
@@ -30,6 +31,39 @@ public class MenuItemPublicAppService_Tests : CmsKitApplicationTestBase
         _permissionChecker = Substitute.For<IPermissionChecker>();
         SetPermissionGrantResult(PermissionGrantResult.Prohibited);
         services.AddSingleton(_permissionChecker);
+    }
+
+    [Theory]
+    [InlineData("javascript:alert(1)", "#")]
+    [InlineData(" JavaScript:alert(1)", "#")]
+    [InlineData("java\tscript:alert(1)", "#")]
+    [InlineData("data:text/html,<script>alert(1)</script>", "#")]
+    [InlineData("vbscript:msgbox(1)", "#")]
+    [InlineData("\u0001javascript:alert(1)", "#")]
+    [InlineData("java\nscript:alert(1)", "#")]
+    [InlineData("//evil.example/login", "#")]
+    [InlineData("\\\\evil.example/login", "#")]
+    [InlineData("/\\evil.example/login", "#")]
+    [InlineData("\\/evil.example/login", "#")]
+    [InlineData(" \t//evil.example/login", "#")]
+    [InlineData("/\t/evil.example/login", "#")]
+    [InlineData("https://example.com/docs", "https://example.com/docs")]
+    [InlineData("mailto:info@example.com", "mailto:info@example.com")]
+    [InlineData("tel:+123456", "tel:+123456")]
+    [InlineData("sms:+123456", "sms:+123456")]
+    [InlineData("2026:archive", "2026:archive")]
+    [InlineData("report draft:2026", "report draft:2026")]
+    [InlineData("~/pages/about?x=1#top", "~/pages/about?x=1#top")]
+    [InlineData("/pages/a:b", "/pages/a:b")]
+    [InlineData("pages/about", "pages/about")]
+    public async Task GetListAsync_Should_Not_Return_Executable_Urls(string url, string expected)
+    {
+        var created = await GetRequiredService<Volo.CmsKit.Admin.Menus.IMenuItemAdminAppService>()
+            .CreateAsync(new Volo.CmsKit.Admin.Menus.MenuItemCreateInput { DisplayName = "Link", Url = url, IsActive = true });
+
+        var result = await MenuPublicAppService.GetListAsync();
+
+        result.Single(x => x.Id == created.Id).Url.ShouldBe(expected);
     }
 
     [Fact]

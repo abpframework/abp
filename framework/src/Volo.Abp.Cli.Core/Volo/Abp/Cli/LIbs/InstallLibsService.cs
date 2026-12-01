@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using Microsoft.Extensions.FileSystemGlobbing;
 using Microsoft.Extensions.FileSystemGlobbing.Abstractions;
@@ -138,13 +139,21 @@ public class InstallLibsService : IInstallLibsService, ITransientDependency
         }
     }
 
+    private static bool IsExcludedFromProjectSearch(string file)
+    {
+        // Package mappings write into wwwroot/libs, so the files there are never project files.
+        var libsDirectory = Path.DirectorySeparatorChar + Path.Combine("wwwroot", "libs") + Path.DirectorySeparatorChar;
+        return ExcludeDirectory.Any(x => file.IndexOf(x + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) != -1) ||
+               Path.GetFullPath(file).IndexOf(libsDirectory, StringComparison.OrdinalIgnoreCase) != -1;
+    }
+
     private List<string> FindAllProjects(string directory)
     {
         var projects = new List<string>();
 
         // Find .csproj files (existing logic)
         var csprojFiles = Directory.GetFiles(directory, "*.csproj", SearchOption.AllDirectories)
-            .Where(file => ExcludeDirectory.All(x => file.IndexOf(x + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) == -1))
+            .Where(file => !IsExcludedFromProjectSearch(file))
             .Where(file =>
             {
                 var packageJsonFilePath = Path.Combine(Path.GetDirectoryName(file), "package.json");
@@ -166,13 +175,13 @@ public class InstallLibsService : IInstallLibsService, ITransientDependency
 
         // Find angular.json files (existing logic)
         var angularFiles = Directory.GetFiles(directory, "angular.json", SearchOption.AllDirectories)
-            .Where(file => ExcludeDirectory.All(x => file.IndexOf(x + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) == -1));
+            .Where(file => !IsExcludedFromProjectSearch(file));
 
         projects.AddRange(angularFiles);
 
         // Find package.json files for JavaScript frameworks
         var packageJsonFiles = Directory.GetFiles(directory, "package.json", SearchOption.AllDirectories)
-            .Where(file => ExcludeDirectory.All(x => file.IndexOf(x + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) == -1))
+            .Where(file => !IsExcludedFromProjectSearch(file))
             .Where(packageJsonFile =>
             {
                 var packageJsonDirectory = Path.GetDirectoryName(packageJsonFile);
@@ -217,13 +226,18 @@ public class InstallLibsService : IInstallLibsService, ITransientDependency
         {
             Clean = new List<string> { LibsDirectory }
         };
-        var declaredMappings = new List<(KeyValuePair<string, string> Mapping, string ResolveFromDirectory)>();
+        var packageCleanPatterns = new List<string>();
+        var declaredMappings = new List<(KeyValuePair<string, string> Mapping, string ResolveFromDirectory, bool FromPackage)>();
         var packageDirectories = new Dictionary<string, string>(StringComparer.Ordinal);
 
         foreach (var mappingFileInfo in mappingFiles)
         {
             var mappingFile = mappingFileInfo.Path;
             var package = mappingFileInfo.Package;
+            // A package can write into wwwroot/libs, so mapping files found there are not trusted as project files either.
+            // Case is ignored here so that a differently cased folder is still treated as a package folder.
+            var fromPackage = IsInNodeModules(fileDirectory, mappingFile, ignoreCase: true) ||
+                              IsInLibsDirectory(fileDirectory, mappingFile, ignoreCase: true);
             string resolveFromDirectory = null;
             if (package != null)
             {
@@ -252,23 +266,23 @@ public class InstallLibsService : IInstallLibsService, ITransientDependency
 
                 mapping.ReplaceAliases();
 
-                mapping.Clean.ForEach(c => resourceMapping.Clean.AddIfNotContains(c));
+                mapping.Clean.ForEach(c => (fromPackage ? packageCleanPatterns : resourceMapping.Clean).AddIfNotContains(c));
                 mapping.Aliases.ToList().ForEach(x =>
                 {
                     resourceMapping.Aliases.AddIfNotContains(new KeyValuePair<string, string>(x.Key, x.Value));
                 });
-                declaredMappings.AddRange(mapping.Mappings.Select(x => (x, resolveFromDirectory)));
+                declaredMappings.AddRange(mapping.Mappings.Select(x => (x, resolveFromDirectory, fromPackage)));
             }
         }
 
         EnsureLibsFolderExists(fileDirectory, LibsDirectory);
 
-        CleanDirsAndFiles(fileDirectory, resourceMapping);
+        CleanDirsAndFiles(fileDirectory, resourceMapping, packageCleanPatterns);
 
         // Resolved after cleaning, so a source file that the clean rules delete is not selected.
         var addedMappings = new HashSet<KeyValuePair<string, string>>();
-        var copyMappings = new List<KeyValuePair<string, string>>();
-        foreach (var (mapping, resolveFromDirectory) in declaredMappings)
+        var copyMappings = new List<(KeyValuePair<string, string> Mapping, bool FromPackage)>();
+        foreach (var (mapping, resolveFromDirectory, fromPackage) in declaredMappings)
         {
             // A mapping that several files declare is copied once, from the shallowest file that has files for it.
             if (addedMappings.Contains(mapping))
@@ -282,7 +296,7 @@ public class InstallLibsService : IInstallLibsService, ITransientDependency
                 addedMappings.Add(mapping);
             }
 
-            copyMappings.AddIfNotContains(new KeyValuePair<string, string>(resolvedPattern, mapping.Value));
+            copyMappings.AddIfNotContains((new KeyValuePair<string, string>(resolvedPattern, mapping.Value), fromPackage));
         }
 
         CopyResourcesToLibs(fileDirectory, copyMappings);
@@ -405,9 +419,9 @@ public class InstallLibsService : IInstallLibsService, ITransientDependency
         Directory.CreateDirectory(Path.Combine(fileDirectory, libsDirectory));
     }
 
-    private void CopyResourcesToLibs(string fileDirectory, List<KeyValuePair<string, string>> mappings)
+    private void CopyResourcesToLibs(string fileDirectory, List<(KeyValuePair<string, string> Mapping, bool FromPackage)> mappings)
     {
-        foreach (var mapping in mappings)
+        foreach (var (mapping, fromPackage) in mappings)
         {
             var destPath = Path.Combine(fileDirectory, mapping.Value);
             var files = FindFiles(fileDirectory, mapping.Key);
@@ -415,6 +429,13 @@ public class InstallLibsService : IInstallLibsService, ITransientDependency
             foreach (var file in files)
             {
                 var destFilePath = Path.Combine(destPath, file.Stem);
+                if (fromPackage && (!IsInNodeModules(fileDirectory, file.Path) || !IsInLibsDirectory(fileDirectory, destFilePath) ||
+                                    CompiledSourceExtensions.Contains(Path.GetExtension(file.Path), StringComparer.OrdinalIgnoreCase)))
+                {
+                    Logger.LogWarning($"Skipped the resource mapping {mapping.Key} -> {mapping.Value}: it reaches outside the project resources.");
+                    continue;
+                }
+
                 if (File.Exists(destFilePath))
                 {
                     continue;
@@ -427,12 +448,28 @@ public class InstallLibsService : IInstallLibsService, ITransientDependency
         }
     }
 
-    private void CleanDirsAndFiles(string directory, ResourceMapping resourceMapping)
+    private void CleanDirsAndFiles(string directory, ResourceMapping resourceMapping, List<string> packageCleanPatterns)
     {
-        var files = FindFiles(directory, resourceMapping.Clean.ToArray());
+        // Exclusions keep files from every clean rule, whichever mapping file declares them.
+        var excludes = resourceMapping.Clean.Concat(packageCleanPatterns).Where(x => x.StartsWith("!")).ToList();
+        var packageIncludes = packageCleanPatterns.Where(x => !x.StartsWith("!")).ToList();
 
-        foreach (var file in files)
+        foreach (var file in FindFiles(directory, resourceMapping.Clean.Where(x => !x.StartsWith("!")).Concat(excludes).ToArray()))
         {
+            if (File.Exists(file.Path))
+            {
+                File.Delete(file.Path);
+            }
+        }
+
+        foreach (var file in packageIncludes.Count == 0 ? new List<FileMatchResult>() : FindFiles(directory, packageIncludes.Concat(excludes).ToArray()))
+        {
+            if (!IsInLibsDirectory(directory, file.Path))
+            {
+                Logger.LogWarning($"Skipped cleaning {file.Path}: a package may only clean files under {LibsDirectory}.");
+                continue;
+            }
+
             if (File.Exists(file.Path))
             {
                 File.Delete(file.Path);
@@ -448,6 +485,45 @@ public class InstallLibsService : IInstallLibsService, ITransientDependency
                 Directory.Delete(directoryInfo);
             }
         }
+    }
+
+    // The SDK compiles these files even under wwwroot, so a package must not bring them into the project.
+    private static readonly string[] CompiledSourceExtensions = { ".cs", ".cshtml", ".razor" };
+
+    // Mapping files are also read from installed npm packages. Those may only clean and fill wwwroot/libs and copy
+    // from a node_modules folder, so a package cannot publish project files such as appsettings.json. The project's
+    // own mapping files are trusted.
+    private static bool IsInLibsDirectory(string projectDirectory, string path, bool? ignoreCase = null)
+    {
+        return IsInDirectory(Path.Combine(projectDirectory, LibsDirectory), path, ignoreCase);
+    }
+
+    private static bool IsInNodeModules(string projectDirectory, string path, bool? ignoreCase = null)
+    {
+        if (!IsInDirectory(projectDirectory, path, ignoreCase))
+        {
+            return false;
+        }
+
+        return Path.GetFullPath(path).Substring(GetFullDirectory(projectDirectory).Length)
+            .Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+            .Contains("node_modules", (ignoreCase ?? IgnoresCase) ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
+    }
+
+    // Allowed targets follow the default file system of the platform: on a case-sensitive file system, a path that only
+    // differs in case is another directory.
+    private static readonly bool IgnoresCase =
+        RuntimeInformation.IsOSPlatform(OSPlatform.Windows) || RuntimeInformation.IsOSPlatform(OSPlatform.OSX);
+
+    private static bool IsInDirectory(string directory, string path, bool? ignoreCase = null)
+    {
+        return Path.GetFullPath(path).StartsWith(GetFullDirectory(directory),
+            (ignoreCase ?? IgnoresCase) ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
+    }
+
+    private static string GetFullDirectory(string directory)
+    {
+        return Path.GetFullPath(directory).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
     }
 
     private List<FileMatchResult> FindFiles(string directory, params string[] patterns)

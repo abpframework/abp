@@ -87,6 +87,21 @@ public class BlogInteractionFeature_Tests : CmsKitApplicationTestBase
         }
     }
 
+    [Fact]
+    public async Task Disabled_Comments_Feature_Should_Reject_Editing_An_Existing_Comment()
+    {
+        var data = GetRequiredService<CmsKitTestData>();
+        var comments = GetRequiredService<ICommentPublicAppService>();
+        var comment = await comments.CreateAsync(BlogPostConsts.EntityType, data.BlogPost_1_Id.ToString(),
+            new CreateCommentInput { Text = "Original", IdempotencyToken = Guid.NewGuid().ToString("N") });
+
+        await SetFeatureAsync(CommentsFeature.Name, false);
+        await Should.ThrowAsync<AbpAuthorizationException>(() => comments.UpdateAsync(comment.Id, new UpdateCommentInput { Text = "Edited" }));
+
+        await SetFeatureAsync(CommentsFeature.Name, true);
+        (await comments.UpdateAsync(comment.Id, new UpdateCommentInput { Text = "Edited" })).Text.ShouldBe("Edited");
+    }
+
     [Theory]
     [InlineData("blogpost")]
     [InlineData("Blog\u00adPost")]
