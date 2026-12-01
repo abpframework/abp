@@ -29,6 +29,7 @@ public class BlogFeatureAppService : CmsKitAppServiceBase, IBlogFeatureAppServic
         // Earlier versions also cached default values and other spellings of a name, which are never invalidated.
         if (cacheItem != null && (cacheItem.Id == Guid.Empty || !string.Equals(cacheItem.FeatureName, featureName, StringComparison.Ordinal)))
         {
+            await Cache.RemoveAsync(key);
             cacheItem = null;
         }
 

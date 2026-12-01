@@ -74,6 +74,19 @@ public class StoredValueCacheKey_Tests : CmsKitApplicationTestBase
             .SetAsync(PageCacheItem.GetKey("ABOUT"), new PageCacheItem { Id = Guid.NewGuid(), Slug = "about", Title = "About" });
 
         (await CreatePageService().FindBySlugAsync("ABOUT")).ShouldBeNull();
+        (await GetRequiredService<IDistributedCache<PageCacheItem>>().GetAsync(PageCacheItem.GetKey("ABOUT"))).ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task Requesting_The_Reserved_Home_Page_Slug_Should_Keep_The_Home_Page_Cache()
+    {
+        var cache = GetRequiredService<IDistributedCache<PageCacheItem>>();
+        var homeKey = PageCacheItem.GetKey(PageConsts.DefaultHomePageCacheKey);
+        await cache.SetAsync(homeKey, new PageCacheItem { Id = Guid.NewGuid(), Slug = "home", Title = "Home" });
+
+        await CreatePageService().FindBySlugAsync(PageConsts.DefaultHomePageCacheKey);
+
+        (await cache.GetAsync(homeKey)).ShouldNotBeNull();
     }
 
     [Fact]
@@ -87,6 +100,8 @@ public class StoredValueCacheKey_Tests : CmsKitApplicationTestBase
             .SetAsync(new BlogFeatureCacheKey(blogId, "CMSKIT.COMMENTS"), new BlogFeatureCacheItem { Id = Guid.NewGuid(), FeatureName = "CmsKit.Comments", IsEnabled = true });
 
         (await CreateFeatureService().GetOrDefaultAsync(blogId, "CMSKIT.COMMENTS")).IsEnabled.ShouldBeFalse();
+        (await GetRequiredService<IDistributedCache<BlogFeatureCacheItem, BlogFeatureCacheKey>>()
+            .GetAsync(new BlogFeatureCacheKey(blogId, "CMSKIT.COMMENTS"))).ShouldBeNull();
     }
 
     [Fact]
@@ -101,5 +116,7 @@ public class StoredValueCacheKey_Tests : CmsKitApplicationTestBase
             .SetAsync(new BlogFeatureCacheKey(blogId, "CMSKIT.COMMENTS"), new BlogFeatureCacheItem { FeatureName = "CMSKIT.COMMENTS", IsEnabled = true });
 
         (await CreateFeatureService().GetOrDefaultAsync(blogId, "CMSKIT.COMMENTS")).IsEnabled.ShouldBeFalse();
+        (await GetRequiredService<IDistributedCache<BlogFeatureCacheItem, BlogFeatureCacheKey>>()
+            .GetAsync(new BlogFeatureCacheKey(blogId, "CMSKIT.COMMENTS"))).ShouldBeNull();
     }
 }

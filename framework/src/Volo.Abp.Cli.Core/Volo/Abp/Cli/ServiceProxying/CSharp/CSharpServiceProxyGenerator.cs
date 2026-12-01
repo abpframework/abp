@@ -837,6 +837,10 @@ public class CSharpServiceProxyGenerator : ServiceProxyGeneratorBase<CSharpServi
 
     private string GetDtoFilePath(GenerateProxyArgs args, string genericTypeName, bool includeGenericArguments, bool includeNamespace)
     {
+        // The namespace becomes folders and the type name a file name, so they get the same checks as the services.
+        CheckNamespace(GetTypeNamespace(genericTypeName.Split('<')[0]));
+        CheckIdentifier(GetRealTypeName(genericTypeName.Split('<')[0], normalizeNestedTypeForGeneratedContracts: true));
+
         var folder = args.Folder.IsNullOrWhiteSpace()
             ? ProxyDirectory + Path.DirectorySeparatorChar + GetTypeNamespace(genericTypeName)
                 .Replace(".", Path.DirectorySeparatorChar.ToString())

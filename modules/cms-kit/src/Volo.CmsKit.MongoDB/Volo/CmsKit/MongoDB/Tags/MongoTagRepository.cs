@@ -87,6 +87,8 @@ public class MongoTagRepository : MongoDbRepository<ICmsKitMongoDbContext, Volo.
     }
 
     
+    protected virtual int PopularBlogPostTagBatchSize => 1000;
+
     public virtual async Task<List<PopularTag>> GetPopularTagsAsync(string entityType, int maxCount, CancellationToken cancellationToken = default)
     {
         // Popular tags are public, so only the tags of existing published blog posts are counted.
@@ -107,30 +109,48 @@ public class MongoTagRepository : MongoDbRepository<ICmsKitMongoDbContext, Volo.
         var entityTags = await GetQueryableAsync<EntityTag>(cancellationToken);
         if (isBlogPost)
         {
-            var relations = await entityTags
-                .Where(x => tagIds.Contains(x.TagId))
-                .Select(x => new { x.TagId, x.EntityId })
-                .ToListAsync(GetCancellationToken(cancellationToken));
+            // The relations are read in batches, so only the counts per tag are kept in memory.
+            var counts = new Dictionary<Guid, int>();
+            for (var skipCount = 0; ; skipCount += PopularBlogPostTagBatchSize)
+            {
+                var relations = await entityTags
+                    .Where(x => tagIds.Contains(x.TagId))
+                    .OrderBy(x => x.TagId)
+                    .ThenBy(x => x.EntityId)
+                    .Skip(skipCount)
+                    .Take(PopularBlogPostTagBatchSize)
+                    .Select(x => new { x.TagId, x.EntityId })
+                    .ToListAsync(GetCancellationToken(cancellationToken));
 
-            // Entity ids are stored as given, so they are parsed instead of being compared as strings.
-            var postIds = relations.Select(x => Guid.TryParse(x.EntityId, out var id) ? id : (Guid?)null)
-                .Where(x => x.HasValue)
-                .Select(x => x!.Value)
-                .Distinct()
-                .ToList();
-            // Deleted posts are excluded explicitly, as callers may disable the soft delete filter.
-            var publishedPostIds = new HashSet<Guid>(await (await GetQueryableAsync<BlogPost>(cancellationToken))
-                .Where(x => postIds.Contains(x.Id) && !x.IsDeleted && x.Status == BlogPostStatus.Published)
-                .Select(x => x.Id)
-                .ToListAsync(GetCancellationToken(cancellationToken)));
+                // Entity ids are stored as given, so they are parsed instead of being compared as strings.
+                var postIds = relations.Select(x => Guid.TryParse(x.EntityId, out var id) ? id : (Guid?)null)
+                    .Where(x => x.HasValue)
+                    .Select(x => x!.Value)
+                    .Distinct()
+                    .ToList();
+                // Deleted posts are excluded explicitly, as callers may disable the soft delete filter.
+                var publishedPostIds = new HashSet<Guid>(await (await GetQueryableAsync<BlogPost>(cancellationToken))
+                    .Where(x => postIds.Contains(x.Id) && !x.IsDeleted && x.Status == BlogPostStatus.Published)
+                    .Select(x => x.Id)
+                    .ToListAsync(GetCancellationToken(cancellationToken)));
 
-            return relations
-                .Where(x => Guid.TryParse(x.EntityId, out var postId) && publishedPostIds.Contains(postId))
-                .GroupBy(x => x.TagId)
-                .Select(g => new { TagId = g.Key, Count = g.Count() })
-                .OrderByDescending(x => x.Count)
+                foreach (var relation in relations.Where(x => Guid.TryParse(x.EntityId, out var postId) && publishedPostIds.Contains(postId)))
+                {
+                    counts[relation.TagId] = counts.GetOrDefault(relation.TagId) + 1;
+                }
+
+                if (relations.Count < PopularBlogPostTagBatchSize)
+                {
+                    break;
+                }
+            }
+
+            var names = tags.ToDictionary(x => x.Id, x => x.Name);
+            return counts
+                .Where(x => names.ContainsKey(x.Key))
+                .OrderByDescending(x => x.Value)
                 .Take(maxCount)
-                .Select(x => new PopularTag(x.TagId, tags.First(t => t.Id == x.TagId).Name, x.Count))
+                .Select(x => new PopularTag(x.Key, names[x.Key], x.Value))
                 .ToList();
         }
 

@@ -99,6 +99,9 @@ public class MenuItemPublicAppService : CmsKitPublicAppServiceBase, IMenuItemPub
     // tab or line break are ignored, and a scheme starts with a letter.
     private static readonly Regex UrlSchemeRegex = new(@"^([A-Za-z][A-Za-z0-9+.\-]*):");
 
+    // Browsers treat both slashes and backslashes here as the start of another host, such as //example.com.
+    private static readonly Regex ProtocolRelativeUrlRegex = new(@"^[/\\]{2}");
+
     private static readonly char[] SpaceAndControlCharacters = Enumerable.Range(0, 33).Select(x => (char)x).ToArray();
 
     protected virtual bool IsSafeUrl(string url)
@@ -110,6 +113,11 @@ public class MenuItemPublicAppService : CmsKitPublicAppServiceBase, IMenuItemPub
 
         var normalizedUrl = new string(url.Trim(SpaceAndControlCharacters)
             .Where(c => c != '\t' && c != '\n' && c != '\r').ToArray());
+        if (ProtocolRelativeUrlRegex.IsMatch(normalizedUrl))
+        {
+            return false;
+        }
+
         var scheme = UrlSchemeRegex.Match(normalizedUrl);
 
         return !scheme.Success || AllowedUrlSchemes.Contains(scheme.Groups[1].Value, StringComparer.OrdinalIgnoreCase);

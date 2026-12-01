@@ -8,6 +8,7 @@ using Volo.Abp.Application.Dtos;
 using Volo.Abp.Caching;
 using Volo.Abp.Data;
 using Volo.Abp.Domain.Entities;
+using Volo.Abp.DynamicProxy;
 using Volo.Abp.Threading;
 using Volo.Docs.Caching;
 using Volo.Docs.Documents;
@@ -147,7 +148,7 @@ namespace Volo.Docs.Common.Projects
                                  (!versions.Any() && defaultVersion.IsNullOrWhiteSpace() && version.IsNullOrEmpty());
             // The built-in file system source reads one language file for every version, so valid versions share its entry.
             // A replaced source may read languages per version, so it keeps separate entries.
-            var sharesLanguageList = store.GetType() == typeof(FileSystemDocumentSource) &&
+            var sharesLanguageList = ProxyHelper.GetUnProxiedType(store) == typeof(FileSystemDocumentSource) &&
                                      (isKnownVersion || version.IsNullOrEmpty() || DocumentVersionHelper.IsValidUnlistedVersionName(version));
             if (sharesLanguageList)
             {

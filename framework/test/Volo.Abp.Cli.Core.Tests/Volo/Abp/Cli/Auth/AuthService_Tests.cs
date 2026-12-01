@@ -1,5 +1,8 @@
 using System;
 using System.IO;
+using System.Security.Principal;
+using System.Security.AccessControl;
+using System.Linq;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using Shouldly;
@@ -45,6 +48,47 @@ public class AuthService_Tests : IDisposable
 
         File.ReadAllText(path).ShouldBe("token");
         File.GetUnixFileMode(path).ShouldBe(UnixFileMode.UserRead | UnixFileMode.UserWrite);
+    }
+
+    [Fact]
+    public void Access_Token_Folder_Should_Be_Created()
+    {
+        var path = Path.Combine(_directory, "missing", "access-token.bin");
+
+        new TestAuthService().Write(path, "token");
+
+        File.ReadAllText(path).ShouldBe("token");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Access_Token_Should_Only_Be_Accessible_By_The_User_System_And_Administrators_On_Windows(bool existing)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        var path = Path.Combine(_directory, "access-token.bin");
+        if (existing)
+        {
+            File.WriteAllText(path, "previous token");
+        }
+
+        new TestAuthService().Write(path, "token");
+
+        File.ReadAllText(path).ShouldBe("token");
+        var security = new FileInfo(path).GetAccessControl();
+        security.AreAccessRulesProtected.ShouldBeTrue();
+        security.GetAccessRules(true, true, typeof(SecurityIdentifier)).Cast<FileSystemAccessRule>()
+            .Select(x => x.IdentityReference.Value)
+            .ShouldBe(new[]
+            {
+                WindowsIdentity.GetCurrent().User!.Value,
+                new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null).Value,
+                new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null).Value
+            }, ignoreOrder: true);
     }
 
     private class TestAuthService : AuthService

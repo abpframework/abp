@@ -368,6 +368,18 @@ public class CSharpServiceProxyGenerator_Tests : IDisposable
         Should.Throw<CliUsageException>(() => _generator.GetTypes(model));
     }
 
+    [Theory]
+    [InlineData("MyCompany.1Shared.TagDto")]
+    [InlineData("MyCompany..Shared.TagDto")]
+    [InlineData("MyCompany.Shared.1TagDto")]
+    public void Should_Reject_Dto_Names_That_Are_Not_Identifiers(string dtoName)
+    {
+        var model = CreateModel(CreateServiceController(OrderAppService, CreateMethod("GetAsync", dtoName)));
+        AddType(model, dtoName, null, ("Name", "System.String"));
+
+        Should.Throw<CliUsageException>(() => _generator.GetTypes(model));
+    }
+
     [Fact]
     public void Should_Reject_Enums_Without_Values()
     {

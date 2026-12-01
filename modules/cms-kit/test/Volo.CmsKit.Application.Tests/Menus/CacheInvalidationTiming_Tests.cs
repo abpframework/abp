@@ -22,8 +22,8 @@ public class CacheInvalidationTiming_Tests : CmsKitApplicationTestBase
         using (var uow = GetRequiredService<IUnitOfWorkManager>().Begin(requiresNew: true))
         {
             await GetRequiredService<IMenuItemAdminAppService>().CreateAsync(new MenuItemCreateInput { DisplayName = "Timing", Url = "/timing", IsActive = true });
-            // Registered before the entity events are handled, so it runs right after the commit and
-            // before any removal the handlers deferred to the completion of the unit of work.
+            // Registered before CompleteAsync publishes the entity events, so it runs right after the commit and
+            // before the cache removals those handlers then defer to the completion of the unit of work.
             uow.OnCompleted(async () => cachedWhenCommitted = await cache.GetAsync(MenuApplicationConsts.MainMenuCacheKey));
             await uow.CompleteAsync();
         }

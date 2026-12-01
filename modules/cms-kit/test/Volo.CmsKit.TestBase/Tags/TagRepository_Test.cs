@@ -192,6 +192,32 @@ public abstract class TagRepository_Test<TStartupModule> : CmsKitTestBase<TStart
     }
 
     [Fact]
+    public async Task Popular_Blog_Post_Tags_Should_Be_Counted_Across_Batches()
+    {
+        var data = _cmsKitTestData;
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var entityTags = GetRequiredService<IEntityTagRepository>();
+            for (var i = 0; i < 1100; i++)
+            {
+                var tag = await _tagRepository.InsertAsync(new Tag(Guid.NewGuid(), BlogPostConsts.EntityType, "batch-tag-" + i));
+                await entityTags.InsertAsync(new EntityTag(tag.Id, data.BlogPost_1_Id.ToString()));
+            }
+
+            var popular = await _tagRepository.InsertAsync(new Tag(Guid.NewGuid(), BlogPostConsts.EntityType, "batch-popular-tag"));
+            await entityTags.InsertAsync(new EntityTag(popular.Id, data.BlogPost_1_Id.ToString()));
+            await entityTags.InsertAsync(new EntityTag(popular.Id, data.BlogPost_2_Id.ToString()));
+        });
+
+        var popularTags = await WithUnitOfWorkAsync(() => _tagRepository.GetPopularTagsAsync(BlogPostConsts.EntityType, 5000));
+
+        popularTags.Single(x => x.Name == "batch-popular-tag").Count.ShouldBe(2);
+        popularTags.Count(x => x.Name.StartsWith("batch-tag-") && x.Count == 1).ShouldBe(1100);
+        (await WithUnitOfWorkAsync(() => _tagRepository.GetPopularTagsAsync(BlogPostConsts.EntityType, 1)))
+            .Single().Name.ShouldBe("batch-popular-tag");
+    }
+
+    [Fact]
     public async Task Popular_Blog_Post_Tags_Should_Not_Count_Deleted_Posts_When_The_Filter_Is_Disabled()
     {
         var data = _cmsKitTestData;

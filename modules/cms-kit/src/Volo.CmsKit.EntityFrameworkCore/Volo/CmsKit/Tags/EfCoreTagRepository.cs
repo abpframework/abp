@@ -98,19 +98,41 @@ public class EfCoreTagRepository : EfCoreRepository<ICmsKitDbContext, Tag, Guid>
                 return new List<PopularTag>();
             }
 
-            var relations = await (from tag in await GetDbSetAsync()
-                    join entityTag in (await GetDbContextAsync()).Set<EntityTag>() on tag.Id equals entityTag.TagId
-                    where tag.EntityType == entityType
-                    select new { tag.Id, tag.Name, entityTag.EntityId })
-                .ToListAsync(GetCancellationToken(cancellationToken));
+            // The relations are read in batches, so only the counts per tag are kept in memory.
+            var counts = new Dictionary<Guid, int>();
+            for (var skipCount = 0; ; skipCount += PopularBlogPostTagBatchSize)
+            {
+                var relations = await (from tag in await GetDbSetAsync()
+                        join entityTag in (await GetDbContextAsync()).Set<EntityTag>() on tag.Id equals entityTag.TagId
+                        where tag.EntityType == entityType
+                        orderby entityTag.TagId, entityTag.EntityId
+                        select new { entityTag.TagId, entityTag.EntityId })
+                    .Skip(skipCount)
+                    .Take(PopularBlogPostTagBatchSize)
+                    .ToListAsync(GetCancellationToken(cancellationToken));
 
-            var publishedPostIds = await GetPublishedBlogPostIdsAsync(relations.Select(x => x.EntityId), cancellationToken);
-            return relations
-                .Where(x => Guid.TryParse(x.EntityId, out var postId) && publishedPostIds.Contains(postId))
-                .GroupBy(x => x.Id)
-                .Select(g => new PopularTag(g.Key, g.First().Name, g.Count()))
-                .OrderByDescending(x => x.Count)
-                .Take(maxCount)
+                var publishedPostIds = await GetPublishedBlogPostIdsAsync(relations.Select(x => x.EntityId), cancellationToken);
+                foreach (var relation in relations.Where(x => Guid.TryParse(x.EntityId, out var postId) && publishedPostIds.Contains(postId)))
+                {
+                    counts[relation.TagId] = counts.GetOrDefault(relation.TagId) + 1;
+                }
+
+                if (relations.Count < PopularBlogPostTagBatchSize)
+                {
+                    break;
+                }
+            }
+
+            var popularCounts = counts.OrderByDescending(x => x.Value).Take(maxCount).ToList();
+            var popularTagIds = popularCounts.Select(x => x.Key).ToList();
+            var names = await (await GetDbSetAsync())
+                .Where(x => popularTagIds.Contains(x.Id))
+                .Select(x => new { x.Id, x.Name })
+                .ToDictionaryAsync(x => x.Id, x => x.Name, GetCancellationToken(cancellationToken));
+
+            return popularCounts
+                .Where(x => names.ContainsKey(x.Key))
+                .Select(x => new PopularTag(x.Key, names[x.Key], x.Value))
                 .ToList();
         }
 
@@ -126,6 +148,8 @@ public class EfCoreTagRepository : EfCoreRepository<ICmsKitDbContext, Tag, Guid>
     }
     
     // Entity ids are stored as given, so they are parsed instead of being compared as strings.
+    protected virtual int PopularBlogPostTagBatchSize => 1000;
+
     protected virtual async Task<HashSet<Guid>> GetPublishedBlogPostIdsAsync(IEnumerable<string> entityIds, CancellationToken cancellationToken)
     {
         var postIds = entityIds.Select(x => Guid.TryParse(x, out var id) ? id : (Guid?)null)
