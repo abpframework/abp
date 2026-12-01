@@ -8,9 +8,11 @@ using Volo.Abp.Application.Dtos;
 using Volo.Abp.Caching;
 using Volo.Abp.Data;
 using Volo.Abp.Domain.Entities;
+using Volo.Abp.DynamicProxy;
 using Volo.Abp.Threading;
 using Volo.Docs.Caching;
 using Volo.Docs.Documents;
+using Volo.Docs.FileSystem.Documents;
 using Volo.Docs.GitHub.Documents.Version;
 using Volo.Docs.Projects;
 
@@ -144,7 +146,16 @@ namespace Volo.Docs.Common.Projects
             var isKnownVersion = (!defaultVersion.IsNullOrWhiteSpace() && version == project.GetFullVersion(defaultVersion)) ||
                                  versions.Any(x => project.GetFullVersion(x.Name) == version) ||
                                  (!versions.Any() && defaultVersion.IsNullOrWhiteSpace() && version.IsNullOrEmpty());
-            var key = await ProjectLanguageCacheKeyProvider.GetKeyAsync(project, version);
+            // The built-in file system source reads one language file for every version, so valid versions share its entry.
+            // A replaced source may read languages per version, so it keeps separate entries.
+            var sharesLanguageList = ProxyHelper.GetUnProxiedType(store) == typeof(FileSystemDocumentSource) &&
+                                     (isKnownVersion || version.IsNullOrEmpty() || DocumentVersionHelper.IsValidUnlistedVersionName(version));
+            if (sharesLanguageList)
+            {
+                isKnownVersion = true;
+            }
+
+            var key = await ProjectLanguageCacheKeyProvider.GetKeyAsync(project, sharesLanguageList ? string.Empty : version);
             if (key != null)
             {
                 var cached = await LanguageCache.GetAsync(key);

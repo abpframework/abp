@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using Shouldly;
 using Volo.Abp.Domain.Entities;
 using Volo.Abp.Modularity;
+using Volo.CmsKit.Blogs;
 using Xunit;
 
 namespace Volo.CmsKit.Tags;
@@ -130,6 +131,112 @@ public abstract class TagRepository_Test<TStartupModule> : CmsKitTestBase<TStart
         count.ShouldBe(1);
     }
     
+    [Fact]
+    public async Task Popular_Blog_Post_Tags_Should_Only_Count_Published_Posts()
+    {
+        var data = _cmsKitTestData;
+        var entityTags = GetRequiredService<IEntityTagRepository>();
+        var posts = GetRequiredService<IBlogPostRepository>();
+        async Task TagAsync(Guid postId, string name)
+        {
+            var tag = await _tagRepository.InsertAsync(new Tag(Guid.NewGuid(), BlogPostConsts.EntityType, name));
+            await entityTags.InsertAsync(new EntityTag(tag.Id, postId.ToString()));
+        }
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var author = await GetRequiredService<Volo.CmsKit.Users.ICmsUserRepository>().GetAsync(data.User1Id);
+            var blog = await GetRequiredService<IBlogRepository>().GetAsync(data.Blog_Id);
+            var draft = await posts.InsertAsync(await GetRequiredService<BlogPostManager>()
+                .CreateAsync(author, blog, "Draft", "draft-post", BlogPostStatus.Draft));
+            await TagAsync(data.BlogPost_1_Id, "published-tag");
+            await TagAsync(draft.Id, "draft-tag");
+            await TagAsync(data.BlogPost_2_Id, "deleted-tag");
+        });
+        await WithUnitOfWorkAsync(() => posts.DeleteAsync(data.BlogPost_2_Id));
+
+        var popularTags = await WithUnitOfWorkAsync(() => _tagRepository.GetPopularTagsAsync(BlogPostConsts.EntityType, 10));
+
+        popularTags.Select(x => x.Name).ShouldContain("published-tag");
+        popularTags.Select(x => x.Name).ShouldNotContain("draft-tag");
+        popularTags.Select(x => x.Name).ShouldNotContain("deleted-tag");
+    }
+
+    [Fact]
+    public async Task Popular_Blog_Post_Tags_Should_Match_Stored_Ids_Of_Published_Posts()
+    {
+        var data = _cmsKitTestData;
+        var entityTags = GetRequiredService<IEntityTagRepository>();
+        async Task TagAsync(string entityId, string name)
+        {
+            var tag = await _tagRepository.InsertAsync(new Tag(Guid.NewGuid(), BlogPostConsts.EntityType, name));
+            await entityTags.InsertAsync(new EntityTag(tag.Id, entityId));
+        }
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var author = await GetRequiredService<Volo.CmsKit.Users.ICmsUserRepository>().GetAsync(data.User1Id);
+            var blog = await GetRequiredService<IBlogRepository>().GetAsync(data.Blog_Id);
+            var draft = await GetRequiredService<IBlogPostRepository>().InsertAsync(await GetRequiredService<BlogPostManager>()
+                .CreateAsync(author, blog, "Draft", "draft-post-n", BlogPostStatus.Draft));
+            await TagAsync(data.BlogPost_1_Id.ToString("N").ToUpperInvariant(), "published-n-tag");
+            await TagAsync(draft.Id.ToString("N"), "draft-n-tag");
+            await TagAsync(Guid.NewGuid().ToString(), "orphan-tag");
+        });
+
+        var popularTags = await WithUnitOfWorkAsync(() => _tagRepository.GetPopularTagsAsync(BlogPostConsts.EntityType, 10));
+
+        popularTags.Select(x => x.Name).ShouldContain("published-n-tag");
+        popularTags.Select(x => x.Name).ShouldNotContain("draft-n-tag");
+        popularTags.Select(x => x.Name).ShouldNotContain("orphan-tag");
+    }
+
+    [Fact]
+    public async Task Popular_Blog_Post_Tags_Should_Be_Counted_Across_Batches()
+    {
+        var data = _cmsKitTestData;
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var entityTags = GetRequiredService<IEntityTagRepository>();
+            for (var i = 0; i < 1100; i++)
+            {
+                var tag = await _tagRepository.InsertAsync(new Tag(Guid.NewGuid(), BlogPostConsts.EntityType, "batch-tag-" + i));
+                await entityTags.InsertAsync(new EntityTag(tag.Id, data.BlogPost_1_Id.ToString()));
+            }
+
+            var popular = await _tagRepository.InsertAsync(new Tag(Guid.NewGuid(), BlogPostConsts.EntityType, "batch-popular-tag"));
+            await entityTags.InsertAsync(new EntityTag(popular.Id, data.BlogPost_1_Id.ToString()));
+            await entityTags.InsertAsync(new EntityTag(popular.Id, data.BlogPost_2_Id.ToString()));
+        });
+
+        var popularTags = await WithUnitOfWorkAsync(() => _tagRepository.GetPopularTagsAsync(BlogPostConsts.EntityType, 5000));
+
+        popularTags.Single(x => x.Name == "batch-popular-tag").Count.ShouldBe(2);
+        popularTags.Count(x => x.Name.StartsWith("batch-tag-") && x.Count == 1).ShouldBe(1100);
+        (await WithUnitOfWorkAsync(() => _tagRepository.GetPopularTagsAsync(BlogPostConsts.EntityType, 1)))
+            .Single().Name.ShouldBe("batch-popular-tag");
+    }
+
+    [Fact]
+    public async Task Popular_Blog_Post_Tags_Should_Not_Count_Deleted_Posts_When_The_Filter_Is_Disabled()
+    {
+        var data = _cmsKitTestData;
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var tag = await _tagRepository.InsertAsync(new Tag(Guid.NewGuid(), BlogPostConsts.EntityType, "deleted-post-tag"));
+            await GetRequiredService<IEntityTagRepository>().InsertAsync(new EntityTag(tag.Id, data.BlogPost_2_Id.ToString()));
+        });
+        await WithUnitOfWorkAsync(() => GetRequiredService<IBlogPostRepository>().DeleteAsync(data.BlogPost_2_Id));
+
+        System.Collections.Generic.List<PopularTag> popularTags;
+        using (GetRequiredService<Volo.Abp.Data.IDataFilter>().Disable<Volo.Abp.ISoftDelete>())
+        {
+            popularTags = await WithUnitOfWorkAsync(() => _tagRepository.GetPopularTagsAsync(BlogPostConsts.EntityType, 10));
+        }
+
+        popularTags.Select(x => x.Name).ShouldNotContain("deleted-post-tag");
+    }
+
     [Fact]
     public async Task Should_Get_Popular_Tags()
     {
