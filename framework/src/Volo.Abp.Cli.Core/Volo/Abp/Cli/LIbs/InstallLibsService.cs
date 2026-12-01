@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using Microsoft.Extensions.FileSystemGlobbing;
 using Microsoft.Extensions.FileSystemGlobbing.Abstractions;
@@ -138,13 +139,21 @@ public class InstallLibsService : IInstallLibsService, ITransientDependency
         }
     }
 
+    private static bool IsExcludedFromProjectSearch(string file)
+    {
+        // Package mappings write into wwwroot/libs, so the files there are never project files.
+        var libsDirectory = Path.DirectorySeparatorChar + Path.Combine("wwwroot", "libs") + Path.DirectorySeparatorChar;
+        return ExcludeDirectory.Any(x => file.IndexOf(x + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) != -1) ||
+               Path.GetFullPath(file).IndexOf(libsDirectory, StringComparison.OrdinalIgnoreCase) != -1;
+    }
+
     private List<string> FindAllProjects(string directory)
     {
         var projects = new List<string>();
 
         // Find .csproj files (existing logic)
         var csprojFiles = Directory.GetFiles(directory, "*.csproj", SearchOption.AllDirectories)
-            .Where(file => ExcludeDirectory.All(x => file.IndexOf(x + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) == -1))
+            .Where(file => !IsExcludedFromProjectSearch(file))
             .Where(file =>
             {
                 var packageJsonFilePath = Path.Combine(Path.GetDirectoryName(file), "package.json");
@@ -166,13 +175,13 @@ public class InstallLibsService : IInstallLibsService, ITransientDependency
 
         // Find angular.json files (existing logic)
         var angularFiles = Directory.GetFiles(directory, "angular.json", SearchOption.AllDirectories)
-            .Where(file => ExcludeDirectory.All(x => file.IndexOf(x + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) == -1));
+            .Where(file => !IsExcludedFromProjectSearch(file));
 
         projects.AddRange(angularFiles);
 
         // Find package.json files for JavaScript frameworks
         var packageJsonFiles = Directory.GetFiles(directory, "package.json", SearchOption.AllDirectories)
-            .Where(file => ExcludeDirectory.All(x => file.IndexOf(x + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) == -1))
+            .Where(file => !IsExcludedFromProjectSearch(file))
             .Where(packageJsonFile =>
             {
                 var packageJsonDirectory = Path.GetDirectoryName(packageJsonFile);
@@ -226,7 +235,9 @@ public class InstallLibsService : IInstallLibsService, ITransientDependency
             var mappingFile = mappingFileInfo.Path;
             var package = mappingFileInfo.Package;
             // A package can write into wwwroot/libs, so mapping files found there are not trusted as project files either.
-            var fromPackage = IsInNodeModules(fileDirectory, mappingFile) || IsInLibsDirectory(fileDirectory, mappingFile);
+            // Case is ignored here so that a differently cased folder is still treated as a package folder.
+            var fromPackage = IsInNodeModules(fileDirectory, mappingFile, ignoreCase: true) ||
+                              IsInLibsDirectory(fileDirectory, mappingFile, ignoreCase: true);
             string resolveFromDirectory = null;
             if (package != null)
             {
@@ -482,27 +493,32 @@ public class InstallLibsService : IInstallLibsService, ITransientDependency
     // Mapping files are also read from installed npm packages. Those may only clean and fill wwwroot/libs and copy
     // from a node_modules folder, so a package cannot publish project files such as appsettings.json. The project's
     // own mapping files are trusted.
-    private static bool IsInLibsDirectory(string projectDirectory, string path)
+    private static bool IsInLibsDirectory(string projectDirectory, string path, bool? ignoreCase = null)
     {
-        return IsInDirectory(Path.Combine(projectDirectory, LibsDirectory), path);
+        return IsInDirectory(Path.Combine(projectDirectory, LibsDirectory), path, ignoreCase);
     }
 
-    private static bool IsInNodeModules(string projectDirectory, string path)
+    private static bool IsInNodeModules(string projectDirectory, string path, bool? ignoreCase = null)
     {
-        if (!IsInDirectory(projectDirectory, path))
+        if (!IsInDirectory(projectDirectory, path, ignoreCase))
         {
             return false;
         }
 
         return Path.GetFullPath(path).Substring(GetFullDirectory(projectDirectory).Length)
             .Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
-            .Contains("node_modules", StringComparer.OrdinalIgnoreCase);
+            .Contains("node_modules", (ignoreCase ?? IgnoresCase) ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
     }
 
-    private static bool IsInDirectory(string directory, string path)
+    // Allowed targets follow the default file system of the platform: on a case-sensitive file system, a path that only
+    // differs in case is another directory.
+    private static readonly bool IgnoresCase =
+        RuntimeInformation.IsOSPlatform(OSPlatform.Windows) || RuntimeInformation.IsOSPlatform(OSPlatform.OSX);
+
+    private static bool IsInDirectory(string directory, string path, bool? ignoreCase = null)
     {
-        // Case is ignored on every platform, as the default file systems of Windows and macOS ignore it.
-        return Path.GetFullPath(path).StartsWith(GetFullDirectory(directory), StringComparison.OrdinalIgnoreCase);
+        return Path.GetFullPath(path).StartsWith(GetFullDirectory(directory),
+            (ignoreCase ?? IgnoresCase) ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
     }
 
     private static string GetFullDirectory(string directory)

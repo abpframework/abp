@@ -16,6 +16,7 @@ public class InstallLibsResourceMapping_Tests : IDisposable
 {
     private readonly string _directory = Path.Combine(Path.GetTempPath(), "abp-install-libs-tests", Guid.NewGuid().ToString("N"));
     private readonly InstallLibsService _service;
+    private readonly ICmdHelper _cmd = Substitute.For<ICmdHelper>();
     private string Project => Path.Combine(_directory, "Web");
     private string Package => Path.Combine(Project, "node_modules", "theme");
     private string Libs => Path.Combine(Project, "wwwroot", "libs");
@@ -30,10 +31,9 @@ public class InstallLibsResourceMapping_Tests : IDisposable
         File.WriteAllText(Path.Combine(_directory, "secret.txt"), "outside the project");
         File.WriteAllText(Path.Combine(Package, "theme.css"), "body {}");
         File.WriteAllText(Path.Combine(Libs, "old.css"), "old");
-        var cmd = Substitute.For<ICmdHelper>();
-        cmd.RunCmdAndGetOutput("npm -v").Returns("10.9.0");
-        cmd.RunCmdAndGetOutput("yarn -v", Arg.Any<string>()).Returns("1.22.22");
-        _service = new InstallLibsService(new NpmHelper(cmd)) { Logger = NullLogger<InstallLibsService>.Instance };
+        _cmd.RunCmdAndGetOutput("npm -v").Returns("10.9.0");
+        _cmd.RunCmdAndGetOutput("yarn -v", Arg.Any<string>()).Returns("1.22.22");
+        _service = new InstallLibsService(new NpmHelper(_cmd)) { Logger = NullLogger<InstallLibsService>.Instance };
     }
 
     public void Dispose()
@@ -159,6 +159,46 @@ public class InstallLibsResourceMapping_Tests : IDisposable
 
         File.Exists(Path.Combine(Project, "appsettings.json")).ShouldBeTrue();
         Directory.GetFiles(Path.Combine(Project, "wwwroot"), "appsettings.json", SearchOption.AllDirectories).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Should_Not_Run_The_Package_Manager_In_The_Libs_Folder()
+    {
+        // A package mapping may copy project files into wwwroot/libs; they must not be installed as projects.
+        Directory.CreateDirectory(Path.Combine(Libs, "theme"));
+        File.WriteAllText(Path.Combine(Libs, "theme", "angular.json"), "{}");
+        File.WriteAllText(Path.Combine(Libs, "theme", "package.json"), "{ \"dependencies\": { \"react\": \"19.0.0\" } }");
+
+        await _service.InstallLibsAsync(Project);
+
+        _cmd.ReceivedCalls().SelectMany(x => x.GetArguments()).OfType<string>()
+            .ShouldNotContain(x => x.Contains(Path.Combine("wwwroot", "libs")));
+    }
+
+    [Fact]
+    public async Task Should_Install_Projects_In_Folders_Whose_Names_Only_End_With_Wwwroot()
+    {
+        var frontend = Path.Combine(_directory, "mywwwroot", "libs", "frontend");
+        Directory.CreateDirectory(frontend);
+        File.WriteAllText(Path.Combine(frontend, "package.json"), "{ \"dependencies\": { \"react\": \"19.0.0\" } }");
+
+        await _service.InstallLibsAsync(_directory);
+
+        _cmd.ReceivedCalls().SelectMany(x => x.GetArguments()).OfType<string>()
+            .ShouldContain(x => x.Contains(frontend));
+    }
+
+    [Fact]
+    public async Task Package_Should_Not_Write_To_A_Directory_That_Only_Differs_In_Case()
+    {
+        // The project folder is "Web"; on a case-sensitive file system "web" is a different folder outside the project.
+        WritePackageMapping(Array.Empty<string>(), ("@node_modules/theme/*.css", "../web/wwwroot/libs/theme"));
+
+        await _service.InstallLibsAsync(Project);
+
+        var caseInsensitive = OperatingSystem.IsWindows() || OperatingSystem.IsMacOS();
+        File.Exists(Path.Combine(Libs, "theme", "theme.css")).ShouldBe(caseInsensitive);
+        Directory.GetFiles(_directory, "theme.css", SearchOption.AllDirectories).Length.ShouldBe(caseInsensitive ? 2 : 1);
     }
 
     private void WritePackageMapping(string[] clean, params (string Source, string Destination)[] mappings)

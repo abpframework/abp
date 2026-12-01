@@ -7,7 +7,6 @@ using System.Linq.Dynamic.Core;
 using System.Threading;
 using System.Threading.Tasks;
 using Volo.Abp;
-using Volo.Abp.Data;
 using Volo.Abp.GlobalFeatures;
 using Volo.Abp.Domain.Repositories.EntityFrameworkCore;
 using Volo.Abp.EntityFrameworkCore;
@@ -90,27 +89,33 @@ public class EfCoreTagRepository : EfCoreRepository<ICmsKitDbContext, Tag, Guid>
         int maxCount, 
         CancellationToken cancellationToken = default)
     {
-        var dbContext = await GetDbContextAsync();
-        var entityTags = dbContext.Set<EntityTag>().AsQueryable();
-        // Popular tags are public, so blog posts that are not published or are deleted are not counted.
-        if (GlobalFeatureManager.Instance.IsEnabled<BlogsFeature>() &&
-            string.Equals(entityType, BlogPostConsts.EntityType, StringComparison.InvariantCultureIgnoreCase))
+        // Popular tags are public, so only the tags of existing published blog posts are counted.
+        if (string.Equals(entityType, BlogPostConsts.EntityType, StringComparison.InvariantCultureIgnoreCase))
         {
-            List<Guid> hiddenPostIds;
-            using (DataFilter.Disable<ISoftDelete>())
+            // Without the blogs feature, the visibility of retained blog posts cannot be checked.
+            if (!GlobalFeatureManager.Instance.IsEnabled<BlogsFeature>())
             {
-                hiddenPostIds = await dbContext.Set<BlogPost>()
-                    .Where(x => x.IsDeleted || x.Status != BlogPostStatus.Published)
-                    .Select(x => x.Id)
-                    .ToListAsync(GetCancellationToken(cancellationToken));
+                return new List<PopularTag>();
             }
 
-            var hiddenEntityIds = hiddenPostIds.Select(x => x.ToString()).ToList();
-            entityTags = entityTags.Where(x => !hiddenEntityIds.Contains(x.EntityId));
+            var relations = await (from tag in await GetDbSetAsync()
+                    join entityTag in (await GetDbContextAsync()).Set<EntityTag>() on tag.Id equals entityTag.TagId
+                    where tag.EntityType == entityType
+                    select new { tag.Id, tag.Name, entityTag.EntityId })
+                .ToListAsync(GetCancellationToken(cancellationToken));
+
+            var publishedPostIds = await GetPublishedBlogPostIdsAsync(relations.Select(x => x.EntityId), cancellationToken);
+            return relations
+                .Where(x => Guid.TryParse(x.EntityId, out var postId) && publishedPostIds.Contains(postId))
+                .GroupBy(x => x.Id)
+                .Select(g => new PopularTag(g.Key, g.First().Name, g.Count()))
+                .OrderByDescending(x => x.Count)
+                .Take(maxCount)
+                .ToList();
         }
 
         return await (from tag in await GetDbSetAsync()
-                join entityTag in entityTags on tag.Id equals entityTag.TagId
+                join entityTag in (await GetDbContextAsync()).Set<EntityTag>() on tag.Id equals entityTag.TagId
                 where tag.EntityType == entityType
                 group tag by tag.Id
                 into g
@@ -120,6 +125,23 @@ public class EfCoreTagRepository : EfCoreRepository<ICmsKitDbContext, Tag, Guid>
             .ToListAsync(cancellationToken: GetCancellationToken(cancellationToken));
     }
     
+    // Entity ids are stored as given, so they are parsed instead of being compared as strings.
+    protected virtual async Task<HashSet<Guid>> GetPublishedBlogPostIdsAsync(IEnumerable<string> entityIds, CancellationToken cancellationToken)
+    {
+        var postIds = entityIds.Select(x => Guid.TryParse(x, out var id) ? id : (Guid?)null)
+            .Where(x => x.HasValue)
+            .Select(x => x!.Value)
+            .Distinct()
+            .ToList();
+
+        return (await (await GetDbContextAsync()).Set<BlogPost>()
+                // Deleted posts are excluded explicitly, as callers may disable the soft delete filter.
+                .Where(x => postIds.Contains(x.Id) && !x.IsDeleted && x.Status == BlogPostStatus.Published)
+                .Select(x => x.Id)
+                .ToListAsync(GetCancellationToken(cancellationToken)))
+            .ToHashSet();
+    }
+
     public virtual async Task<List<Tag>> GetListAsync(
         string filter, 
         int maxResultCount = int.MaxValue,

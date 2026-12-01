@@ -8,7 +8,6 @@ using System.Linq.Dynamic.Core;
 using System.Threading;
 using System.Threading.Tasks;
 using Volo.Abp;
-using Volo.Abp.Data;
 using Volo.Abp.GlobalFeatures;
 using Volo.Abp.Domain.Repositories.MongoDB;
 using Volo.Abp.MongoDB;
@@ -90,6 +89,14 @@ public class MongoTagRepository : MongoDbRepository<ICmsKitMongoDbContext, Volo.
     
     public virtual async Task<List<PopularTag>> GetPopularTagsAsync(string entityType, int maxCount, CancellationToken cancellationToken = default)
     {
+        // Popular tags are public, so only the tags of existing published blog posts are counted.
+        var isBlogPost = string.Equals(entityType, BlogPostConsts.EntityType, StringComparison.InvariantCultureIgnoreCase);
+        // Without the blogs feature, the visibility of retained blog posts cannot be checked.
+        if (isBlogPost && !GlobalFeatureManager.Instance.IsEnabled<BlogsFeature>())
+        {
+            return new List<PopularTag>();
+        }
+
         var tags = await (await GetQueryableAsync(cancellationToken))
             .Where(x => x.EntityType == entityType)
             .Select(x => new { x.Id, x.Name })
@@ -98,21 +105,33 @@ public class MongoTagRepository : MongoDbRepository<ICmsKitMongoDbContext, Volo.
         var tagIds = tags.Select(x => x.Id).ToList();
 
         var entityTags = await GetQueryableAsync<EntityTag>(cancellationToken);
-        // Popular tags are public, so blog posts that are not published or are deleted are not counted.
-        if (GlobalFeatureManager.Instance.IsEnabled<BlogsFeature>() &&
-            string.Equals(entityType, BlogPostConsts.EntityType, StringComparison.InvariantCultureIgnoreCase))
+        if (isBlogPost)
         {
-            List<Guid> hiddenPostIds;
-            using (DataFilter.Disable<ISoftDelete>())
-            {
-                hiddenPostIds = await (await GetQueryableAsync<BlogPost>(cancellationToken))
-                    .Where(x => x.IsDeleted || x.Status != BlogPostStatus.Published)
-                    .Select(x => x.Id)
-                    .ToListAsync(GetCancellationToken(cancellationToken));
-            }
+            var relations = await entityTags
+                .Where(x => tagIds.Contains(x.TagId))
+                .Select(x => new { x.TagId, x.EntityId })
+                .ToListAsync(GetCancellationToken(cancellationToken));
 
-            var hiddenEntityIds = hiddenPostIds.Select(x => x.ToString()).ToList();
-            entityTags = entityTags.Where(x => !hiddenEntityIds.Contains(x.EntityId));
+            // Entity ids are stored as given, so they are parsed instead of being compared as strings.
+            var postIds = relations.Select(x => Guid.TryParse(x.EntityId, out var id) ? id : (Guid?)null)
+                .Where(x => x.HasValue)
+                .Select(x => x!.Value)
+                .Distinct()
+                .ToList();
+            // Deleted posts are excluded explicitly, as callers may disable the soft delete filter.
+            var publishedPostIds = new HashSet<Guid>(await (await GetQueryableAsync<BlogPost>(cancellationToken))
+                .Where(x => postIds.Contains(x.Id) && !x.IsDeleted && x.Status == BlogPostStatus.Published)
+                .Select(x => x.Id)
+                .ToListAsync(GetCancellationToken(cancellationToken)));
+
+            return relations
+                .Where(x => Guid.TryParse(x.EntityId, out var postId) && publishedPostIds.Contains(postId))
+                .GroupBy(x => x.TagId)
+                .Select(g => new { TagId = g.Key, Count = g.Count() })
+                .OrderByDescending(x => x.Count)
+                .Take(maxCount)
+                .Select(x => new PopularTag(x.TagId, tags.First(t => t.Id == x.TagId).Name, x.Count))
+                .ToList();
         }
 
         var entityTagCounts = await entityTags
