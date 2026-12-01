@@ -441,6 +441,7 @@ namespace Volo.Docs.Pages.Documents.Project
                 {
                     Version = RemoveVersionPrefix(Project.LatestVersionBranchName);
                 }
+                // Without a version list the URL value is rendered into document templates, so it must be a plain version name.
                 else if (!DocumentVersionHelper.IsValidUnlistedVersionName(Version))
                 {
                     return false;

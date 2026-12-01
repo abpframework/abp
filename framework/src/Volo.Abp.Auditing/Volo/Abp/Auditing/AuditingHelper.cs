@@ -83,6 +83,7 @@ public class AuditingHelper : IAuditingHelper, ITransientDependency
             return false;
         }
 
+        // Use the type the method was obtained from, so class-level attributes of a derived type also cover inherited methods.
         var classType = methodInfo.ReflectedType ?? methodInfo.DeclaringType;
         if (classType != null)
         {
