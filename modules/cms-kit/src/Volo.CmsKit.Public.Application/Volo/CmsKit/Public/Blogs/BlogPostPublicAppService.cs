@@ -27,8 +27,9 @@ public class BlogPostPublicAppService : CmsKitPublicAppServiceBase, IBlogPostPub
     // Sorting is applied to the entities, so only fields returned by the public DTOs are allowed.
     protected static readonly string[] BlogPostSortingFields =
     {
-        "Title", "Slug", "ShortDescription", "CreationTime", "LastModificationTime",
-        "Author.UserName", "Author.Name", "Author.Surname"
+        "Id", "BlogId", "Title", "Slug", "ShortDescription", "Content", "CoverImageMediaId",
+        "CreationTime", "CreatorId", "LastModificationTime", "LastModifierId", "AuthorId",
+        "Author.Id", "Author.UserName", "Author.Name", "Author.Surname"
     };
 
     protected static readonly string[] AuthorSortingFields = { "Id", "UserName", "Name", "Surname" };
