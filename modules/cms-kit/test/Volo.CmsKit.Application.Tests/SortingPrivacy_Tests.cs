@@ -62,6 +62,34 @@ public class SortingPrivacy_Tests : CmsKitApplicationTestBase
     }
 
     [Theory]
+    [InlineData("creationTime desc, url asc")]
+    [InlineData("comment.creationTime desc, comment.url asc")]
+    public async Task Admin_Comment_Sorting_Should_Support_Multiple_Columns(string sorting)
+    {
+        (await GetRequiredService<ICommentAdminAppService>().GetListAsync(new CommentGetListInput { Sorting = sorting }))
+            .Items.ShouldNotBeEmpty();
+    }
+
+    [Fact]
+    public async Task Comment_Repository_Should_Keep_Sorting_By_Author_Fields()
+    {
+        (await GetRequiredService<Volo.CmsKit.Comments.ICommentRepository>().GetListAsync(sorting: "creationTime desc, Author.UserName"))
+            .ShouldNotBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("id asc")]
+    [InlineData("blogId, creationTime desc")]
+    [InlineData("author.id, title")]
+    [InlineData("authorId desc")]
+    public async Task Public_Post_Sorting_Should_Accept_Returned_Fields(string sorting)
+    {
+        var data = GetRequiredService<CmsKitTestData>();
+        (await GetRequiredService<IBlogPostPublicAppService>().GetListAsync(data.BlogSlug, new BlogPostGetListInput { Sorting = sorting }))
+            .Items.ShouldNotBeEmpty();
+    }
+
+    [Theory]
     [InlineData("UserName DESC, Id asc", "Author.UserName, title desc")]
     [InlineData("username descending", "creationTime DeSc")]
     public async Task Public_Fields_Should_Keep_Working(string authorSorting, string postSorting)

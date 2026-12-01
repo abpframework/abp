@@ -80,9 +80,19 @@ public class PagePublicAppService : CmsKitPublicAppServiceBase, IPagePublicAppSe
     {
         var key = PageCacheItem.GetKey(slug);
         var pageCacheItem = await PageCache.GetAsync(key);
+        // Earlier versions also cached other spellings of a slug, which are never invalidated.
         if (pageCacheItem != null)
         {
-            return pageCacheItem;
+            if (string.Equals(pageCacheItem.Slug, slug, StringComparison.Ordinal))
+            {
+                return pageCacheItem;
+            }
+
+            // The home page is cached under a reserved key that a slug can also produce, so only other entries are removed.
+            if (key != PageCacheItem.GetKey(PageConsts.DefaultHomePageCacheKey))
+            {
+                await PageCache.RemoveAsync(key);
+            }
         }
 
         var page = await PageRepository.FindBySlugAsync(slug);
@@ -92,7 +102,13 @@ public class PagePublicAppService : CmsKitPublicAppServiceBase, IPagePublicAppSe
         }
 
         pageCacheItem = ObjectMapper.Map<Page, PageCacheItem>(page);
-        await PageCache.SetAsync(key, pageCacheItem);
+
+        // The database may match other spellings of the slug; only the stored slug is invalidated when the page changes.
+        if (string.Equals(page.Slug, slug, StringComparison.Ordinal))
+        {
+            await PageCache.SetAsync(key, pageCacheItem);
+        }
+
         return pageCacheItem;
     }
 }

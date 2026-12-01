@@ -1,4 +1,5 @@
-﻿using System.Threading.Tasks;
+﻿using System;
+using System.Threading.Tasks;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Volo.Abp.Auditing;
@@ -45,7 +46,8 @@ public class CmsKitPageRouteValueTransformer : CmsKitDynamicRouteValueTransforme
 
             var slug = slugParameter.ToString().TrimStart('/');
 
-            var exist = await PageCache.GetAsync(PageCacheItem.GetKey(slug)) != null;
+            // Earlier versions also cached other spellings of a slug, which the page service no longer returns.
+            var exist = string.Equals((await PageCache.GetAsync(PageCacheItem.GetKey(slug)))?.Slug, slug, StringComparison.Ordinal);
             if (!exist)
             {
                 using (AuditingHelper.DisableAuditing())

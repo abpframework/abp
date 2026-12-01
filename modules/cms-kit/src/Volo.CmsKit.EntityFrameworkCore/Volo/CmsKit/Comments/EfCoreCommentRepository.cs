@@ -71,7 +71,13 @@ public class EfCoreCommentRepository : EfCoreRepository<ICmsKitDbContext, Commen
 
         if (!sorting.IsNullOrEmpty())
         {
-            sorting = "comment." + sorting;
+            // Columns are sorted on the joined comment unless they already name the comment or its author.
+            sorting = string.Join(", ", sorting.Split(',')
+                .Select(x => x.Trim())
+                .Select(x => x.StartsWith("comment.", StringComparison.OrdinalIgnoreCase) ||
+                             x.StartsWith("author.", StringComparison.OrdinalIgnoreCase)
+                    ? x
+                    : "comment." + x));
         }
 
         query = query.OrderBy(sorting.IsNullOrEmpty() ? "comment.creationTime desc" : sorting)

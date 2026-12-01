@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Security.Claims;
 using System.Security.Principal;
 using System.Threading.Tasks;
@@ -145,10 +146,19 @@ public class AbpOpenIddictWildcardDomainValidator : ITransientDependency
                 }
 
                 var callback = new UriBuilder(target) { Host = parent.Host }.Uri;
-                // Registrations are looked up by their original string, so a root callback may be stored without the trailing slash.
-                var candidates = callback.AbsolutePath == "/" && string.IsNullOrEmpty(callback.Query)
-                    ? new[] { callback.AbsoluteUri, callback.AbsoluteUri.TrimEnd('/') }
-                    : new[] { callback.AbsoluteUri };
+                // Registrations are looked up by their original string, so a root callback may be stored without the
+                // slash before its path or query, and a callback may be stored with its default port.
+                var spellings = new List<string> { callback.AbsoluteUri };
+                if (callback.IsDefaultPort)
+                {
+                    spellings.Add($"{callback.Scheme}://{callback.Host}:{callback.Port}{callback.PathAndQuery}");
+                }
+
+                var candidates = callback.AbsolutePath != "/"
+                    ? spellings
+                    : spellings.Concat(spellings.Select(x => string.IsNullOrEmpty(callback.Query)
+                        ? x.TrimEnd('/')
+                        : x.Remove(x.Length - callback.Query.Length - 1, 1))).ToList();
                 foreach (var candidate in candidates)
                 {
                     await foreach (var application in ApplicationManager.FindByPostLogoutRedirectUriAsync(candidate))

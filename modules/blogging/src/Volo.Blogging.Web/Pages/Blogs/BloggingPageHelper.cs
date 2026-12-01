@@ -41,6 +41,7 @@ namespace Volo.Blogging.Pages.Blogs
 
         public string GetShortContent(string content)
         {
+            // The rendered HTML is already sanitized; tags are only stripped here to build the plain text excerpt.
             var html = RenderMarkdownToHtmlAsString(content);
             var plainText = Regex.Replace(html, "<[^>]*>", "");
 

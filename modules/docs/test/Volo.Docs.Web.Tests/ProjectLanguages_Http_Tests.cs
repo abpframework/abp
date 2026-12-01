@@ -101,7 +101,19 @@ public class ProjectLanguages_Http_Tests : AbpWebApplicationFactoryIntegratedTes
             response.StatusCode.ShouldBe(HttpStatusCode.OK);
         }
 
-        ServiceProvider.GetRequiredService<RecordingDistributedCache>().Writes.ShouldNotContain(x => x.Contains(nameof(LanguageConfig)));
+        // The file system source has one language file for all versions, so the labels share at most one entry.
+        ServiceProvider.GetRequiredService<RecordingDistributedCache>().Writes.Count(x => x.Contains(nameof(LanguageConfig))).ShouldBeLessThanOrEqualTo(1);
+    }
+
+    [Fact]
+    public async Task Should_Cache_Explicit_Versions_Of_A_File_System_Project()
+    {
+        // 1.0.0 is the default branch of the project; other versions read the same language file.
+        (await Client.GetFromJsonAsync<LanguageConfig>("/api/docs/projects/product/2.0.0/languageList"))!.Languages.ShouldNotBeEmpty();
+        (await Client.GetFromJsonAsync<LanguageConfig>("/api/docs/projects/product/2.0.0/languageList"))!.Languages.ShouldNotBeEmpty();
+        (await Client.GetFromJsonAsync<LanguageConfig>("/api/docs/projects/product/3.0.0/languageList"))!.Languages.ShouldNotBeEmpty();
+
+        ServiceProvider.GetRequiredService<RecordingDistributedCache>().Writes.Count(x => x.Contains(nameof(LanguageConfig))).ShouldBe(1);
     }
 
     [Fact]

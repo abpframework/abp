@@ -42,6 +42,8 @@ public class HttpContextIdentityModelRemoteServiceHttpClientAuthenticator : Iden
             }
         }
 
+        // Using the application's own credentials while handling an HTTP request would let anonymous callers act
+        // as the application, so it requires an explicit opt-in.
         if (HttpContextAccessor.HttpContext == null || context.RemoteService.GetAllowClientCredentialsInHttpContext())
         {
             await base.Authenticate(context);

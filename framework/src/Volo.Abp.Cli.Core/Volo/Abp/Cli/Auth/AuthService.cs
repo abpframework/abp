@@ -1,7 +1,13 @@
 ﻿using System;
 using System.IO;
 using System.Net.Http;
+using System.Runtime.InteropServices;
 using System.Text;
+#if NET7_0_OR_GREATER
+using System.Runtime.Versioning;
+using System.Security.AccessControl;
+using System.Security.Principal;
+#endif
 using System.Threading.Tasks;
 using Duende.IdentityModel;
 using Microsoft.Extensions.Logging;
@@ -85,12 +91,8 @@ public class AuthService : IAuthService, ITransientDependency
         }
 
         var accessToken = await AuthenticationService.GetAccessTokenAsync(configuration);
-        
-        if (!Directory.Exists(CliPaths.Root))
-        {
-            Directory.CreateDirectory(CliPaths.Root);                        
-        }
-        File.WriteAllText(CliPaths.AccessToken, accessToken, Encoding.UTF8);
+
+        WriteAccessToken(CliPaths.AccessToken, accessToken);
     }
 
     public async Task DeviceLoginAsync()
@@ -105,8 +107,94 @@ public class AuthService : IAuthService, ITransientDependency
 
         var accessToken = await AuthenticationService.GetAccessTokenAsync(configuration);
 
-        File.WriteAllText(CliPaths.AccessToken, accessToken, Encoding.UTF8);
+        WriteAccessToken(CliPaths.AccessToken, accessToken);
     }
+
+    protected virtual void WriteAccessToken(string path, string accessToken)
+    {
+        var directory = Path.GetDirectoryName(path);
+        if (!directory.IsNullOrEmpty())
+        {
+            Directory.CreateDirectory(directory);
+        }
+
+        // The token is a bearer credential for abp.io, so only the current user may read it. The file gets these
+        // permissions before the token is written into it.
+#if NET7_0_OR_GREATER
+        if (OperatingSystem.IsWindows())
+        {
+            WriteWindowsAccessToken(path, accessToken);
+            return;
+        }
+
+        const UnixFileMode mode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+        if (File.Exists(path))
+        {
+            File.SetUnixFileMode(path, mode);
+        }
+
+        using var stream = new FileStream(path, new FileStreamOptions
+        {
+            Mode = FileMode.Create,
+            Access = FileAccess.Write,
+            UnixCreateMode = mode
+        });
+        using var writer = new StreamWriter(stream, Encoding.UTF8);
+        writer.Write(accessToken);
+#else
+        // The .NET Standard builds have no managed API for Unix file modes. On Windows they keep the permissions
+        // of the user profile, as the access control API is not part of .NET Standard.
+        if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+        {
+            if (!File.Exists(path))
+            {
+                File.WriteAllText(path, string.Empty);
+            }
+
+            if (UnixChmod(path, UnixUserReadWriteMode) != 0)
+            {
+                throw new IOException($"Could not restrict the permissions of {path} (error {Marshal.GetLastWin32Error()}).");
+            }
+        }
+
+        File.WriteAllText(path, accessToken, Encoding.UTF8);
+#endif
+    }
+
+#if NET7_0_OR_GREATER
+    [SupportedOSPlatform("windows")]
+    private static void WriteWindowsAccessToken(string path, string accessToken)
+    {
+        // Only the current user, the system and administrators keep access, as for other private credential files.
+        var security = new FileSecurity();
+        security.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
+        foreach (var identity in new IdentityReference[]
+                 {
+                     WindowsIdentity.GetCurrent().User!,
+                     new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null),
+                     new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null)
+                 })
+        {
+            security.AddAccessRule(new FileSystemAccessRule(identity, FileSystemRights.FullControl, AccessControlType.Allow));
+        }
+
+        var file = new FileInfo(path);
+        if (file.Exists)
+        {
+            file.SetAccessControl(security);
+        }
+
+        using var stream = file.Create(FileMode.Create, FileSystemRights.Write | FileSystemRights.ReadPermissions,
+            FileShare.None, 4096, FileOptions.None, security);
+        using var writer = new StreamWriter(stream, Encoding.UTF8);
+        writer.Write(accessToken);
+    }
+#else
+    private const int UnixUserReadWriteMode = 0x180; // 0600
+
+    [DllImport("libc", EntryPoint = "chmod", SetLastError = true)]
+    private static extern int UnixChmod(string path, int mode);
+#endif
 
     public async Task LogoutAsync()
     {

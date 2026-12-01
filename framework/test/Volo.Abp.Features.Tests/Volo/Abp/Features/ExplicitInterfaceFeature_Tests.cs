@@ -30,6 +30,16 @@ public class ExplicitInterfaceFeature_Tests : FeatureTestBase
     }
 
     [Fact]
+    public async Task Should_Apply_The_Derived_Class_Feature_To_Inherited_Methods()
+    {
+        using (GetRequiredService<ICurrentTenant>().Change(null))
+        {
+            await Should.ThrowAsync<AbpAuthorizationException>(() => GetRequiredService<IInheritedFeaturedService>().ReadAsync());
+            await Should.ThrowAsync<AbpAuthorizationException>(() => GetRequiredService<InheritedFeaturedService>().ReadAsync());
+        }
+    }
+
+    [Fact]
     public async Task Should_Keep_Protected_Helpers_Available_When_Feature_Checking_Is_Disabled()
     {
         var service = GetRequiredService<ExplicitlyFeaturedService>();
@@ -43,6 +53,21 @@ public class ExplicitInterfaceFeature_Tests : FeatureTestBase
 public interface IExplicitlyFeaturedService
 {
     Task<int> ReadAsync();
+}
+
+public interface IInheritedFeaturedService
+{
+    Task<int> ReadAsync();
+}
+
+public abstract class InheritedFeaturedServiceBase : IInheritedFeaturedService
+{
+    public virtual Task<int> ReadAsync() => Task.FromResult(42);
+}
+
+[RequiresFeature("BooleanTestFeature1")]
+public class InheritedFeaturedService : InheritedFeaturedServiceBase, ITransientDependency
+{
 }
 
 [RequiresFeature("BooleanTestFeature1")]

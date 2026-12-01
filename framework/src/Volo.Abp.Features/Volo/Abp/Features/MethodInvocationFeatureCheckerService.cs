@@ -44,11 +44,12 @@ public class MethodInvocationFeatureCheckerService : IMethodInvocationFeatureChe
             .OfType<RequiresFeatureAttribute>();
 
         // Explicit interface implementations are non-public but still part of the service contract.
+        // Use the type the method was obtained from, so a derived service's feature also covers inherited methods.
         if (methodInfo.IsPublic || (methodInfo.IsPrivate && methodInfo.IsVirtual && methodInfo.IsFinal))
         {
             attributes = attributes
                 .Union(
-                    methodInfo.DeclaringType!
+                    (methodInfo.ReflectedType ?? methodInfo.DeclaringType)!
                         .GetCustomAttributes(true)
                         .OfType<RequiresFeatureAttribute>()
                 );
