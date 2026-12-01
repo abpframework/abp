@@ -80,7 +80,8 @@ public class PagePublicAppService : CmsKitPublicAppServiceBase, IPagePublicAppSe
     {
         var key = PageCacheItem.GetKey(slug);
         var pageCacheItem = await PageCache.GetAsync(key);
-        if (pageCacheItem != null)
+        // Earlier versions also cached other spellings of a slug, which are never invalidated.
+        if (pageCacheItem != null && string.Equals(pageCacheItem.Slug, slug, StringComparison.Ordinal))
         {
             return pageCacheItem;
         }
@@ -92,7 +93,13 @@ public class PagePublicAppService : CmsKitPublicAppServiceBase, IPagePublicAppSe
         }
 
         pageCacheItem = ObjectMapper.Map<Page, PageCacheItem>(page);
-        await PageCache.SetAsync(key, pageCacheItem);
+
+        // The database may match other spellings of the slug; only the stored slug is invalidated when the page changes.
+        if (string.Equals(page.Slug, slug, StringComparison.Ordinal))
+        {
+            await PageCache.SetAsync(key, pageCacheItem);
+        }
+
         return pageCacheItem;
     }
 }

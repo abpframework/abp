@@ -7,8 +7,12 @@ using System.Linq.Dynamic.Core;
 using System.Threading;
 using System.Threading.Tasks;
 using Volo.Abp;
+using Volo.Abp.Data;
+using Volo.Abp.GlobalFeatures;
 using Volo.Abp.Domain.Repositories.EntityFrameworkCore;
 using Volo.Abp.EntityFrameworkCore;
+using Volo.CmsKit.Blogs;
+using Volo.CmsKit.GlobalFeatures;
 using Volo.CmsKit.EntityFrameworkCore;
 
 namespace Volo.CmsKit.Tags;
@@ -86,8 +90,27 @@ public class EfCoreTagRepository : EfCoreRepository<ICmsKitDbContext, Tag, Guid>
         int maxCount, 
         CancellationToken cancellationToken = default)
     {
+        var dbContext = await GetDbContextAsync();
+        var entityTags = dbContext.Set<EntityTag>().AsQueryable();
+        // Popular tags are public, so blog posts that are not published or are deleted are not counted.
+        if (GlobalFeatureManager.Instance.IsEnabled<BlogsFeature>() &&
+            string.Equals(entityType, BlogPostConsts.EntityType, StringComparison.InvariantCultureIgnoreCase))
+        {
+            List<Guid> hiddenPostIds;
+            using (DataFilter.Disable<ISoftDelete>())
+            {
+                hiddenPostIds = await dbContext.Set<BlogPost>()
+                    .Where(x => x.IsDeleted || x.Status != BlogPostStatus.Published)
+                    .Select(x => x.Id)
+                    .ToListAsync(GetCancellationToken(cancellationToken));
+            }
+
+            var hiddenEntityIds = hiddenPostIds.Select(x => x.ToString()).ToList();
+            entityTags = entityTags.Where(x => !hiddenEntityIds.Contains(x.EntityId));
+        }
+
         return await (from tag in await GetDbSetAsync()
-                join entityTag in (await GetDbContextAsync()).Set<EntityTag>() on tag.Id equals entityTag.TagId
+                join entityTag in entityTags on tag.Id equals entityTag.TagId
                 where tag.EntityType == entityType
                 group tag by tag.Id
                 into g

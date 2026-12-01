@@ -8,8 +8,12 @@ using System.Linq.Dynamic.Core;
 using System.Threading;
 using System.Threading.Tasks;
 using Volo.Abp;
+using Volo.Abp.Data;
+using Volo.Abp.GlobalFeatures;
 using Volo.Abp.Domain.Repositories.MongoDB;
 using Volo.Abp.MongoDB;
+using Volo.CmsKit.Blogs;
+using Volo.CmsKit.GlobalFeatures;
 using Volo.CmsKit.Tags;
 using Tag = Volo.CmsKit.Tags.Tag;
 
@@ -93,7 +97,25 @@ public class MongoTagRepository : MongoDbRepository<ICmsKitMongoDbContext, Volo.
 
         var tagIds = tags.Select(x => x.Id).ToList();
 
-        var entityTagCounts = await (await GetQueryableAsync<EntityTag>(cancellationToken))
+        var entityTags = await GetQueryableAsync<EntityTag>(cancellationToken);
+        // Popular tags are public, so blog posts that are not published or are deleted are not counted.
+        if (GlobalFeatureManager.Instance.IsEnabled<BlogsFeature>() &&
+            string.Equals(entityType, BlogPostConsts.EntityType, StringComparison.InvariantCultureIgnoreCase))
+        {
+            List<Guid> hiddenPostIds;
+            using (DataFilter.Disable<ISoftDelete>())
+            {
+                hiddenPostIds = await (await GetQueryableAsync<BlogPost>(cancellationToken))
+                    .Where(x => x.IsDeleted || x.Status != BlogPostStatus.Published)
+                    .Select(x => x.Id)
+                    .ToListAsync(GetCancellationToken(cancellationToken));
+            }
+
+            var hiddenEntityIds = hiddenPostIds.Select(x => x.ToString()).ToList();
+            entityTags = entityTags.Where(x => !hiddenEntityIds.Contains(x.EntityId));
+        }
+
+        var entityTagCounts = await entityTags
             .Where(q => tagIds.Contains(q.TagId))
             .GroupBy(q => q.TagId)
             .Select(q => new { TagId = q.Key, Count = q.Count() })

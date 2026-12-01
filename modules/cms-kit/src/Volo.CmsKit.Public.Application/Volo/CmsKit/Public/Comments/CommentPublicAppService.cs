@@ -115,7 +115,9 @@ public class CommentPublicAppService : CmsKitBlogPostInteractionAppServiceBase, 
         {
             throw new AbpAuthorizationException();
         }
-        
+
+        await CheckBlogFeatureAsync(comment.EntityType, comment.EntityId, CommentsFeature.Name);
+
         CheckExternalUrls(comment.EntityType, input.Text);
 
         comment.SetText(input.Text);
