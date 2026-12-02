@@ -20,6 +20,13 @@ public class AbpBundlingOptions
     /// </summary>
     public BundlingMode Mode { get; set; } = BundlingMode.Auto;
 
+    /// <summary>
+    /// When bundling is enabled, watches the local source files combined into a bundle
+    /// and invalidates the bundle when one of them changes.
+    /// Default: true.
+    /// </summary>
+    public bool WatchSourceFiles { get; set; } = true;
+
     public bool DeferScriptsByDefault { get; set; }
 
     public List<string> DeferScripts { get; }
