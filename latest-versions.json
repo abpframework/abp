@@ -1,5 +1,14 @@
 [
   {
+    "version": "11.0.1",
+    "releaseDate": "",
+    "type": "stable",
+    "message": "",
+    "leptonx": {
+      "version": "6.0.1"
+    }
+  },
+  {
     "version": "11.0.0",
     "releaseDate": "",
     "type": "stable",
