@@ -110,7 +110,10 @@ public abstract class BundleManagerBase : IBundleManager
                 new List<BundleFile> { new BundleFile("/" + bundleRelativePath) }
             );
 
-            WatchChanges(cacheValue, bundleFiles, bundleRelativePath);
+            if (Options.WatchSourceFiles)
+            {
+                WatchChanges(cacheValue, bundleFiles, bundleRelativePath);
+            }
 
             var bundleResult = bundler.Bundle(
                 new BundlerContext(
