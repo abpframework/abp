@@ -92,10 +92,12 @@ export function mapEntitiesToContributors<T = any>(injector: Injector, resource:
                 return acc;
               }
 
-              const properties = entity.properties;
-              if (!properties) {
+              if (!entity.properties) {
                 return acc;
               }
+
+              // The policies are checked on a copy, so the shared object extensions of the configuration are not changed.
+              const properties = { ...entity.properties };
 
               checkPolicies(injector, properties);
 

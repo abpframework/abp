@@ -1,4 +1,4 @@
-import { ConfigStateService } from '@abp/ng.core';
+import { ConfigStateService, PermissionService } from '@abp/ng.core';
 import { firstValueFrom, lastValueFrom, of } from 'rxjs';
 import { take } from 'rxjs/operators';
 import { ePropType } from '../lib/enums/props.enum';
@@ -163,6 +163,27 @@ describe('State Utils', () => {
       expect(editFormList.head.next.value.name).toBe('IsHero');
       expect(editFormList.head.next.next.value.name).toBe('Foo');
       expect(editFormList.head.next.next.next.value.name).toBe('Foo_Text');
+    });
+
+    it('should check the policies without changing the given entities', async () => {
+      const entities = createMockEntities();
+      entities.Role.properties.Title.policy = {
+        permissions: { permissionNames: ['Denied'], requiresAll: true },
+      } as any;
+      const permissionInjector = {
+        get: (token: any) =>
+          token === PermissionService ? { getGrantedPolicy: () => false } : configStateService,
+      } as any;
+
+      const contributors = await lastValueFrom(
+        of(entities).pipe(mapEntitiesToContributors(permissionInjector, 'AbpIdentity'), take(1)),
+      );
+
+      const propList = new EntityPropList();
+      contributors.prop.Role.forEach(callback => callback(propList));
+
+      expect(propList.toArray().map(prop => prop.name)).not.toContain('Title');
+      expect(entities.Role.properties.Title).toBeDefined();
     });
 
     it('should not add a table column for a property that is not available on get', async () => {

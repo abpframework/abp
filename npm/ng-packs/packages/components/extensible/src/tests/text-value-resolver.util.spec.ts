@@ -1,9 +1,12 @@
 import { createEnumValueResolver } from '../lib/utils/enum.util';
 import {
+  isDatePropType,
   isLocalizableTextValueResolver,
   isTextValueResolver,
   localizeTextValue,
   markAsTextValueResolver,
+  shouldLocalizeTextValue,
+  toPlainText,
 } from '../lib/utils/text-value-resolver.util';
 
 describe('Text Value Resolver Utils', () => {
@@ -62,6 +65,60 @@ describe('Text Value Resolver Utils', () => {
       );
       expect(localizeTextValue(42, texts)).toBe(42);
       expect(localizeTextValue(undefined, texts)).toBeUndefined();
+    });
+  });
+
+  describe('#shouldLocalizeTextValue', () => {
+    it('should localize the values of a localizable resolver', () => {
+      const resolver = markAsTextValueResolver(() => null, true);
+
+      expect(shouldLocalizeTextValue(resolver, 'string')).toBe(true);
+      expect(shouldLocalizeTextValue(resolver, 'number')).toBe(true);
+    });
+
+    it('should not localize the values of the date properties', () => {
+      const resolver = markAsTextValueResolver(() => null, true);
+
+      expect(shouldLocalizeTextValue(resolver, 'date')).toBe(false);
+      expect(shouldLocalizeTextValue(resolver, 'datetime')).toBe(false);
+      expect(shouldLocalizeTextValue(resolver, 'time')).toBe(false);
+    });
+
+    it('should not localize the values of the other resolvers', () => {
+      expect(
+        shouldLocalizeTextValue(
+          markAsTextValueResolver(() => null),
+          'string',
+        ),
+      ).toBe(false);
+      expect(shouldLocalizeTextValue(() => null, 'string')).toBe(false);
+    });
+  });
+
+  describe('#isDatePropType', () => {
+    it('should return true for the date property types', () => {
+      expect(isDatePropType('date')).toBe(true);
+      expect(isDatePropType('datetime')).toBe(true);
+      expect(isDatePropType('time')).toBe(true);
+    });
+
+    it('should return false for the other property types', () => {
+      expect(isDatePropType('string')).toBe(false);
+      expect(isDatePropType(undefined)).toBe(false);
+    });
+  });
+
+  describe('#toPlainText', () => {
+    it('should escape the HTML of the values', () => {
+      expect(toPlainText('<b>EU</b>')).toBe('&lt;b&gt;EU&lt;/b&gt;');
+      expect(toPlainText(['<strong>a</strong>', 'b'])).toBe('&lt;strong&gt;a&lt;/strong&gt;,b');
+    });
+
+    it('should convert the other values to text', () => {
+      expect(toPlainText(2001)).toBe('2001');
+      expect(toPlainText(0)).toBe('0');
+      expect(toPlainText(undefined)).toBe('');
+      expect(toPlainText(null)).toBe('');
     });
   });
 });

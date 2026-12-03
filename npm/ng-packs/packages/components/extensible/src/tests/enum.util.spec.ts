@@ -129,11 +129,12 @@ describe('Enum Utils', () => {
     `(
       'should create a resolver that returns $expected when the saved value is $value',
       async ({ value, expected }) => {
-        const numericFields: ExtensionEnumFieldDto[] = [
+        // The values of the enum fields are numbers in the JSON of the application configuration.
+        const numericFields = [
           { name: 'foo', value: 1 },
           { name: 'bar', value: 2 },
           { name: 'baz', value: 3 },
-        ];
+        ] as unknown as ExtensionEnumFieldDto[];
         const valueResolver = createEnumValueResolver(
           'MyCompanyName.MyProjectName.MyEnum',
           {

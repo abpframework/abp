@@ -290,10 +290,6 @@ var abp = abp || {};
                 if (defaultRenderer) {
                     columnConfig.render = function (data, type, row) {
                         var value = getValueFromRow(property, row);
-                        if (value === null || value === undefined) {
-                            return "";
-                        }
-
                         return defaultRenderer(value);
                     }
                 }

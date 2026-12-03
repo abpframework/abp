@@ -542,6 +542,8 @@ Once you update your database, you will see that the `AbpUsers` table has the ne
 >
 > However, if you don't make it, the ABP seamlessly manages it. It uses the new database field, but fallbacks to the `ExtraProperties` field if it is null. When you save the entity, it moves the value to the new field.
 
+> The MongoDB provider stores the extension properties as fields of the document. It can not store `DateTimeOffset` values there, so use `DateTime` for date properties if you are using MongoDB.
+
 See the [Extending Entities](./customizing-application-modules-extending-entities.md) document for more.
 
 ## More

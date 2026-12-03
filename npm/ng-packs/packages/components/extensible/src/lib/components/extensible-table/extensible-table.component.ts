@@ -43,7 +43,6 @@ import {
 import {
   ABP,
   ConfigStateService,
-  escapeHtmlChars,
   ListService,
   LocalizationPipe,
   LocalizationService,
@@ -60,9 +59,11 @@ import {
 
 import { ePropType } from '../../enums/props.enum';
 import {
-  isLocalizableTextValueResolver,
+  isDatePropType,
   isTextValueResolver,
   localizeTextValue,
+  shouldLocalizeTextValue,
+  toPlainText,
 } from '../../utils/text-value-resolver.util';
 import { EntityActionList } from '../../models/entity-actions';
 import { EntityProp, EntityPropList } from '../../models/entity-props';
@@ -313,8 +314,12 @@ export class ExtensibleTableComponent<R = any> implements AfterViewInit, OnDestr
   }
 
   private getPlainTextContent(prop: EntityProp<R>, content: Observable<any>): Observable<string> {
-    if (!isLocalizableTextValueResolver(prop.valueResolver)) {
-      return content.pipe(map(value => escapeHtmlChars(value ?? '')));
+    if (isDatePropType(prop.type)) {
+      return content;
+    }
+
+    if (!prop.isExtra || !shouldLocalizeTextValue(prop.valueResolver, prop.type)) {
+      return content.pipe(map(toPlainText));
     }
 
     const resourceName = this.config.getOne('localization')?.defaultResourceName;
@@ -323,9 +328,7 @@ export class ExtensibleTableComponent<R = any> implements AfterViewInit, OnDestr
       : of(undefined);
 
     return combineLatest([content, texts]).pipe(
-      map(([value, resourceTexts]) =>
-        escapeHtmlChars(localizeTextValue(value, resourceTexts) ?? ''),
-      ),
+      map(([value, resourceTexts]) => toPlainText(localizeTextValue(value, resourceTexts))),
     );
   }
 
@@ -334,9 +337,7 @@ export class ExtensibleTableComponent<R = any> implements AfterViewInit, OnDestr
       map(value => {
         switch (prop.type) {
           case ePropType.Boolean:
-            return prop.isExtra && (value === undefined || value === null)
-              ? ''
-              : this.getIcon(value);
+            return this.getIcon(value);
           case ePropType.Enum:
             return this.getEnum(value, prop.enumList || []);
           default:

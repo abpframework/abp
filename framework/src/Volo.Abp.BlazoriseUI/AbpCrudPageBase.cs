@@ -714,19 +714,10 @@ public abstract class AbpCrudPageBase<
 
                                 enumValue = parsedEnumValue;
                             }
-                            else if (enumValue.GetType() != propertyInfo.Type)
+                            else if (Type.GetTypeCode(enumValue.GetType()) is < TypeCode.SByte or > TypeCode.UInt64)
                             {
-                                var typeCode = Type.GetTypeCode(enumValue.GetType());
-                                if (typeCode < TypeCode.SByte || typeCode > TypeCode.UInt64)
-                                {
-                                    return WebUtility.HtmlEncode(Convert.ToString(enumValue, CultureInfo.InvariantCulture) ?? string.Empty);
-                                }
-
-                                // Numeric values are kept, so their localization keys (like "Enum:MyEnum.0") can be used.
-                                if (enumValue is Enum)
-                                {
-                                    enumValue = Enum.ToObject(propertyInfo.Type, enumValue);
-                                }
+                                // Only integral and enum values can be localized, other values (like decimals in legacy data) are shown as they are.
+                                return WebUtility.HtmlEncode(Convert.ToString(enumValue, CultureInfo.InvariantCulture) ?? string.Empty);
                             }
 
                             return WebUtility.HtmlEncode(AbpEnumLocalizer.GetString(propertyInfo.Type, enumValue, new IStringLocalizer?[] { StringLocalizerFactory.CreateDefaultOrNull() }));
