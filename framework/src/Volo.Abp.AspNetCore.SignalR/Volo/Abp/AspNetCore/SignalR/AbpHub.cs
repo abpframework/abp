@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.Localization;
@@ -69,6 +70,16 @@ public abstract class AbpHub : Hub
 
         return localizer;
     }
+
+    /// <summary>
+    /// The connection was authorized when it started. When it ends, the caller's token can already be revoked and the
+    /// request aborted, so the hub's own authorization policy is not checked again here.
+    /// </summary>
+    [AllowAnonymous]
+    public override Task OnDisconnectedAsync(Exception? exception)
+    {
+        return base.OnDisconnectedAsync(exception);
+    }
 }
 
 public abstract class AbpHub<T> : Hub<T>
@@ -127,5 +138,15 @@ public abstract class AbpHub<T> : Hub<T>
         }
 
         return localizer;
+    }
+
+    /// <summary>
+    /// The connection was authorized when it started. When it ends, the caller's token can already be revoked and the
+    /// request aborted, so the hub's own authorization policy is not checked again here.
+    /// </summary>
+    [AllowAnonymous]
+    public override Task OnDisconnectedAsync(Exception? exception)
+    {
+        return base.OnDisconnectedAsync(exception);
     }
 }
