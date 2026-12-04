@@ -32,6 +32,24 @@ public class AbpAuthenticationHubFilter : IHubFilter
         }
     }
 
+    public virtual async Task OnDisconnectedAsync(HubLifetimeContext context, Exception? exception, Func<HubLifetimeContext, Exception?, Task> next)
+    {
+        // The connection can end without a request (for example, a long polling connection),
+        // so there may be no current user. Use the user of the connection then.
+        // A user that is already set is kept.
+        var currentPrincipalAccessor = context.ServiceProvider.GetRequiredService<ICurrentPrincipalAccessor>();
+        if (currentPrincipalAccessor.Principal?.Identity?.IsAuthenticated == true)
+        {
+            await next(context, exception);
+            return;
+        }
+
+        using (currentPrincipalAccessor.Change(context.Context.User!))
+        {
+            await next(context, exception);
+        }
+    }
+
     protected virtual async Task HandleDynamicClaimsPrincipalAsync(ClaimsPrincipal? claimsPrincipal, IServiceProvider serviceProvider, HubCallerContext hubCallerContext, bool skipCheckDynamicClaimsInterval)
     {
         if (claimsPrincipal?.Identity != null &&
