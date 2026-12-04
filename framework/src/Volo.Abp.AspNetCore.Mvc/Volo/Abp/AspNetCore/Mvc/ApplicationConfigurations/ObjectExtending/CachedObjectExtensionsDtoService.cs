@@ -84,9 +84,10 @@ public class CachedObjectExtensionsDtoService : ICachedObjectExtensionsDtoServic
             Configuration = new Dictionary<string, object>()
         };
 
-        foreach (var propertyConfig in entityConfig.GetProperties())
+        var properties = entityConfig.GetProperties();
+        foreach (var propertyConfig in properties)
         {
-            if (!propertyConfig.IsAvailableToClients)
+            if (!IsAvailableToClients(propertyConfig, properties))
             {
                 continue;
             }
@@ -100,6 +101,22 @@ public class CachedObjectExtensionsDtoService : ICachedObjectExtensionsDtoServic
         }
 
         return entityExtensionDto;
+    }
+
+    protected virtual bool IsAvailableToClients(
+        ExtensionPropertyConfiguration propertyConfig,
+        IReadOnlyList<ExtensionPropertyConfiguration> properties)
+    {
+        if (!propertyConfig.IsAvailableToClients)
+        {
+            return false;
+        }
+
+        // The text property of a lookup is not available when the lookup property itself is not available to the clients.
+        var lookupProperty = properties.FirstOrDefault(p =>
+            !p.UI.Lookup.Url.IsNullOrEmpty() && propertyConfig.Name == $"{p.Name}_Text");
+
+        return lookupProperty == null || lookupProperty.IsAvailableToClients;
     }
 
     protected virtual ExtensionPropertyDto CreateExtensionPropertyDto(

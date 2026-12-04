@@ -26,11 +26,16 @@ import {
 } from '../models/props';
 import { Policy } from '../models/internal/object-extensions';
 import { ObjectExtensions } from '../models/object-extensions';
+import { markAsTextValueResolver } from './text-value-resolver.util';
+import { addTypeaheadTextSuffix } from './typeahead.util';
 
 export function createExtraPropertyValueResolver<T>(
   name: string,
 ): PropCallback<T, Observable<any>> {
-  return (data?) => of((data.record as { [key: string]: any })[EXTRA_PROPERTIES_KEY][name]);
+  return markAsTextValueResolver<PropCallback<T, Observable<any>>>(
+    data => of((data.record as { [key: string]: any })[EXTRA_PROPERTIES_KEY]?.[name]),
+    true,
+  );
 }
 
 export function mergeWithDefaultProps<F extends PropsFactory<any>>(
@@ -93,6 +98,11 @@ export function checkPolicies(
   props.forEach(([name, property]) => {
     if (property.policy && !checkPolicy(property.policy)) {
       delete properties[name];
+
+      // The text of a lookup property is not available when the lookup property itself is not.
+      if (property.ui?.lookup?.url) {
+        delete properties[addTypeaheadTextSuffix(name)];
+      }
     }
   });
 }

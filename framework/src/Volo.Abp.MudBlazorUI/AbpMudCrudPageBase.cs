@@ -1,5 +1,7 @@
+using System.Net;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -14,6 +16,7 @@ using Volo.Abp.AspNetCore.Components;
 using Volo.Abp.AspNetCore.Components.Web.Extensibility.EntityActions;
 using Volo.Abp.AspNetCore.Components.Web.Extensibility.TableColumns;
 using Volo.Abp.Authorization;
+using Volo.Abp.Data;
 using Volo.Abp.Localization;
 using Volo.Abp.MudBlazorUI.Components;
 using Volo.Abp.ObjectExtending;
@@ -722,12 +725,21 @@ public abstract class AbpMudCrudPageBase<
                 continue;
             }
 
-            if (propertyInfo.IsAvailableToClients && propertyInfo.UI.OnTable.IsVisible)
+            if (propertyInfo.IsAvailableToClients && propertyInfo.Api.OnGet.IsAvailable && propertyInfo.UI.OnTable.IsVisible)
             {
-                if (propertyInfo.Name.EndsWith("_Text"))
+                var lookupPropertyDefinition = propertyInfo.Name.EndsWith("_Text")
+                    ? properties.SingleOrDefault(t => t.Name == propertyInfo.Name.RemovePostFix("_Text") && !t.UI.Lookup.Url.IsNullOrEmpty())
+                    : null;
+
+                if (lookupPropertyDefinition != null)
                 {
-                    var lookupPropertyName = propertyInfo.Name.RemovePostFix("_Text");
-                    var lookupPropertyDefinition = properties.SingleOrDefault(t => t.Name == lookupPropertyName)!;
+                    if (!lookupPropertyDefinition.IsAvailableToClients ||
+                        !lookupPropertyDefinition.Api.OnGet.IsAvailable ||
+                        !await ExtensionPropertyPolicyChecker.CheckPolicyAsync(lookupPropertyDefinition.Policy))
+                    {
+                        continue;
+                    }
+
                     tableColumns.Add(new TableColumn
                     {
                         Title = lookupPropertyDefinition.GetLocalizedDisplayName(StringLocalizerFactory),
@@ -752,7 +764,30 @@ public abstract class AbpMudCrudPageBase<
                     if (propertyInfo.Type.IsEnum)
                     {
                         column.ValueConverter = (val) =>
-                            AbpEnumLocalizer.GetString(propertyInfo.Type, val.As<ExtensibleObject>().ExtraProperties[propertyInfo.Name]!, new IStringLocalizer?[] { StringLocalizerFactory.CreateDefaultOrNull() });
+                        {
+                            var enumValue = (val as IHasExtraProperties)?.GetProperty(propertyInfo.Name);
+                            if (enumValue == null)
+                            {
+                                return string.Empty;
+                            }
+
+                            if (enumValue is string enumText)
+                            {
+                                if (!Enum.TryParse(propertyInfo.Type, enumText, true, out var parsedEnumValue))
+                                {
+                                    return WebUtility.HtmlEncode(enumText);
+                                }
+
+                                enumValue = parsedEnumValue;
+                            }
+                            else if (Type.GetTypeCode(enumValue.GetType()) is < TypeCode.SByte or > TypeCode.UInt64)
+                            {
+                                // Only integral and enum values can be localized, other values (like decimals in legacy data) are shown as they are.
+                                return WebUtility.HtmlEncode(Convert.ToString(enumValue, CultureInfo.InvariantCulture) ?? string.Empty);
+                            }
+
+                            return WebUtility.HtmlEncode(AbpEnumLocalizer.GetString(propertyInfo.Type, enumValue, new IStringLocalizer?[] { StringLocalizerFactory.CreateDefaultOrNull() }));
+                        };
                     }
 
                     tableColumns.Add(column);
