@@ -131,7 +131,7 @@ public abstract class AbpPageModel : PageModel
     {
         returnUrl = await NormalizeReturnUrlAsync(returnUrl);
 
-        if (!returnUrlHash.IsNullOrWhiteSpace())
+        if (!returnUrlHash.IsNullOrWhiteSpace() && returnUrlHash.StartsWith('#'))
         {
             returnUrl += returnUrlHash;
         }
