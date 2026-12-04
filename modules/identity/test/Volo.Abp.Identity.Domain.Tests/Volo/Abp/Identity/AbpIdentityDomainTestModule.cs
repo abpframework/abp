@@ -6,6 +6,7 @@ using Volo.Abp.Identity.Localization;
 using Volo.Abp.Identity.Settings;
 using Volo.Abp.Localization;
 using Volo.Abp.Modularity;
+using Volo.Abp.ObjectExtending;
 using Volo.Abp.PermissionManagement;
 using Volo.Abp.PermissionManagement.Identity;
 using Volo.Abp.Settings;
@@ -22,6 +23,28 @@ namespace Volo.Abp.Identity;
     )]
 public class AbpIdentityDomainTestModule : AbpModule
 {
+    public const string SecurityLogTestPropertyName = "TestProperty";
+
+    private static readonly OneTimeRunner OneTimeRunner = new OneTimeRunner();
+
+    public override void PreConfigureServices(ServiceConfigurationContext context)
+    {
+        OneTimeRunner.Run(() =>
+        {
+            ObjectExtensionManager.Instance.Modules()
+                .ConfigureIdentity(identity =>
+                {
+                    identity.ConfigureSecurityLog(securityLog =>
+                    {
+                        securityLog.AddOrUpdateProperty<string>(SecurityLogTestPropertyName, property =>
+                        {
+                            property.DefaultValue = "Test-Default";
+                        });
+                    });
+                });
+        });
+    }
+
     public override void ConfigureServices(ServiceConfigurationContext context)
     {
         Configure<AbpDistributedEntityEventOptions>(options =>

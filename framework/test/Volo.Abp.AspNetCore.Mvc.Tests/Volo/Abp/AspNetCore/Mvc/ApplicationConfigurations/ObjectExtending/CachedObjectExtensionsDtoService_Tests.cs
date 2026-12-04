@@ -1,3 +1,4 @@
+using System;
 using Shouldly;
 using Volo.Abp.ObjectExtending;
 using Volo.Abp.ObjectExtending.Modularity;
@@ -40,5 +41,40 @@ public class CachedObjectExtensionsDtoService_Tests
         policy.Features.RequiresAll.ShouldBeTrue();
         policy.GlobalFeatures.Features.ShouldBe(["TestGlobalFeature"]);
         policy.GlobalFeatures.RequiresAll.ShouldBeFalse();
+    }
+
+    [Fact]
+    public void Should_Not_Return_The_Text_Of_A_Lookup_Property_That_Is_Not_Available_To_Clients()
+    {
+        ObjectExtensionManager.Instance.Modules()
+            .ConfigureModule<ModuleExtensionConfiguration>(ModuleName, module =>
+            {
+                module.ConfigureEntity(EntityName, entity =>
+                {
+                    entity.AddOrUpdateProperty<Guid>("HiddenLookupId", property =>
+                    {
+                        property.UI.Lookup.Url = "/api/lookup";
+                        property.IsAvailableToClients = false;
+                    });
+                    entity.AddOrUpdateProperty<Guid>("VisibleLookupId", property =>
+                    {
+                        property.UI.Lookup.Url = "/api/lookup";
+                    });
+                    entity.AddOrUpdateProperty<string>("Standalone_Text");
+                });
+            });
+
+        var service = new CachedObjectExtensionsDtoService(new ExtensionPropertyAttributeDtoFactory());
+
+        var properties = service.Get()
+            .Modules[ModuleName]
+            .Entities[EntityName]
+            .Properties;
+
+        properties.ShouldNotContainKey("HiddenLookupId");
+        properties.ShouldNotContainKey("HiddenLookupId_Text");
+        properties.ShouldContainKey("VisibleLookupId");
+        properties.ShouldContainKey("VisibleLookupId_Text");
+        properties.ShouldContainKey("Standalone_Text");
     }
 }

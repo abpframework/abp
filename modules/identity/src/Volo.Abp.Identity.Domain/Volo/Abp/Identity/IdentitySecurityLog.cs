@@ -1,4 +1,5 @@
 ﻿using System;
+using Volo.Abp.Data;
 using Volo.Abp.Domain.Entities;
 using Volo.Abp.Guids;
 using Volo.Abp.MultiTenancy;
@@ -61,5 +62,7 @@ public class IdentitySecurityLog : AggregateRoot<Guid>, IMultiTenant
         {
             ExtraProperties.Add(property.Key, property.Value);
         }
+
+        this.SetDefaultsForExtraProperties();
     }
 }

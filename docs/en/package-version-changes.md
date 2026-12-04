@@ -17,6 +17,19 @@
 | OpenIddict.Validation.AspNetCore | 7.10.0 | 7.10.1 | #26595 |
 | OpenIddict.Validation.ServerIntegration | 7.10.0 | 7.10.1 | #26595 |
 
+## 11.1.0-rc.1
+
+| Package | Old Version | New Version | PR |
+|---------|-------------|-------------|-----|
+| ModelContextProtocol | 0.5.0-preview.1 | 1.1.0 | #26564 |
+
+**Added:**
+
+| Package | Version | PR |
+|---------|---------|-----|
+| Microsoft.Extensions.AI.Abstractions | 10.3.0 | #26564 |
+| ModelContextProtocol.AspNetCore | 1.1.0 | #26564 |
+
 ## 11.0.1
 
 | Package | Old Version | New Version | PR |
