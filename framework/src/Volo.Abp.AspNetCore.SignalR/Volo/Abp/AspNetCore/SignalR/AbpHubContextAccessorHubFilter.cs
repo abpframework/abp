@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Threading;
 using System.Threading.Tasks;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.DependencyInjection;
 using Volo.Abp.Threading;
@@ -25,20 +24,17 @@ public class AbpHubContextAccessorHubFilter : IHubFilter
 
     public virtual async Task OnDisconnectedAsync(HubLifetimeContext context, Exception? exception, Func<HubLifetimeContext, Exception?, Task> next)
     {
-        // The request token may already be canceled when the connection ends.
+        // The request token can already be canceled when the connection ends, or be canceled while the connection ends.
         // Do not let it cancel the work done while the connection ends, such as reading permissions from the cache.
         // A token that the application set for this work is kept.
-        var cancellationTokenProvider = context.ServiceProvider.GetRequiredService<ICancellationTokenProvider>();
-        var requestAborted = context.ServiceProvider.GetService<IHttpContextAccessor>()?.HttpContext?.RequestAborted;
-        if (requestAborted == null ||
-            !requestAborted.Value.IsCancellationRequested ||
-            cancellationTokenProvider.Token != requestAborted.Value)
+        var cancellationTokenOverrideScopeProvider = context.ServiceProvider.GetRequiredService<IAmbientScopeProvider<CancellationTokenOverride>>();
+        if (cancellationTokenOverrideScopeProvider.GetValue(CancellationTokenProviderBase.CancellationTokenOverrideContextKey) != null)
         {
             await next(context, exception);
             return;
         }
 
-        using (cancellationTokenProvider.Use(CancellationToken.None))
+        using (context.ServiceProvider.GetRequiredService<ICancellationTokenProvider>().Use(CancellationToken.None))
         {
             await next(context, exception);
         }

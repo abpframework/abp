@@ -63,6 +63,51 @@ public class AbpHubContextAccessorHubFilter_Tests : AbpAspNetCoreTestBase<Progra
         tokenWhileDisconnecting.ShouldBe(applicationTimeout.Token);
     }
 
+    [Fact]
+    public async Task Should_Not_Use_The_Request_Token_When_It_Is_Canceled_While_The_Connection_Ends()
+    {
+        var cancellationTokenProvider = GetRequiredService<ICancellationTokenProvider>();
+        using var requestAborted = new CancellationTokenSource();
+        GetRequiredService<IHttpContextAccessor>().HttpContext = new DefaultHttpContext { RequestAborted = requestAborted.Token };
+
+        bool? isCanceledWhileDisconnecting = null;
+        await new AbpHubContextAccessorHubFilter().OnDisconnectedAsync(
+            new HubLifetimeContext(new TestHubCallerContext(), ServiceProvider, new TestHub()),
+            null,
+            (_, _) =>
+            {
+                requestAborted.Cancel();
+                isCanceledWhileDisconnecting = cancellationTokenProvider.Token.IsCancellationRequested;
+                return Task.CompletedTask;
+            });
+
+        isCanceledWhileDisconnecting.ShouldBe(false);
+    }
+
+    [Fact]
+    public async Task Should_Keep_The_Request_Token_When_The_Application_Set_It()
+    {
+        var cancellationTokenProvider = GetRequiredService<ICancellationTokenProvider>();
+        using var requestAborted = new CancellationTokenSource();
+        requestAborted.Cancel();
+        GetRequiredService<IHttpContextAccessor>().HttpContext = new DefaultHttpContext { RequestAborted = requestAborted.Token };
+
+        CancellationToken? tokenWhileDisconnecting = null;
+        using (cancellationTokenProvider.Use(requestAborted.Token))
+        {
+            await new AbpHubContextAccessorHubFilter().OnDisconnectedAsync(
+                new HubLifetimeContext(new TestHubCallerContext(), ServiceProvider, new TestHub()),
+                null,
+                (_, _) =>
+                {
+                    tokenWhileDisconnecting = cancellationTokenProvider.Token;
+                    return Task.CompletedTask;
+                });
+        }
+
+        tokenWhileDisconnecting.ShouldBe(requestAborted.Token);
+    }
+
     private class TestHub : Hub
     {
     }
