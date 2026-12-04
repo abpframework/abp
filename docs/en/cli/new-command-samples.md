@@ -275,6 +275,7 @@ To prepare a config file, you can check the records in `solution-creation-histor
         "uiFramework": "angular",
         "theme": "leptonx",
         "themeStyle": "system",
+        "themeMenuPlacement": "side",
         "mobileFramework": "none",
         "databaseManagementSystem": "sqlserver",
         "databaseManagementSystemBuilderExtensionMethod": "UseSqlServer",
