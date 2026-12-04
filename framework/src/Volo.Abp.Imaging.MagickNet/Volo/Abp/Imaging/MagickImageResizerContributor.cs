@@ -37,7 +37,11 @@ public class MagickImageResizerContributor : IImageResizerContributor, ITransien
             Resize(image, resizeArgs);
 
             memoryStream.Position = 0;
-            await image.WriteAsync(memoryStream, cancellationToken);
+            // MagickImage.WriteAsync runs the native encoder on a thread pool thread that blocks while it waits for
+            // the async writes, so concurrent resizes starve the thread pool. Writing to a MemoryStream needs no async I/O.
+            cancellationToken.ThrowIfCancellationRequested();
+            image.Write(memoryStream);
+            cancellationToken.ThrowIfCancellationRequested();
             memoryStream.SetLength(memoryStream.Position);
             memoryStream.Position = 0;
 
