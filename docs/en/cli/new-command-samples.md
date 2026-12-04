@@ -279,7 +279,7 @@ To prepare a config file, you can check the records in `solution-creation-histor
         "mobileFramework": "none",
         "databaseManagementSystem": "sqlserver",
         "databaseManagementSystemBuilderExtensionMethod": "UseSqlServer",
-        "connectionString": "Server=(LocalDb)\\\\MSSQLLocalDB;Database=BookStore;Trusted_Connection=True;TrustServerCertificate=true",
+        "connectionString": "Server=(LocalDb)\\MSSQLLocalDB;Database=BookStore;Trusted_Connection=True;TrustServerCertificate=true",
         "mauiBlazorApplicationIdGuid": "d3499a09-f3d4-4bb7-9d58-4c7b1caee331",
         "tiered": false,
         "publicWebsite": false,

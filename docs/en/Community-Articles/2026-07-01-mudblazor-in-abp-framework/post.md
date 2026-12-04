@@ -168,7 +168,7 @@ abp new MyApp -t app --tiered -u blazor-webapp --blazor-ui-library mudblazor --t
 abp new MyApp -t microservice -u blazor-server --blazor-ui-library mudblazor
 
 # Reusable Module + MudBlazor
-abp new-module My.Module -u blazor --blazor-ui-library mudblazor
+abp new-module My.Module -t module:ddd -u blazor --blazor-ui-library mudblazor
 ```
 
 Run `abp new --help` for the full option list.
