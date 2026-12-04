@@ -7,6 +7,16 @@
 
 # Package Version Changes
 
+## 11.0.2
+
+| Package | Old Version | New Version | PR |
+|---------|-------------|-------------|-----|
+| OpenIddict.Abstractions | 7.10.0 | 7.10.1 | #26595 |
+| OpenIddict.Core | 7.10.0 | 7.10.1 | #26595 |
+| OpenIddict.Server.AspNetCore | 7.10.0 | 7.10.1 | #26595 |
+| OpenIddict.Validation.AspNetCore | 7.10.0 | 7.10.1 | #26595 |
+| OpenIddict.Validation.ServerIntegration | 7.10.0 | 7.10.1 | #26595 |
+
 ## 11.0.1
 
 | Package | Old Version | New Version | PR |
