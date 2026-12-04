@@ -13,7 +13,7 @@ namespace Volo.CmsKit.Web.Contents;
 public class ContentParser : ITransientDependency
 {
     // A widget ends at the first closing bracket and never spans lines, so matching stays linear.
-    private const string WidgetPattern = @"\[Widget[^\]\r\n]*\bType\s*=[^\]\r\n]*\]";
+    private const string WidgetPattern = @"\[Widget[^\]\r\n]*\bType[^\S\r\n]*=[^\]\r\n]*\]";
 
     private readonly CmsKitContentWidgetOptions _options;
 
@@ -41,27 +41,27 @@ public class ContentParser : ITransientDependency
         return Task.FromResult(contentFragments);
     }
 
+    // The text is cut at the widget positions, so Markdown that contains the Delimeter characters, such as a "----" rule,
+    // stays as text.
     protected virtual void ParseContent(string content, List<string> parsedList)
     {
-        var replacedText = Regex.Replace(content, WidgetPattern, Delimeter, RegexOptions.NonBacktracking);
-        if (!replacedText.Contains(Delimeter))
+        var widgets = Regex.Matches(content, WidgetPattern, RegexOptions.NonBacktracking);
+        var index = 0;
+        for (var i = 0; i < widgets.Count; i++)
         {
-            parsedList.Add(replacedText);
-            return;
+            var text = content.Substring(index, widgets[i].Index - index);
+            if (text.Length > 0 || i > 0)
+            {
+                parsedList.Add(text);
+            }
+
+            parsedList.Add(Delimeter);
+            index = widgets[i].Index + widgets[i].Length;
         }
 
-        var parts = replacedText.Split(Delimeter);
-        for (var i = 0; i < parts.Length; i++)
+        if (index < content.Length || widgets.Count == 0)
         {
-            if (i > 0)
-            {
-                parsedList.Add(Delimeter);
-            }
-
-            if (parts[i].Length > 0 || (i > 0 && i < parts.Length - 1))
-            {
-                parsedList.Add(parts[i]);
-            }
+            parsedList.Add(content.Substring(index));
         }
     }
 
@@ -80,7 +80,7 @@ public class ContentParser : ITransientDependency
                         properties[attribute.Groups["key"].Value] = attribute.Groups["value"].Value;
                     }
 
-                    if (properties.TryGetValue("Type", out var widgetType) && _options.WidgetConfigs.TryGetValue(widgetType, out var config))
+                    if (properties.TryGetValue("Type", out var widgetType) && _options.WidgetConfigs.TryGetValue(widgetType, out var config) && config.Name != null)
                     {
                         var fragment = new ContentFragment { Type = Widget };
                         foreach (var property in properties)

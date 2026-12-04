@@ -27,6 +27,7 @@ public class ContentParser_Tests
     [InlineData(null)]
     [InlineData("")]
     [InlineData("# A document\n\nSome **Markdown**.")]
+    [InlineData("Intro\n\n----\n\nMore")]
     public async Task Should_Preserve_Markdown(string content)
     {
         var fragments = await _parser.ParseAsync(content);
@@ -34,6 +35,39 @@ public class ContentParser_Tests
         fragments.Count.ShouldBe(1);
         fragments[0].Type.ShouldBe(ContentConsts.Markdown);
         fragments[0].GetProperty<string>(ContentConsts.Content).ShouldBe(content ?? string.Empty);
+    }
+
+    [Fact]
+    public async Task Should_Keep_Horizontal_Rules_Around_Widgets()
+    {
+        var fragments = await _parser.ParseAsync("Intro\n\n----\n\n[Widget Type=\"Comment\"]\n\n----\n\nEnd");
+
+        fragments.Select(x => x.Type).ShouldBe(new[] { ContentConsts.Markdown, ContentConsts.Widget, ContentConsts.Markdown });
+        fragments[0].GetProperty<string>(ContentConsts.Content).ShouldBe("Intro\n\n----\n\n");
+        fragments[1].GetProperty<string>("Type").ShouldBe("CmsCommenting");
+        fragments[2].GetProperty<string>(ContentConsts.Content).ShouldBe("\n\n----\n\nEnd");
+    }
+
+    [Theory]
+    [InlineData("[Widget Type\u00A0=\"Comment\"]")]
+    [InlineData("[Widget Type\u2009=\"Comment\"]")]
+    [InlineData("[Widget Type\t=\"Comment\"]")]
+    public async Task Should_Parse_Widgets_With_Horizontal_Whitespace(string content)
+    {
+        (await _parser.ParseAsync(content)).Single().Type.ShouldBe(ContentConsts.Widget);
+    }
+
+    [Theory]
+    [InlineData("[Widget Type\n=\"Comment\"]")]
+    [InlineData("[Widget Type\r\n=\"Comment\"]")]
+    [InlineData("[Widget Type=\n\"Comment\"]")]
+    public async Task Should_Not_Parse_Widgets_That_Span_Lines(string content)
+    {
+        var fragments = await _parser.ParseAsync(content);
+
+        fragments.Count.ShouldBe(1);
+        fragments[0].Type.ShouldBe(ContentConsts.Markdown);
+        fragments[0].GetProperty<string>(ContentConsts.Content).ShouldBe(content);
     }
 
     [Fact]
@@ -100,6 +134,19 @@ public class ContentParser_Tests
         var fragments = await _parser.ParseAsync("[Widget Type=\"Unknown\"]\n[Widget Type=\"Comment\"]");
 
         fragments.Count(x => x.Type == ContentConsts.Widget).ShouldBe(1);
+        fragments.Single(x => x.Type == ContentConsts.Widget).GetProperty<string>("Type").ShouldBe("CmsCommenting");
+    }
+
+    [Fact]
+    public async Task Should_Ignore_Widgets_Registered_Without_A_Name()
+    {
+        var options = new CmsKitContentWidgetOptions();
+        options.AddWidget("Comment", "CmsCommenting");
+        options.AddWidget("Unnamed", null);
+        var parser = new ContentParser(Options.Create(options));
+
+        var fragments = await parser.ParseAsync("[Widget Type=\"Unnamed\"]\n[Widget Type=\"Comment\"]");
+
         fragments.Single(x => x.Type == ContentConsts.Widget).GetProperty<string>("Type").ShouldBe("CmsCommenting");
     }
 
