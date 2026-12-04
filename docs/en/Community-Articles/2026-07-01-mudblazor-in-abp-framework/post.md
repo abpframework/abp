@@ -6,6 +6,8 @@ With ABP 10.5.0, new Blazor projects can now use **MudBlazor** (Material Design)
 
 Blazorise has been ABP's default Blazor UI library for years and **remains the default and is fully supported** — existing Blazorise projects can keep moving at their own pace, and upgrading to 10.5.0 does not change anything for them.
 
+> **Update:** Newer ABP Studio versions create MudBlazor solutions by default. Blazorise is still supported: select it in the new solution wizard or pass `--blazor-ui-library blazorise`. Existing solutions keep their library.
+
 We added MudBlazor because one Blazor UI choice cannot fit every team:
 
 - **Design language** — Bootstrap and Material Design serve different audiences, and forcing a single choice does not fit every team
@@ -153,8 +155,8 @@ Open ABP Studio → **New Solution** → pick a template → in the UI configura
 ### CLI
 
 ```bash
-# Blazorise (default; --blazor-ui-library can be omitted)
-abp new MyApp -u blazor
+# Blazorise
+abp new MyApp -u blazor --blazor-ui-library blazorise
 
 # MudBlazor
 abp new MyApp -u blazor --blazor-ui-library mudblazor

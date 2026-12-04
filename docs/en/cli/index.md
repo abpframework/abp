@@ -264,7 +264,7 @@ For more samples, go to [ABP CLI Create Solution Samples](new-command-samples.md
   - `-chat`: Includes the Chat module.
   - `--ai-management`: Includes the AI Management module.
   - `--ai-providers`: Specifies AI providers (comma-separated). Available values: `Ollama`, `OpenAI`. Requires `--ai-management`.
-- `--legacy`: Generates a classic solution. The `--blazor-ui-library` option does not apply to classic solutions.
+- `--legacy`: Generates a classic solution. The `--blazor-ui-library` option isn't used with `--legacy`.
   - `trust-version`: Trusts the user's version and does not check if the version exists or not. If the template with the given version is found in the cache, it will be used, otherwise throws an exception.
 
 ##### Modern Template Options

@@ -305,6 +305,8 @@ To prepare a config file, you can check the records in `solution-creation-histor
       }
 ```
 
+For a Blazor UI, a configuration file without `blazorUiLibrary` creates a Blazorise solution, as it did before MudBlazor became the default. Add `"blazorUiLibrary": "mudblazor"` to create a MudBlazor solution.
+
 
 
 ## See Also
