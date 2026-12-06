@@ -8,7 +8,7 @@ That gap, between how sure a model sounds and how sure it actually is, is why LL
 
 Pretraining learns next-token patterns from huge amounts of text. Common facts and syntax compress well and get more reliable as models scale. An arbitrary fact that only appears once in training, someone's exact birthday for example, does not compress into a pattern at all, so the model still has to output something and it outputs a confident guess.
 
-![image-20261206233914158](D:\github\volosoft\abp\docs\en\Community-Articles\2026-12-06-can-llms-say-i-dont-know\image-20261206233914158.png)
+![image-20261206233914158](image-20261206233914158.png)
 
 Evaluation makes this worse. Most benchmarks score pure accuracy: a wrong answer and "I don't know" both score zero, so guessing is free and abstaining guarantees a loss, exactly like a multiple-choice exam. Models tuned against that incentive learn, correctly, that confident guessing scores better than honesty.
 
@@ -20,13 +20,13 @@ It is not quite true that models have zero sense of their own uncertainty. Anthr
 
 Grounding answers in retrieved documents narrows what a model can talk about, though it can still blend in things it was not told. Asking for citations turns a claim into something you can check. Having a model draft an answer, then independently verify its own claims before producing a final version, catches more than a simple "are you sure" prompt. Cross-checking several models against each other, the pattern behind tools like LLM Council, surfaces disagreement that one confident answer would hide. None of these are a fix, they are a set of filters that each catch a different slice of the problem.
 
-![ai-question](D:\github\volosoft\abp\docs\en\Community-Articles\2026-12-06-can-llms-say-i-dont-know\ai-question.jpg)
+![ai-question](ai-question.jpg)
 
 ## For anyone shipping an AI feature
 
 Never let a model's confidence be the thing your users trust directly. Show sources next to generated claims. Route anything consequential, financial figures, contracts, HR decisions, through a human or your normal validation logic rather than straight to the user. Log the prompt, the context and the model version so a wrong answer is traceable later.
 
-![image-20261206235243079](D:\github\volosoft\abp\docs\en\Community-Articles\2026-12-06-can-llms-say-i-dont-know\image-20261206235243079.png)
+![image-20261206235243079](image-20261206235243079.png)
 
 ## Can it say "I don't know"?
 
