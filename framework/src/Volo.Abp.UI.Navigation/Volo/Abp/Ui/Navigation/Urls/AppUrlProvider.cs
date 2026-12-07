@@ -62,8 +62,8 @@ public class AppUrlProvider : IAppUrlProvider, ITransientDependency
         // Relative URLs are checked by the caller as local URLs. Control characters, a backslash before the query
         // and user info make browsers and servers read the URL differently, and a redirect URL never needs them.
         var queryOrFragmentStart = url.IndexOfAny(['?', '#']);
-        return url.StartsWith('/') ||
-               url.StartsWith('\\') ||
+        return url.StartsWith("/", StringComparison.Ordinal) ||
+               url.StartsWith("\\", StringComparison.Ordinal) ||
                url.Any(char.IsControl) ||
                (queryOrFragmentStart < 0 ? url : url.Substring(0, queryOrFragmentStart)).Contains('\\') ||
                (Uri.TryCreate(url, UriKind.Absolute, out var uri) && !uri.UserInfo.IsNullOrEmpty());
@@ -75,7 +75,7 @@ public class AppUrlProvider : IAppUrlProvider, ITransientDependency
         // so the URL must continue with a path, query or fragment after it.
         var isSite = IsSiteUrl(allowedUrl.RemovePostFix("/"));
         if (url.StartsWith(allowedUrl, StringComparison.OrdinalIgnoreCase) &&
-            (url.Length == allowedUrl.Length || !isSite || allowedUrl.EndsWith('/') || url[allowedUrl.Length] is '/' or '?' or '#'))
+            (url.Length == allowedUrl.Length || !isSite || allowedUrl.EndsWith("/", StringComparison.Ordinal) || url[allowedUrl.Length] is '/' or '?' or '#'))
         {
             return true;
         }
