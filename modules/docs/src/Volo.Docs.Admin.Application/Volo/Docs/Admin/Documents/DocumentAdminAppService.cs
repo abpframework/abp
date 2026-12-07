@@ -28,14 +28,17 @@ namespace Volo.Docs.Admin.Documents
         private readonly IDistributedCache<List<VersionInfo>> _versionCache;
         private readonly IDistributedCache<LanguageConfig> _languageCache;
         private readonly IDocumentFullSearch _elasticSearchService;
+        protected ProjectLanguageCacheKeyProvider ProjectLanguageCacheKeyProvider { get; }
 
-        public DocumentAdminAppService(IProjectRepository projectRepository,
+        public DocumentAdminAppService(
+            IProjectRepository projectRepository,
             IDocumentRepository documentRepository,
             IDocumentSourceFactory documentStoreFactory,
             IDistributedCache<DocumentUpdateInfo> documentUpdateCache,
             IDistributedCache<List<VersionInfo>> versionCache,
             IDistributedCache<LanguageConfig> languageCache,
-            IDocumentFullSearch elasticSearchService)
+            IDocumentFullSearch elasticSearchService,
+            ProjectLanguageCacheKeyProvider projectLanguageCacheKeyProvider)
         {
             _projectRepository = projectRepository;
             _documentRepository = documentRepository;
@@ -44,6 +47,7 @@ namespace Volo.Docs.Admin.Documents
             _versionCache = versionCache;
             _languageCache = languageCache;
             _elasticSearchService = elasticSearchService;
+            ProjectLanguageCacheKeyProvider = projectLanguageCacheKeyProvider;
 
             LocalizationResource = typeof(DocsResource);
             ObjectMapperContext = typeof(DocsAdminApplicationModule);
@@ -73,6 +77,17 @@ namespace Volo.Docs.Admin.Documents
             await _documentUpdateCache.RemoveManyAsync(documentUpdateInfoCacheKeys);
 
             await _documentRepository.UpdateProjectLastCachedTimeAsync(project.Id, DateTime.MinValue);
+
+            // Registered last so it runs after the commit and the other cache removals; a failure is still reported
+            // without undoing them.
+            if (UnitOfWorkManager.Current != null)
+            {
+                UnitOfWorkManager.Current.OnCompleted(() => ProjectLanguageCacheKeyProvider.InvalidateAsync(project));
+            }
+            else
+            {
+                await ProjectLanguageCacheKeyProvider.InvalidateAsync(project);
+            }
         }
 
         public virtual async Task PullAllAsync(PullAllDocumentInput input)

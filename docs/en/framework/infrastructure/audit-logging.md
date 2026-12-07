@@ -131,6 +131,7 @@ Here, a list of the options you can configure:
 * `IncludeSchema` (default: `false`): If you set to true, it will include the schema in the URL.
 * `IncludeHost` (default: `false`): If you set to true, it will include the host in the URL.
 * `IncludeQuery` (default: `false`): If you set to true, it will include the query string in the URL.
+* `ExcludedQueryParameters` (default: empty): Names of the query string parameters that are removed from the URL when `IncludeQuery` is `true`, like the tokens of the links sent by email. The names are case insensitive.
 
 
 ## Enabling/Disabling Audit Logging for Services
@@ -330,6 +331,16 @@ An **audit log object** is created for each **web request** by default. An audit
 > When the [Audit Logging Module](../../modules/audit-logging.md) persists exceptions, it uses `AbpExceptionHandlingOptions` to convert them. `SendExceptionsDetailsToClients`, `SendStackTraceToClients` and `SendExceptionDataToClientTypes` therefore also control the exception details stored in audit logs, not only the details sent to clients. Review these options when audit logs may contain sensitive information. See the [Exception Handling](../fundamentals/exception-handling.md#abpexceptionhandlingoptions) document for configuration details.
 
 In addition to the standard properties explained above, `AuditLogInfo`, `AuditLogActionInfo` and `EntityChangeInfo` objects implement the `IHasExtraProperties` interface, so you can add custom properties to these objects.
+
+### Methods Returning IAsyncEnumerable
+
+A method returning `IAsyncEnumerable<T>` does its work when the returned sequence is enumerated. So, if such a method is audited, the method call and each enumeration of the returned sequence are recorded as separate actions:
+
+* The action of the method call is recorded like for other methods.
+* The action of an enumeration has the `AsyncEnumeration` extra property set to `true`, and its `ExecutionDuration` is the duration of the whole enumeration, regardless of the number of items. The exceptions and the entity changes during the enumeration are also recorded.
+* If there is no current audit log scope when the sequence is enumerated (for example, in a background job), the enumeration is saved as a separate audit log.
+
+A controller action is audited by the auditing action filter, which records the method call, while the returned sequence is enumerated after the action, when the result is written to the response. If the controller is intercepted by the auditing interceptor (for example, an application service exposed as an [Auto API Controller](../api-development/auto-controllers.md)), the enumeration is also recorded as an action of the audit log of the web request. Otherwise (for example, a controller derived from `AbpController`), only the method call is recorded.
 
 ## Audit Log Contributors
 

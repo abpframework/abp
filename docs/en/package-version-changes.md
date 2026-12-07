@@ -7,6 +7,44 @@
 
 # Package Version Changes
 
+## 11.0.2
+
+| Package | Old Version | New Version | PR |
+|---------|-------------|-------------|-----|
+| OpenIddict.Abstractions | 7.10.0 | 7.10.1 | #26595 |
+| OpenIddict.Core | 7.10.0 | 7.10.1 | #26595 |
+| OpenIddict.Server.AspNetCore | 7.10.0 | 7.10.1 | #26595 |
+| OpenIddict.Validation.AspNetCore | 7.10.0 | 7.10.1 | #26595 |
+| OpenIddict.Validation.ServerIntegration | 7.10.0 | 7.10.1 | #26595 |
+
+## 11.0.1
+
+| Package | Old Version | New Version | PR |
+|---------|-------------|-------------|-----|
+| MongoDB.Driver | 3.14.0 | 3.14.1 | #26538 |
+| Npgsql.EntityFrameworkCore.PostgreSQL | 11.0.0-rc.3 | 11.0.0 | #26540 |
+| OpenIddict.Abstractions | 7.9.0 | 7.10.0 | #26572 |
+| OpenIddict.Core | 7.9.0 | 7.10.0 | #26572 |
+| OpenIddict.Server.AspNetCore | 7.9.0 | 7.10.0 | #26572 |
+| OpenIddict.Validation.AspNetCore | 7.9.0 | 7.10.0 | #26572 |
+| OpenIddict.Validation.ServerIntegration | 7.9.0 | 7.10.0 | #26572 |
+
+## 11.0.0-rc.2
+
+| Package | Old Version | New Version | PR |
+|---------|-------------|-------------|-----|
+| Devart.Data.Oracle.EFCore | 11.2.192.10 | 11.3.248.11 | #26497 |
+| Microsoft.IdentityModel.JsonWebTokens | 8.19.2 | 8.23.0 | #26489 |
+| Microsoft.IdentityModel.Protocols.OpenIdConnect | 8.19.2 | 8.23.0 | #26489 |
+| Microsoft.IdentityModel.Tokens | 8.19.2 | 8.23.0 | #26489 |
+| MongoDB.Driver | 3.13.0 | 3.14.0 | #26481 |
+| OpenIddict.Abstractions | 7.7.0 | 7.9.0 | #26489 |
+| OpenIddict.Core | 7.7.0 | 7.9.0 | #26489 |
+| OpenIddict.Server.AspNetCore | 7.7.0 | 7.9.0 | #26489 |
+| OpenIddict.Validation.AspNetCore | 7.7.0 | 7.9.0 | #26489 |
+| OpenIddict.Validation.ServerIntegration | 7.7.0 | 7.9.0 | #26489 |
+| System.IdentityModel.Tokens.Jwt | 8.19.2 | 8.23.0 | #26489 |
+
 ## 10.7.2
 
 | Package | Old Version | New Version | PR |
@@ -28,15 +66,100 @@
 |---------|---------|-----|
 | System.Security.Cryptography.Pkcs | 10.0.14 | #26412 |
 
-## 10.7.1
+## 11.0.0-rc.1
 
 | Package | Old Version | New Version | PR |
 |---------|-------------|-------------|-----|
-| MongoDB.Driver | 3.12.0 | 3.13.0 | #26332 |
-| @swimlane/ngx-datatable | ~22.0.0 | ~25.1.0 | #26380, #26381 |
 | @ng-bootstrap/ng-bootstrap | ~20.0.0 | ~21.0.0 | #26380 |
+| @swimlane/ngx-datatable | ~22.0.0 | ~25.1.0 | #26380, #26381 |
+| Devart.Data.Oracle.EFCore | 11.0.0.9 | 11.2.192.10 | #26147 |
+| Microsoft.AspNetCore.Authentication.JwtBearer | 10.0.11 | 11.0.0 | #26147, #26340, #26453 |
+| Microsoft.AspNetCore.Authentication.OpenIdConnect | 10.0.11 | 11.0.0 | #26147, #26340, #26453 |
+| Microsoft.AspNetCore.Authorization | 10.0.11 | 11.0.0 | #26147, #26340, #26453 |
+| Microsoft.AspNetCore.Components | 10.0.11 | 11.0.0 | #26147, #26340, #26453 |
+| Microsoft.AspNetCore.Components.Authorization | 10.0.11 | 11.0.0 | #26147, #26340, #26453 |
+| Microsoft.AspNetCore.Components.Web | 10.0.11 | 11.0.0 | #26147, #26340, #26453 |
+| Microsoft.AspNetCore.Components.WebAssembly | 10.0.11 | 11.0.0 | #26147, #26340, #26453 |
+| Microsoft.AspNetCore.Components.WebAssembly.Authentication | 10.0.11 | 11.0.0 | #26147, #26340, #26453 |
+| Microsoft.AspNetCore.Components.WebAssembly.DevServer | 10.0.11 | 11.0.0 | #26147, #26340, #26453 |
+| Microsoft.AspNetCore.Components.WebAssembly.Server | 10.0.11 | 11.0.0 | #26147, #26340, #26453 |
+| Microsoft.AspNetCore.Components.WebView.Maui | 10.0.51 | 11.0.0 | #26147, #26453 |
+| Microsoft.AspNetCore.DataProtection | 10.0.11 | 11.0.0 | #26147, #26340, #26453 |
+| Microsoft.AspNetCore.DataProtection.StackExchangeRedis | 10.0.11 | 11.0.0 | #26147, #26340, #26453 |
+| Microsoft.AspNetCore.Mvc.NewtonsoftJson | 10.0.11 | 11.0.0 | #26147, #26340, #26453 |
+| Microsoft.AspNetCore.Mvc.Razor.RuntimeCompilation | 10.0.11 | 11.0.0 | #26147, #26340, #26453 |
+| Microsoft.AspNetCore.Mvc.Testing | 10.0.11 | 11.0.0 | #26147, #26340, #26453 |
+| Microsoft.AspNetCore.TestHost | 10.0.11 | 11.0.0 | #26147, #26340, #26453 |
+| Microsoft.AspNetCore.WebUtilities | 10.0.11 | 11.0.0 | #26147, #26340, #26453 |
+| Microsoft.Bcl.AsyncInterfaces | 10.0.11 | 11.0.0 | #26147, #26340, #26453 |
+| Microsoft.Data.Sqlite | 10.0.11 | 11.0.0 | #26147, #26340, #26453 |
+| Microsoft.EntityFrameworkCore | 10.0.11 | 11.0.0 | #26147, #26340, #26453 |
+| Microsoft.EntityFrameworkCore.Design | 10.0.11 | 11.0.0 | #26147, #26340, #26453 |
+| Microsoft.EntityFrameworkCore.InMemory | 10.0.11 | 11.0.0 | #26147, #26340, #26453 |
+| Microsoft.EntityFrameworkCore.Proxies | 10.0.11 | 11.0.0 | #26147, #26340, #26453 |
+| Microsoft.EntityFrameworkCore.Relational | 10.0.11 | 11.0.0 | #26147, #26340, #26453 |
+| Microsoft.EntityFrameworkCore.SqlServer | 10.0.11 | 11.0.0 | #26147, #26340, #26453 |
+| Microsoft.EntityFrameworkCore.Sqlite | 10.0.11 | 11.0.0 | #26147, #26340, #26453 |
+| Microsoft.EntityFrameworkCore.Tools | 10.0.11 | 11.0.0 | #26147, #26340, #26453 |
+| Microsoft.Extensions.Caching.Memory | 10.0.11 | 11.0.0 | #26147, #26340, #26453 |
+| Microsoft.Extensions.Caching.StackExchangeRedis | 10.0.11 | 11.0.0 | #26147, #26340, #26453 |
+| Microsoft.Extensions.Configuration.Binder | 10.0.11 | 11.0.0 | #26147, #26340, #26453 |
+| Microsoft.Extensions.Configuration.CommandLine | 10.0.11 | 11.0.0 | #26147, #26340, #26453 |
+| Microsoft.Extensions.Configuration.EnvironmentVariables | 10.0.11 | 11.0.0 | #26147, #26340, #26453 |
+| Microsoft.Extensions.Configuration.UserSecrets | 10.0.11 | 11.0.0 | #26147, #26340, #26453 |
+| Microsoft.Extensions.DependencyInjection | 10.0.11 | 11.0.0 | #26147, #26340, #26453 |
+| Microsoft.Extensions.DependencyInjection.Abstractions | 10.0.11 | 11.0.0 | #26147, #26340, #26453 |
+| Microsoft.Extensions.FileProviders.Composite | 10.0.11 | 11.0.0 | #26147, #26340, #26453 |
+| Microsoft.Extensions.FileProviders.Embedded | 10.0.11 | 11.0.0 | #26147, #26340, #26453 |
+| Microsoft.Extensions.FileProviders.Physical | 10.0.11 | 11.0.0 | #26147, #26340, #26453 |
+| Microsoft.Extensions.FileSystemGlobbing | 10.0.11 | 11.0.0 | #26147, #26340, #26453 |
+| Microsoft.Extensions.Hosting | 10.0.11 | 11.0.0 | #26147, #26340, #26453 |
+| Microsoft.Extensions.Hosting.Abstractions | 10.0.11 | 11.0.0 | #26147, #26340, #26453 |
+| Microsoft.Extensions.Http | 10.0.11 | 11.0.0 | #26147, #26340, #26453 |
+| Microsoft.Extensions.Identity.Core | 10.0.11 | 11.0.0 | #26147, #26340, #26453 |
+| Microsoft.Extensions.Localization | 10.0.11 | 11.0.0 | #26147, #26340, #26453 |
+| Microsoft.Extensions.Logging | 10.0.11 | 11.0.0 | #26147, #26340, #26453 |
+| Microsoft.Extensions.Logging.Abstractions | 10.0.11 | 11.0.0 | #26147, #26340, #26453 |
+| Microsoft.Extensions.Logging.Console | 10.0.11 | 11.0.0 | #26147, #26340, #26453 |
+| Microsoft.Extensions.Options | 10.0.11 | 11.0.0 | #26147, #26340, #26453 |
+| Microsoft.Extensions.Options.ConfigurationExtensions | 10.0.11 | 11.0.0 | #26147, #26340, #26453 |
+| Microsoft.Maui.Controls | 10.0.51 | 11.0.0 | #26147, #26453 |
+| MongoDB.Driver | 3.12.0 | 3.13.0 | #26334 |
+| MySql.EntityFrameworkCore | 10.0.9 | 11.0.0-preview | #26400 |
+| Npgsql.EntityFrameworkCore.PostgreSQL | 10.0.3 | 11.0.0-rc.3 | #26147, #26400 |
+| Oracle.EntityFrameworkCore | 10.23.26000 | 10.23.26301 | #26147 |
+| System.Collections.Immutable | 10.0.11 | 11.0.0 | #26147, #26340, #26453 |
+| System.Management | 10.0.11 | 11.0.0 | #26147, #26340, #26453 |
+| System.Security.Cryptography.Pkcs | 11.0.0-rc.3.26522.148 | 11.0.0 | #26453 |
+| System.Security.Cryptography.Xml | 10.0.10 | 11.0.0 | #26147, #26340, #26453 |
+| System.Security.Permissions | 10.0.11 | 11.0.0 | #26147, #26340, #26453 |
+| System.Text.Encoding.CodePages | 10.0.11 | 11.0.0 | #26147, #26340, #26453 |
+| System.Text.Encodings.Web | 10.0.11 | 11.0.0 | #26147, #26340, #26453 |
+| System.Text.Json | 10.0.11 | 11.0.0 | #26147, #26340, #26453 |
 | ng-zorro-antd | ~21.3.1 | ~22.1.0 | #26380 |
-| @angular/aria | ~21.2.0 | ~22.0.0 | #26380 |
+
+## 10.8.0-rc.1
+
+**Added:**
+
+| Package | Version | PR |
+|---------|---------|-----|
+| Elastic.Clients.Elasticsearch | 8.19.27 | #26216 |
+| HtmlAgilityPack | 1.12.3 | #26216 |
+| HtmlRenderer.PdfSharp | 1.6.1 | #26216 |
+| PDFsharp | 6.2.4 | #26216 |
+| SkiaSharp.NativeAssets.Linux.NoDependencies | 3.119.0 | #26264 |
+
+**Removed:**
+
+| Package | Version | PR |
+|---------|---------|-----|
+| NEST | 7.17.5 | #26216 |
+| Polly | 8.6.3 | #26169 |
+| Polly.Extensions.Http | 3.0.0 | #26169 |
+| itext.bouncy-castle-adapter | 9.3.0 | #26216 |
+| itext7 | 9.3.0 | #26216 |
+| itext7.pdfhtml | 6.2.1 | #26216 |
 
 ## 10.7.0-rc.4
 

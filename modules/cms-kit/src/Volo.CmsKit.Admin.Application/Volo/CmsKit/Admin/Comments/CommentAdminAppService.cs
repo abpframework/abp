@@ -23,6 +23,25 @@ public class CommentAdminAppService : CmsKitAdminAppServiceBase, ICommentAdminAp
 
     protected ISettingManager SettingManager { get; }
 
+    // Sorting is applied to the entities, so only comment fields returned by the DTO are allowed.
+    // The EF Core repository sorts a joined comment, so clients could also prefix the fields with "comment.".
+    protected virtual string RemoveCommentPrefix(string sorting)
+    {
+        if (sorting.IsNullOrWhiteSpace())
+        {
+            return sorting;
+        }
+
+        return string.Join(", ", sorting.Split(',')
+            .Select(x => x.Trim())
+            .Select(x => x.StartsWith("comment.", StringComparison.OrdinalIgnoreCase) ? x.Substring("comment.".Length) : x));
+    }
+
+    protected static readonly string[] CommentSortingFields =
+    {
+        "Id", "EntityType", "EntityId", "Text", "RepliedCommentId", "CreatorId", "CreationTime", "Url", "IsApproved"
+    };
+
     public CommentAdminAppService(
         ICommentRepository commentRepository,
         ISettingManager settingManager)
@@ -33,6 +52,9 @@ public class CommentAdminAppService : CmsKitAdminAppServiceBase, ICommentAdminAp
 
     public virtual async Task<PagedResultDto<CommentWithAuthorDto>> GetListAsync(CommentGetListInput input)
     {
+        var sorting = RemoveCommentPrefix(input.Sorting);
+        CheckSorting(sorting, CommentSortingFields);
+
         var totalCount = await CommentRepository.GetCountAsync(
             input.Text,
             input.EntityType,
@@ -50,7 +72,7 @@ public class CommentAdminAppService : CmsKitAdminAppServiceBase, ICommentAdminAp
             input.Author,
             input.CreationStartDate,
             input.CreationEndDate,
-            input.Sorting,
+            sorting,
             input.MaxResultCount,
             input.SkipCount,
             input.CommentApproveState

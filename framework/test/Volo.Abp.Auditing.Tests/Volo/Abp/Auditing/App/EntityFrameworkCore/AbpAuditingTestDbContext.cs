@@ -11,6 +11,10 @@ public class AbpAuditingTestDbContext : AbpDbContext<AbpAuditingTestDbContext>
 
     public DbSet<AppEntityWithAuditedAndPropertyHasDisableAuditing> AppEntityWithAuditedAndPropertyHasDisableAuditing { get; set; }
 
+    public DbSet<AppEntityWithOverriddenDisableAuditingProperty> AppEntityWithOverriddenDisableAuditingProperty { get; set; }
+
+    public DbSet<AppEntityWithOverriddenAuditedProperty> AppEntityWithOverriddenAuditedProperty { get; set; }
+
     public DbSet<AppEntityWithDisableAuditing> AppEntityWithDisableAuditing { get; set; }
 
     public DbSet<AppEntityWithDisableAuditingAndPropertyHasAudited> AppEntityWithDisableAuditingAndPropertyHasAudited { get; set; }

@@ -43,6 +43,22 @@ public class JsonAuditSerializer_Test : AbpAuditingTestBase
         str.ShouldContain("admin");
     }
 
+    [Fact]
+    public void Should_Respect_Inherited_DisableAuditing()
+    {
+        var arguments = new Dictionary<string, object>
+        {
+            {"input", new DerivedInputDto {PersonData = "IdCard:123123", Extra = "extra-value"}},
+            {"input2", new OverriddenPasswordDto {UserName = "admin", Password = "1q2w3E*"}}
+        };
+
+        var str = GetRequiredService<JsonAuditSerializer>().Serialize(arguments);
+
+        str.ShouldNotContain("IdCard");
+        str.ShouldNotContain("extra-value");
+        str.ShouldNotContain("1q2w3E*");
+        str.ShouldContain("admin");
+    }
 
     [DisableAuditing]
     class InputDto
@@ -60,5 +76,23 @@ public class JsonAuditSerializer_Test : AbpAuditingTestBase
         public string PrivateEmail { get; set; }
 
         public DateTime Birthday { get; set; }
+    }
+
+    class DerivedInputDto : InputDto
+    {
+        public string Extra { get; set; }
+    }
+
+    class PasswordDto
+    {
+        public string UserName { get; set; }
+
+        [DisableAuditing]
+        public virtual string Password { get; set; }
+    }
+
+    class OverriddenPasswordDto : PasswordDto
+    {
+        public override string Password { get; set; }
     }
 }
