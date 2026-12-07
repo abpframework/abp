@@ -42,15 +42,57 @@ public class AppUrlProvider : IAppUrlProvider, ITransientDependency
         var redirectAllowedUrls = new List<string>();
         foreach (var redirectAllowedUrl in Options.RedirectAllowedUrls)
         {
-            redirectAllowedUrls.Add((await NormalizeUrlAsync(redirectAllowedUrl))!);
+            var normalizedUrl = await NormalizeUrlAsync(redirectAllowedUrl);
+            if (!normalizedUrl.IsNullOrWhiteSpace())
+            {
+                redirectAllowedUrls.Add(normalizedUrl!);
+            }
         }
-        var allow = redirectAllowedUrls.Any(x => url.StartsWith(x, StringComparison.CurrentCultureIgnoreCase) ||
-                                                 UrlHelpers.IsSubdomainOf(url, x));
+        var allow = !IsAmbiguousUrl(url) &&
+                    redirectAllowedUrls.Any(x => MatchesAllowedUrl(url, x) || UrlHelpers.IsSubdomainOf(url, x));
         if (!allow)
         {
             Logger.LogError($"Invalid RedirectUrl: {url}, Use {nameof(AppUrlProvider)} to configure it!");
         }
         return allow;
+    }
+
+    protected virtual bool IsAmbiguousUrl(string url)
+    {
+        // Relative URLs are checked by the caller as local URLs. Control characters, a backslash before the query
+        // and user info make browsers and servers read the URL differently, and a redirect URL never needs them.
+        var queryOrFragmentStart = url.IndexOfAny(['?', '#']);
+        return url.StartsWith('/') ||
+               url.StartsWith('\\') ||
+               url.Any(char.IsControl) ||
+               (queryOrFragmentStart < 0 ? url : url.Substring(0, queryOrFragmentStart)).Contains('\\') ||
+               (Uri.TryCreate(url, UriKind.Absolute, out var uri) && !uri.UserInfo.IsNullOrEmpty());
+    }
+
+    protected virtual bool MatchesAllowedUrl(string url, string allowedUrl)
+    {
+        // An allowed URL that is only a site, like "https://example.com", matches the same scheme, host and port,
+        // so the URL must continue with a path, query or fragment after it.
+        var isSite = IsSiteUrl(allowedUrl.RemovePostFix("/"));
+        if (url.StartsWith(allowedUrl, StringComparison.OrdinalIgnoreCase) &&
+            (url.Length == allowedUrl.Length || !isSite || allowedUrl.EndsWith('/') || url[allowedUrl.Length] is '/' or '?' or '#'))
+        {
+            return true;
+        }
+
+        // The same site can also be written with its default port, like "https://example.com:443/path".
+        return isSite &&
+               Uri.TryCreate(url, UriKind.Absolute, out var uri) &&
+               Uri.TryCreate(allowedUrl, UriKind.Absolute, out var allowedUri) &&
+               uri.Scheme == allowedUri.Scheme &&
+               uri.Host == allowedUri.Host &&
+               uri.Port == allowedUri.Port;
+    }
+
+    protected virtual bool IsSiteUrl(string url)
+    {
+        var authorityStart = url.IndexOf("://", StringComparison.Ordinal);
+        return authorityStart > 0 && url.IndexOfAny(['/', '?', '#'], authorityStart + 3) < 0;
     }
 
     public virtual async Task<string?> NormalizeUrlAsync(string? url)
