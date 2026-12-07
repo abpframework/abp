@@ -131,6 +131,7 @@ Here, a list of the options you can configure:
 * `IncludeSchema` (default: `false`): If you set to true, it will include the schema in the URL.
 * `IncludeHost` (default: `false`): If you set to true, it will include the host in the URL.
 * `IncludeQuery` (default: `false`): If you set to true, it will include the query string in the URL.
+* `ExcludedQueryParameters` (default: empty): Names of the query string parameters that are removed from the URL when `IncludeQuery` is `true`, like the tokens of the links sent by email. The names are case insensitive.
 
 
 ## Enabling/Disabling Audit Logging for Services
