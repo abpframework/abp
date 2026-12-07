@@ -47,6 +47,21 @@ public class AbpAuthorizationManager_Tests : OpenIddictDomainTestBase
     }
 
     [Fact]
+    public async Task RevokeAsync_Should_Remove_Authorizations_From_Cache_When_A_Retry_Filtered_By_Status_Changes_No_Rows()
+    {
+        var authorizationCache = ServiceProvider.GetRequiredService<IOpenIddictAuthorizationCache<OpenIddictAuthorizationModel>>();
+        var oldAuthorization = (OpenIddictAuthorizationModel)await _authorizationManager.FindByIdAsync(_testData.Authorization1Id.ToString());
+
+        (await _authorizationManager.RevokeAsync(null, null, OpenIddictConstants.Statuses.Valid, null)).ShouldBeGreaterThan(0);
+
+        // The cleanup of the first revoke didn't remove the old authorization.
+        await authorizationCache.AddAsync(oldAuthorization, CancellationToken.None);
+
+        (await _authorizationManager.RevokeAsync(null, null, OpenIddictConstants.Statuses.Valid, null)).ShouldBe(0);
+        (await GetStatusAsync(_testData.Authorization1Id.ToString())).ShouldBe(OpenIddictConstants.Statuses.Revoked);
+    }
+
+    [Fact]
     public async Task RevokeByApplicationIdAsync_Should_Remove_Authorizations_From_Cache()
     {
         (await GetStatusAsync(_testData.Authorization1Id.ToString())).ShouldBe(OpenIddictConstants.Statuses.Valid);
