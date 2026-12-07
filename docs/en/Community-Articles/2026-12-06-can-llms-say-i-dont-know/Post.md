@@ -4,6 +4,14 @@ Ask a chatbot for the title of someone's PhD dissertation and it answers instant
 
 That gap, between how sure a model sounds and how sure it actually is, is why LLMs struggle to say "**I don't know**".
 
+![image-20261207103143641](image-20261207103143641.png)
+
+A 2026 [New England Journal of Medicine Perspective](https://www.nejm.org/doi/full/10.1056/NEJMp2517624) puts a number on that gap in a high-stakes setting. Researchers gave LLMs 300 physician-written clinical vignettes, each containing one fabricated detail. The models accepted and amplified the fabrication 50 to 82 percent of the time. In a related test, slipping a Pokémon character's name into a routine medication list got models to confidently produce dosing instructions for it 90 percent of the time. Most models never said "I don't know".
+
+![image-20261207103625205](image-20261207103625205.png)
+
+*Credits https://www.nejm.org/doi/full/10.1056/NEJMp2517624*
+
 ## Why guessing wins
 
 Pretraining learns next-token patterns from huge amounts of text. Common facts and syntax compress well and get more reliable as models scale. An arbitrary fact that only appears once in training, someone's exact birthday for example, does not compress into a pattern at all, so the model still has to output something and it outputs a confident guess.
