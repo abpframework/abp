@@ -9,6 +9,7 @@ public class ResetPasswordDto
     public Guid UserId { get; set; }
 
     [Required]
+    [DisableAuditing]
     public string ResetToken { get; set; }
 
     [Required]

@@ -7,6 +7,7 @@ using Microsoft.Extensions.Options;
 using NSubstitute;
 using System.Threading.Tasks;
 using Shouldly;
+using Volo.Abp.AspNetCore.Auditing;
 using Volo.Abp.Auditing;
 using Xunit;
 
@@ -41,6 +42,24 @@ public class AuditTestController_Tests : AspNetCoreMvcTestBase
             x.Actions.Any(a => a.MethodName == nameof(AuditTestController.Get))));
     }
 
+
+    [Theory]
+    [InlineData("?userId=1&resetToken=secret&returnUrl=%2Fhome", "?userId=1&returnUrl=%2Fhome")]
+    [InlineData("?ResetToken=secret", "")]
+    [InlineData("?userId=1&email=a%40b.c", "?userId=1&email=a%40b.c")]
+    [InlineData("?reset%54oken=secret&userId=1", "?userId=1")]
+    [InlineData("?resetToken=a&userId=1&resetToken=b&resetToken", "?userId=1")]
+    public async Task Should_Remove_The_Excluded_Query_Parameters_From_The_Url(string query, string expectedQuery)
+    {
+        _options.IsEnabledForGetRequests = true;
+        var urlOptions = ServiceProvider.GetRequiredService<IOptions<AbpAspNetCoreAuditingUrlOptions>>().Value;
+        urlOptions.IncludeQuery = true;
+        urlOptions.ExcludedQueryParameters.Add("resetToken");
+
+        await GetResponseAsync("/api/audit-test/" + query);
+
+        await _auditingStore.Received().SaveAsync(Arg.Is<AuditLogInfo>(x => x.Url == "/api/audit-test/" + expectedQuery));
+    }
 
     [Fact]
     public async Task Should_Disable_AuditLog_For_Get_And_Head_Requests()
