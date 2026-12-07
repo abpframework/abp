@@ -76,7 +76,7 @@ public class AbpAuthorizationManager : OpenIddictAuthorizationManager<OpenIddict
         var count = await base.RevokeAsync(subject, client, status, type, cancellationToken);
 
         // A filtered revoke that changes no rows still clears the cache, so a retry removes the entries an earlier cleanup missed.
-        if (count > 0 || !string.IsNullOrEmpty(subject) || !string.IsNullOrEmpty(client) || !string.IsNullOrEmpty(type))
+        if (count > 0 || !string.IsNullOrEmpty(subject) || !string.IsNullOrEmpty(client) || !string.IsNullOrEmpty(status) || !string.IsNullOrEmpty(type))
         {
             // The revoked authorizations no longer match the original status filter.
             await RemoveFromCacheAsync(ct => Store.FindAsync(subject, client, OpenIddictConstants.Statuses.Revoked, type, ImmutableArray<string>.Empty, ct));
