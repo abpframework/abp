@@ -64,7 +64,8 @@ public static class OpenIddictAuthorizationExtensions
             Scopes = entity.Scopes,
             Status = entity.Status,
             Subject = entity.Subject,
-            Type = entity.Type
+            Type = entity.Type,
+            ConcurrencyStamp = entity.ConcurrencyStamp
         };
 
         foreach (var extraProperty in entity.ExtraProperties)
