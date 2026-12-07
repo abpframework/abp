@@ -16,4 +16,10 @@ public class CachedTestObject
         await Task.Delay(5);
         return v;
     }
+
+    public virtual async ValueTask<int> GetValueValueTaskAsync(int v)
+    {
+        await Task.Delay(5);
+        return v;
+    }
 }
