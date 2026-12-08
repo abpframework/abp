@@ -1,5 +1,6 @@
 ﻿using System;
 using System.ComponentModel.DataAnnotations;
+using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Http.Extensions;
 using Volo.Abp.Identity;
@@ -34,15 +35,7 @@ public class ManageModel : AccountPageModel
             await contributor.ConfigureAsync(ProfileManagementPageCreationContext);
         }
 
-        if (ReturnUrl != null)
-        {
-            if (!Url.IsLocalUrl(ReturnUrl) &&
-                !ReturnUrl.StartsWith(UriHelper.BuildAbsolute(Request.Scheme, Request.Host, Request.PathBase).RemovePostFix("/")) &&
-                !await AppUrlProvider.IsRedirectAllowedUrlAsync(ReturnUrl))
-            {
-                ReturnUrl = null;
-            }
-        }
+        await CheckReturnUrlAsync();
 
         return Page();
     }
@@ -56,6 +49,35 @@ public class ManageModel : AccountPageModel
             await contributor.ConfigureAsync(ProfileManagementPageCreationContext);
         }
 
+        await CheckReturnUrlAsync();
+
         return Page();
+    }
+
+    protected virtual async Task CheckReturnUrlAsync()
+    {
+        if (ReturnUrl == null ||
+            Url.IsLocalUrl(ReturnUrl) ||
+            IsCurrentAppUrl(ReturnUrl) ||
+            await AppUrlProvider.IsRedirectAllowedUrlAsync(ReturnUrl))
+        {
+            return;
+        }
+
+        ReturnUrl = null;
+    }
+
+    protected virtual bool IsCurrentAppUrl(string url)
+    {
+        var queryOrFragmentStart = url.IndexOfAny(['?', '#']);
+        return !(queryOrFragmentStart < 0 ? url : url.Substring(0, queryOrFragmentStart)).Contains('\\') &&
+               !url.Any(char.IsControl) &&
+               Uri.TryCreate(url, UriKind.Absolute, out var uri) &&
+               Uri.TryCreate(UriHelper.BuildAbsolute(Request.Scheme, Request.Host, Request.PathBase).EnsureEndsWith('/'), UriKind.Absolute, out var appUri) &&
+               uri.UserInfo.IsNullOrEmpty() &&
+               uri.Scheme == appUri.Scheme &&
+               uri.Host == appUri.Host &&
+               uri.Port == appUri.Port &&
+               uri.AbsolutePath.EnsureEndsWith('/').StartsWith(appUri.AbsolutePath, StringComparison.Ordinal);
     }
 }
