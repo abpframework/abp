@@ -17,7 +17,9 @@
 | OpenIddict.Validation.AspNetCore | 7.10.0 | 7.10.1 | #26595 |
 | OpenIddict.Validation.ServerIntegration | 7.10.0 | 7.10.1 | #26595 |
 
-## 11.1.0-rc.1
+## 11.1.0
+
+> This version has not been released yet.
 
 | Package | Old Version | New Version | PR |
 |---------|-------------|-------------|-----|
