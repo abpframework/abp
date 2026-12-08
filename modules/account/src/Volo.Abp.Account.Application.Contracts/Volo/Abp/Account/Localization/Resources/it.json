@@ -47,6 +47,8 @@
     "Description:Abp.Account.IsSelfRegistrationEnabled": "Indica se un utente può effettuare la registrazione da solo.",
     "DisplayName:Abp.Account.EnableLocalLogin": "Autenticazione con un account locale",
     "Description:Abp.Account.EnableLocalLogin": "Indica se il server consentirà agli utenti di autenticarsi con un account locale.",
+    "DisplayName:Abp.Account.RequirePasswordToChangeEmail": "Richiedi la password attuale per modificare l'email",
+    "Description:Abp.Account.RequirePasswordToChangeEmail": "Gli utenti devono inserire la password attuale per modificare il proprio indirizzo email. Non viene richiesta agli utenti senza password.",
     "LoggedOutTitle": "Disconnesso",
     "LoggedOutText": "Sei stato disconnesso e verrai reindirizzato a momenti.",
     "ReturnToText": "Fai clic qui per essere reindirizzato a {0}",

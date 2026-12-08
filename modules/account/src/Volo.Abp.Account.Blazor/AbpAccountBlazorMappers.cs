@@ -11,10 +11,12 @@ public partial class ProfileDtoToPersonalInfoModelMapper : MapperBase<ProfileDto
 {
     [MapperIgnoreTarget(nameof(PersonalInfoModel.PhoneNumberConfirmed))]
     [MapperIgnoreTarget(nameof(PersonalInfoModel.EmailConfirmed))]
+    [MapperIgnoreTarget(nameof(PersonalInfoModel.CurrentPassword))]
     public override partial PersonalInfoModel Map(ProfileDto source);
 
     [MapperIgnoreTarget(nameof(PersonalInfoModel.PhoneNumberConfirmed))]
     [MapperIgnoreTarget(nameof(PersonalInfoModel.EmailConfirmed))]
+    [MapperIgnoreTarget(nameof(PersonalInfoModel.CurrentPassword))]
     public override partial void Map(ProfileDto source, PersonalInfoModel destination);
 }
 

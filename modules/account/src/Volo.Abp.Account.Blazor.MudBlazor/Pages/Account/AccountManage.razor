@@ -49,7 +49,13 @@
                             </MudItem>
                         </MudGrid>
                         <MudTextField Margin="Margin.Dense" @bind-Value="@PersonalInfoModel.Email"
-                                     Label="@L["DisplayName:Email"]" />
+                                     Label="@L["DisplayName:Email"]" Immediate="true" />
+                        @if (ShowCurrentPasswordToChangeEmail)
+                        {
+                            <MudTextField Margin="Margin.Dense" @bind-Value="@PersonalInfoModel.CurrentPassword"
+                                         Label="@L["DisplayName:CurrentPassword"]"
+                                         InputType="InputType.Password" />
+                        }
                         <MudTextField Margin="Margin.Dense" @bind-Value="@PersonalInfoModel.PhoneNumber"
                                      Label="@L["DisplayName:PhoneNumber"]" />
 
