@@ -2,8 +2,11 @@
 # Triggers on changes to Directory.Packages.props and:
 # - Adds 'dependency-change' label to the PR
 # - Updates docs/en/package-version-changes.md with version changes
+# - Adds an "unreleased" note below the version heading until its tag exists
 # - Commits the documentation back to the PR branch
 # Note: Only runs for PRs from the same repository (not forks) to ensure write permissions.
+# When a version is published as a GitHub release (or via manual dispatch), removes its
+# unreleased note on the matching rel-x.y branch.
 name: Nuget Packages Version Change Detector
 
 on:
@@ -15,17 +18,25 @@ on:
       - synchronize
       - reopened
       - ready_for_review
+  release:
+    types:
+      - published
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Released version to remove the unreleased note for (e.g. 10.7.2)'
+        required: true
 
 permissions:
   contents: read
 
 concurrency:
-  group: dependency-changes-${{ github.event.pull_request.number }}
+  group: dependency-changes-${{ github.event.pull_request.number || github.event.release.tag_name || inputs.version }}
   cancel-in-progress: false
 
 jobs:
   label:
-    if: ${{ !github.event.pull_request.draft && !startsWith(github.head_ref, 'auto-merge/') && !startsWith(github.head_ref, 'auto-merge-forward/') && github.event.pull_request.head.repo.full_name == github.repository && !contains(github.event.head_commit.message, '[skip ci]') }}
+    if: ${{ github.event_name == 'pull_request' && !github.event.pull_request.draft && !startsWith(github.head_ref, 'auto-merge/') && !startsWith(github.head_ref, 'auto-merge-forward/') && github.event.pull_request.head.repo.full_name == github.repository && !contains(github.event.head_commit.message, '[skip ci]') }}
     permissions:
       contents: write
       pull-requests: write
@@ -68,4 +79,77 @@ jobs:
               exit 1
             fi
             echo "Successfully committed and pushed documentation changes."
+          fi
+
+  mark-released:
+    if: ${{ github.event_name != 'pull_request' }}
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    env:
+      DOC_PATH: docs/en/package-version-changes.md
+    steps:
+      - name: Resolve release branch
+        id: target
+        env:
+          RAW_VERSION: ${{ github.event.release.tag_name || inputs.version }}
+        run: |
+          set -euo pipefail
+          VERSION="${RAW_VERSION#v}"
+          if [[ ! "$VERSION" =~ ^([0-9]+)\.([0-9]+)\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
+            echo "Unsupported version '$VERSION'; skipping."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          BRANCH="rel-${BASH_REMATCH[1]}.${BASH_REMATCH[2]}"
+          status=0
+          git ls-remote --exit-code --heads "https://github.com/${GITHUB_REPOSITORY}.git" "refs/heads/$BRANCH" > /dev/null || status=$?
+          if [ "$status" -eq 2 ]; then
+            echo "Branch '$BRANCH' not found; skipping."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "$status" -ne 0 ]; then
+            echo "Failed to check whether branch '$BRANCH' exists (exit code $status)."
+            exit "$status"
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "branch=$BRANCH" >> "$GITHUB_OUTPUT"
+
+      # BOT_SECRET, not github.token: a push made with the default token does not
+      # trigger Auto-merge forward, so the change would not reach newer branches.
+      - uses: actions/checkout@v4
+        if: steps.target.outputs.skip != 'true'
+        with:
+          ref: ${{ steps.target.outputs.branch }}
+          fetch-depth: 1
+          token: ${{ secrets.BOT_SECRET }}
+
+      - uses: actions/setup-python@v5
+        if: steps.target.outputs.skip != 'true'
+        with:
+          python-version: '3.x'
+
+      - name: Remove unreleased note
+        if: steps.target.outputs.skip != 'true'
+        env:
+          VERSION: ${{ steps.target.outputs.version }}
+        run: python .github/scripts/update_dependency_changes.py --mark-released "$VERSION"
+
+      - name: Commit changes
+        if: steps.target.outputs.skip != 'true'
+        env:
+          VERSION: ${{ steps.target.outputs.version }}
+          BRANCH: ${{ steps.target.outputs.branch }}
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add "$DOC_PATH"
+          if git diff --staged --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "docs: mark $VERSION as released in package version changes"
+            git push origin "HEAD:$BRANCH"
+            echo "Successfully pushed documentation changes to $BRANCH."
           fi

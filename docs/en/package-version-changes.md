@@ -9,6 +9,8 @@
 
 ## 10.7.2
 
+> This version has not been released yet.
+
 | Package | Old Version | New Version | PR |
 |---------|-------------|-------------|-----|
 | Microsoft.IdentityModel.JsonWebTokens | 8.19.2 | 8.23.0 | #26606 |
