@@ -19,6 +19,8 @@
 
 ## 11.1.0-rc.1
 
+> This version has not been released yet.
+
 | Package | Old Version | New Version | PR |
 |---------|-------------|-------------|-----|
 | ModelContextProtocol | 0.5.0-preview.1 | 1.1.0 | #26564 |
