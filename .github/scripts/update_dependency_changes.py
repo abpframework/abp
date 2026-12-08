@@ -23,9 +23,16 @@ def extract_preamble(content):
 
 
 def normalize_version(version):
-    """Normalize version string: replace -preview suffix with -rc.1."""
+    """Normalize a -preview version to the first version that will be published.
+
+    Only major versions get release candidates: 12.0.0-preview becomes 12.0.0-rc.1,
+    while 11.1.0-preview becomes 11.1.0.
+    """
     if version and version.endswith("-preview"):
-        return version[: -len("-preview")] + "-rc.1"
+        release = version[: -len("-preview")]
+        if re.fullmatch(r"\d+\.0\.0", release):
+            return release + "-rc.1"
+        return release
     return version
 
 

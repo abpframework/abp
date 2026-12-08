@@ -407,13 +407,15 @@ def test_extract_preamble_no_heading():
 
 
 def test_normalize_version_preview():
-    """Test: preview suffix is normalized to rc.1."""
-    print("Test 20: normalize_version - preview -> rc.1")
-    assert normalize_version("10.1.0-preview") == "10.1.0-rc.1", \
-        f"Expected '10.1.0-rc.1', got: {normalize_version('10.1.0-preview')}"
-    assert normalize_version("10.2.0-preview") == "10.2.0-rc.1", \
-        f"Expected '10.2.0-rc.1', got: {normalize_version('10.2.0-preview')}"
-    print("✓ Passed: preview correctly normalized to rc.1\n")
+    """Test: major preview is normalized to rc.1, minor preview to the stable version."""
+    print("Test 20: normalize_version - preview")
+    assert normalize_version("12.0.0-preview") == "12.0.0-rc.1", \
+        f"Expected '12.0.0-rc.1', got: {normalize_version('12.0.0-preview')}"
+    assert normalize_version("11.1.0-preview") == "11.1.0", \
+        f"Expected '11.1.0', got: {normalize_version('11.1.0-preview')}"
+    assert normalize_version("10.10.0-preview") == "10.10.0", \
+        f"Expected '10.10.0', got: {normalize_version('10.10.0-preview')}"
+    print("✓ Passed: preview correctly normalized\n")
 
 
 def test_normalize_version_rc():
@@ -628,7 +630,7 @@ def run_all_tests():
     print("  ✓ Edge cases and duplicates")
     print("  ✓ Document format validation")
     print("  ✓ Preamble extraction (SEO block, no preamble, no heading)")
-    print("  ✓ Version normalization (preview -> rc.1)")
+    print("  ✓ Version normalization (major preview -> rc.1, minor preview -> stable)")
     print("  ✓ Patch version bump when tag already released")
     print("  ✓ Unreleased note (render, parse, remove after release)")
     print("=" * 70)
