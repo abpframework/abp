@@ -9,6 +9,8 @@
 
 ## 11.0.2
 
+> This version has not been released yet.
+
 | Package | Old Version | New Version | PR |
 |---------|-------------|-------------|-----|
 | OpenIddict.Abstractions | 7.10.0 | 7.10.1 | #26595 |
