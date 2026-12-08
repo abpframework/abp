@@ -14,7 +14,7 @@ import sys
 import os
 sys.path.insert(0, os.path.dirname(__file__))
 
-from update_dependency_changes import merge_changes, render_section, normalize_version, extract_preamble, bump_patch_if_released
+from update_dependency_changes import merge_changes, render_section, normalize_version, extract_preamble, bump_patch_if_released, parse_document, mark_sections_released, parse_existing_section, remove_unreleased_note, UNRELEASED_NOTE
 
 
 def test_update_then_revert():
@@ -407,13 +407,15 @@ def test_extract_preamble_no_heading():
 
 
 def test_normalize_version_preview():
-    """Test: preview suffix is normalized to rc.1."""
-    print("Test 20: normalize_version - preview -> rc.1")
-    assert normalize_version("10.1.0-preview") == "10.1.0-rc.1", \
-        f"Expected '10.1.0-rc.1', got: {normalize_version('10.1.0-preview')}"
-    assert normalize_version("10.2.0-preview") == "10.2.0-rc.1", \
-        f"Expected '10.2.0-rc.1', got: {normalize_version('10.2.0-preview')}"
-    print("✓ Passed: preview correctly normalized to rc.1\n")
+    """Test: major preview is normalized to rc.1, minor preview to the stable version."""
+    print("Test 20: normalize_version - preview")
+    assert normalize_version("12.0.0-preview") == "12.0.0-rc.1", \
+        f"Expected '12.0.0-rc.1', got: {normalize_version('12.0.0-preview')}"
+    assert normalize_version("11.1.0-preview") == "11.1.0", \
+        f"Expected '11.1.0', got: {normalize_version('11.1.0-preview')}"
+    assert normalize_version("10.10.0-preview") == "10.10.0", \
+        f"Expected '10.10.0', got: {normalize_version('10.10.0-preview')}"
+    print("✓ Passed: preview correctly normalized\n")
 
 
 def test_normalize_version_rc():
@@ -487,6 +489,98 @@ def test_bump_patch_non_zero_patch():
     print("✓ Passed: non-zero patch correctly bumped\n")
 
 
+def test_render_unreleased_note():
+    """Test: unreleased section gets the note line below the heading, heading stays the same."""
+    print("Test 28: render_section - unreleased note")
+    updated = {"Newtonsoft.Json": ("1.0.0", "2.0.0", "#1")}
+    document = render_section("10.7.2", updated, {}, {}, unreleased=True)
+    assert document.startswith(f"## 10.7.2\n\n{UNRELEASED_NOTE}\n\n| Package |"), f"Unexpected section: {document}"
+    released = render_section("10.7.2", updated, {}, {})
+    assert released.startswith("## 10.7.2\n\n| Package |"), f"Unexpected section: {released}"
+    assert UNRELEASED_NOTE not in released
+    print("✓ Passed: note rendered only when requested\n")
+
+
+def test_parse_with_unreleased_note():
+    """Test: the note does not change parsed versions or package records."""
+    print("Test 29: parse_document / parse_existing_section - unreleased note")
+    content = (
+        "# Package Version Changes\n\n"
+        "## 10.7.2\n\n"
+        f"{UNRELEASED_NOTE}\n\n"
+        "| Package | Old Version | New Version | PR |\n"
+        "|---------|-------------|-------------|-----|\n"
+        "| Newtonsoft.Json | 1.0.0 | 2.0.0 | #1 |\n\n"
+        "## 10.7.1\n\n"
+        "| Package | Old Version | New Version | PR |\n"
+        "|---------|-------------|-------------|-----|\n"
+        "| Serilog | 1.0.0 | 1.1.0 | #2 |\n"
+    )
+    sections = parse_document(content)
+    assert [v for v, _ in sections] == ["10.7.2", "10.7.1"], f"Unexpected versions: {sections}"
+    updated, _, _ = parse_existing_section(sections[0][1])
+    assert updated == {"Newtonsoft.Json": ("1.0.0", "2.0.0", "#1")}, f"Unexpected records: {updated}"
+    print("✓ Passed: note ignored by parsers\n")
+
+
+def test_mark_sections_released():
+    """Test: note is removed only from released versions, release check only runs for noted sections."""
+    print("Test 30: mark_sections_released")
+    sections = [
+        ("10.7.3", f"## 10.7.3\n\n{UNRELEASED_NOTE}\n\n| a |"),
+        ("10.7.2", f"## 10.7.2\n\n{UNRELEASED_NOTE}\n\n| b |"),
+        ("10.7.1", "## 10.7.1\n\n| c |"),
+    ]
+    checked = []
+
+    def is_released(v):
+        checked.append(v)
+        return v in {"10.7.1", "10.7.2"}
+
+    result = mark_sections_released(sections, is_released)
+    assert result[0] == sections[0], f"Unexpected: {result[0]}"
+    assert result[1] == ("10.7.2", "## 10.7.2\n\n| b |"), f"Unexpected: {result[1]}"
+    assert result[2] == sections[2], f"Unexpected: {result[2]}"
+    assert checked == ["10.7.3", "10.7.2"], f"Release check should skip sections without note: {checked}"
+    print("✓ Passed: only released sections lost the note\n")
+
+
+def test_remove_note_keeps_rest_of_document():
+    """Test: removing the note changes nothing else (preamble, other quotes, CRLF), and is idempotent."""
+    print("Test 31: remove_unreleased_note - keeps the rest of the document")
+    content = (
+        "```json\r\n//[doc-seo]\r\n```\r\n\r\n"
+        "# Package Version Changes\r\n\r\n"
+        "Some intro text.\r\n\r\n"
+        "## 10.7.3\r\n\r\n"
+        f"{UNRELEASED_NOTE}\r\n\r\n"
+        "| Package | Old Version | New Version | PR |\r\n\r\n"
+        "## 10.7.2\r\n\r\n"
+        f"{UNRELEASED_NOTE}\r\n\r\n"
+        "> Another quote that must stay.\r\n\r\n"
+        "| Package | Old Version | New Version | PR |\r\n\r\n\r\n"
+        "## 10.7.1\r\n\r\n"
+        "| Package | Old Version | New Version | PR |\r\n"
+    )
+    expected = content.replace(f"## 10.7.2\r\n\r\n{UNRELEASED_NOTE}\r\n\r\n", "## 10.7.2\r\n\r\n")
+    result = remove_unreleased_note(content, "10.7.2")
+    assert result == expected, f"Unexpected content: {result!r}"
+    assert remove_unreleased_note(result, "10.7.2") == result, "Second removal should change nothing"
+    assert remove_unreleased_note(content, "10.7.1") == content, "Section without note should stay the same"
+    assert remove_unreleased_note(content, "10.7") == content, "Version must match the whole heading"
+    print("✓ Passed: only the note of the target version removed\n")
+
+
+def test_remove_note_from_section_with_only_note():
+    """Test: a section that has only the note (last in the file) is cleaned up."""
+    print("Test 32: remove_unreleased_note - section with only the note")
+    content = f"# Package Version Changes\n\n## 10.7.2\n\n{UNRELEASED_NOTE}\n"
+    assert remove_unreleased_note(content, "10.7.2") == "# Package Version Changes\n\n## 10.7.2\n\n"
+    content_no_newline = f"## 10.7.2\n\n{UNRELEASED_NOTE}"
+    assert remove_unreleased_note(content_no_newline, "10.7.2") == "## 10.7.2\n\n"
+    print("✓ Passed: trailing note removed\n")
+
+
 def run_all_tests():
     """Run all test cases."""
     print("=" * 70)
@@ -520,9 +614,14 @@ def run_all_tests():
     test_bump_patch_multiple_tags()
     test_bump_patch_prerelease_skipped()
     test_bump_patch_non_zero_patch()
+    test_render_unreleased_note()
+    test_parse_with_unreleased_note()
+    test_mark_sections_released()
+    test_remove_note_keeps_rest_of_document()
+    test_remove_note_from_section_with_only_note()
 
     print("=" * 70)
-    print("All 27 tests passed! ✓")
+    print("All 32 tests passed! ✓")
     print("=" * 70)
     print("\nTest coverage summary:")
     print("  ✓ Basic scenarios (update, add, remove)")
@@ -531,8 +630,9 @@ def run_all_tests():
     print("  ✓ Edge cases and duplicates")
     print("  ✓ Document format validation")
     print("  ✓ Preamble extraction (SEO block, no preamble, no heading)")
-    print("  ✓ Version normalization (preview -> rc.1)")
+    print("  ✓ Version normalization (major preview -> rc.1, minor preview -> stable)")
     print("  ✓ Patch version bump when tag already released")
+    print("  ✓ Unreleased note (render, parse, remove after release)")
     print("=" * 70)
 
 
