@@ -23,8 +23,7 @@
                         <MudTextField Margin="Margin.Dense" @bind-Value="@ChangePasswordModel.NewPasswordConfirm"
                                      Label="@L["DisplayName:NewPasswordConfirm"]"
                                      InputType="InputType.Password" />
-                        <MudButton ButtonType="ButtonType.Submit"
-                                  Variant="Variant.Filled"
+                        <MudButton Variant="Variant.Filled"
                                   Color="Color.Primary"
                                   OnClick="@ChangePasswordAsync">
                             @L["Save"]
@@ -91,8 +90,7 @@
                             }
                         }
 
-                        <MudButton ButtonType="ButtonType.Submit"
-                                  Variant="Variant.Filled"
+                        <MudButton Variant="Variant.Filled"
                                   Color="Color.Primary"
                                   OnClick="@UpdatePersonalInfoAsync">
                             @L["Save"]
