@@ -47,6 +47,8 @@
     "Description:Abp.Account.IsSelfRegistrationEnabled": "Of een gebruiker het account zelf kan registreren.",
     "DisplayName:Abp.Account.EnableLocalLogin": "Verifieer met een lokaal account",
     "Description:Abp.Account.EnableLocalLogin": "Geeft aan of de server gebruikers toestaat zich te verifiëren met een lokaal account.",
+    "DisplayName:Abp.Account.RequirePasswordToChangeEmail": "Huidig wachtwoord vereisen om het e-mailadres te wijzigen",
+    "Description:Abp.Account.RequirePasswordToChangeEmail": "Gebruikers moeten hun huidige wachtwoord invoeren om hun e-mailadres te wijzigen. Gebruikers zonder wachtwoord wordt hier niet om gevraagd.",
     "LoggedOutTitle": "Uitgelogd",
     "LoggedOutText": "U bent uitgelogd en u wordt binnen enkele ogenblikken doorgestuurd.",
     "ReturnToText": "Klik hier om terug te keren naar de applicatie",

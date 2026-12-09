@@ -47,6 +47,8 @@
     "Description:Abp.Account.IsSelfRegistrationEnabled": "Voiko käyttäjä rekisteröidä tilin itse.",
     "DisplayName:Abp.Account.EnableLocalLogin": "Todennus paikallisella tilillä",
     "Description:Abp.Account.EnableLocalLogin": "Ilmaisee, salliko palvelin käyttäjien todentamisen paikallisella tilillä.",
+    "DisplayName:Abp.Account.RequirePasswordToChangeEmail": "Vaadi nykyinen salasana sähköpostin vaihtamiseen",
+    "Description:Abp.Account.RequirePasswordToChangeEmail": "Käyttäjien on annettava nykyinen salasanansa vaihtaakseen sähköpostiosoitteensa. Käyttäjiltä, joilla ei ole salasanaa, sitä ei kysytä.",
     "LoggedOutTitle": "Kirjauduttu ulos",
     "LoggedOutText": "Sinut on kirjattu ulos ja sinut ohjataan pian takaisin sovellukseen.",
     "ReturnToText": "Napsauta tätä ja ohjaa uudelleen osoitteeseen {0}",

@@ -40,6 +40,8 @@
     "OrRegisterWith": "O registrarse con",
     "RegisterUsingYourProviderAccount": "Registrarse con su cuenta de {0} ",
     "RequireMigrateSeedTitle": "No se pudo encontrar el usuario administrador",
-    "RequireMigrateSeedMessage": "Asegúrese de que se ejecute la semilla de la base de datos. Consulte la <a target=\"_blank\" href=\"https://abp.io/kb/0003\">documentación</a> para posibles soluciones."
+    "RequireMigrateSeedMessage": "Asegúrese de que se ejecute la semilla de la base de datos. Consulte la <a target=\"_blank\" href=\"https://abp.io/kb/0003\">documentación</a> para posibles soluciones.",
+    "DisplayName:Abp.Account.RequirePasswordToChangeEmail": "Requerir la contraseña actual para cambiar el correo electrónico",
+    "Description:Abp.Account.RequirePasswordToChangeEmail": "Los usuarios deben ingresar su contraseña actual para cambiar su dirección de correo electrónico. No se solicita a los usuarios sin contraseña."
   }
 }

@@ -520,6 +520,17 @@ public class IdentityUserManager : UserManager<IdentityUser>, IDomainService
         {
             RestoreEmail();
         }
+        else if (!string.IsNullOrEmpty(email) && !email.Equals(user.Email, StringComparison.OrdinalIgnoreCase))
+        {
+            await DistributedEventBus.PublishAsync(
+                new IdentityUserEmailChangedEto
+                {
+                    Id = user.Id,
+                    TenantId = user.TenantId,
+                    Email = user.Email,
+                    OldEmail = email
+                });
+        }
 
         return result;
 
@@ -560,14 +571,43 @@ public class IdentityUserManager : UserManager<IdentityUser>, IDomainService
 
         result.CheckErrors();
 
+        await PublishPasswordChangedEventAsync(user);
+
+        return result;
+    }
+
+    public override async Task<IdentityResult> AddPasswordAsync(IdentityUser user, string password)
+    {
+        var result = await base.AddPasswordAsync(user, password);
+
+        if (result.Succeeded)
+        {
+            await PublishPasswordChangedEventAsync(user);
+        }
+
+        return result;
+    }
+
+    public override async Task<IdentityResult> ResetPasswordAsync(IdentityUser user, string token, string newPassword)
+    {
+        var result = await base.ResetPasswordAsync(user, token, newPassword);
+
+        if (result.Succeeded)
+        {
+            await PublishPasswordChangedEventAsync(user);
+        }
+
+        return result;
+    }
+
+    protected virtual async Task PublishPasswordChangedEventAsync(IdentityUser user)
+    {
         await DistributedEventBus.PublishAsync(new IdentityUserPasswordChangedEto
         {
             Id = user.Id,
             TenantId = user.TenantId,
-            Email =  user.Email,
+            Email = user.Email,
         });
-
-        return result;
     }
 
     public virtual async Task UpdateRoleAsync(Guid sourceRoleId, Guid? targetRoleId)
