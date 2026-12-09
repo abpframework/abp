@@ -249,10 +249,14 @@ Configure<ExpiredAuditLogDeleterOptions>(options =>
     // https://www.quartz-scheduler.net/documentation/quartz-3.x/tutorial/crontriggers.html#cron-expressions
     // https://docs.hangfire.io/en/latest/background-methods/performing-recurrent-tasks.html
     options.CronExpression = "0 23 * * *"; // Quartz Cron expression is "0 0 23 * * ?"
+
+    options.BatchSize = 1000;
 });
 ```
 
 The *Period* doesn't mean the *Expired Item Deletion Period*. It's the period of the worker to run clean up service system wide. The default value is 1 day.
+
+The *BatchSize* is the maximum number of expired audit logs deleted by a single database command. Expired audit logs are deleted batch by batch, so a large backlog is not deleted by one long-running command. It must be a positive number. The default value is 1000. Start with the default value, and check your database provider before increasing it, because a larger batch sends more IDs in a single command (for example, SQL Server databases with a compatibility level lower than 130 don't support `OPENJSON`, and a MongoDB filter document can't be larger than 16 MB). Each batch is deleted on its own, so the batches deleted before a failure are kept. The related actions and entity changes are deleted with their audit logs, so they also affect how long a batch takes. If you use MongoDB and have a large audit log collection, create an index on the `TenantId` and `ExecutionTime` fields of the `AbpAuditLogs` collection to make each batch faster.
 
 ### AuditLogExcelFileOptions
 
