@@ -47,6 +47,8 @@
     "Description:Abp.Account.IsSelfRegistrationEnabled": "Getur notandi skráð aðganginn sjálfur.",
     "DisplayName:Abp.Account.EnableLocalLogin": "Auðkendu með local aðgangi",
     "Description:Abp.Account.EnableLocalLogin": "Sýnir hvort miðlarinn leyfir notendum að auðkenna með local aðgangi.",
+    "DisplayName:Abp.Account.RequirePasswordToChangeEmail": "Krefjast núverandi lykilorðs til að breyta netfangi",
+    "Description:Abp.Account.RequirePasswordToChangeEmail": "Notendur verða að slá inn núverandi lykilorð til að breyta netfanginu sínu. Notendur án lykilorðs eru ekki beðnir um það.",
     "LoggedOutTitle": "Skráði sig út",
     "LoggedOutText": "Þú hefur verið skráð/ur út og þér verður vísað áfram bráðlega.",
     "ReturnToText": "Smelltu hér til að fara aftur í forritið",

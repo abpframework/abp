@@ -45,6 +45,8 @@
     "Description:Abp.Account.IsSelfRegistrationEnabled": "사용자가 직접 계정을 등록할 수 있는지 여부입니다.",
     "DisplayName:Abp.Account.EnableLocalLogin": "로컬 계정으로 인증",
     "Description:Abp.Account.EnableLocalLogin": "서버에서 사용자의 로컬 계정 인증을 허용할지 여부를 나타냅니다.",
+    "DisplayName:Abp.Account.RequirePasswordToChangeEmail": "이메일 변경 시 현재 비밀번호 요구",
+    "Description:Abp.Account.RequirePasswordToChangeEmail": "사용자는 이메일 주소를 변경하려면 현재 비밀번호를 입력해야 합니다. 비밀번호가 없는 사용자에게는 요구하지 않습니다.",
     "LoggedOutTitle": "로그아웃됨",
     "LoggedOutText": "로그아웃되었습니다. 잠시 후 리디렉션됩니다.",
     "ReturnToText": "애플리케이션으로 돌아가려면 여기를 클릭하세요.",

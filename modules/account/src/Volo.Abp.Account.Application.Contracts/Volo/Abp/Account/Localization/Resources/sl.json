@@ -47,6 +47,8 @@
     "Description:Abp.Account.IsSelfRegistrationEnabled": "Ali lahko uporabnik sam registrira račun.",
     "DisplayName:Abp.Account.EnableLocalLogin": "Avtenticirajte se z lokalnim računom",
     "Description:Abp.Account.EnableLocalLogin": "Označuje, ali bo strežnik uporabnikom omogočil avtentikacijo z lokalnim računom.",
+    "DisplayName:Abp.Account.RequirePasswordToChangeEmail": "Zahtevaj trenutno geslo za spremembo e-pošte",
+    "Description:Abp.Account.RequirePasswordToChangeEmail": "Uporabniki morajo za spremembo e-poštnega naslova vnesti trenutno geslo. Uporabnikov brez gesla se ne sprašuje.",
     "LoggedOutTitle": "Odjavljen",
     "LoggedOutText": "Odjavljeni ste in kmalu boste preusmerjeni.",
     "ReturnToText": "Kliknite tukaj, da se vrnete v aplikacijo",

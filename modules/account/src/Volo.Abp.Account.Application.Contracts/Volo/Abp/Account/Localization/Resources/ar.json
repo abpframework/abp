@@ -47,6 +47,8 @@
     "Description:Abp.Account.IsSelfRegistrationEnabled": "ما إذا كان يمكن للمستخدم تسجيل الحساب بنفسه أم لا.",
     "DisplayName:Abp.Account.EnableLocalLogin": "المصادقة باستخدام حساب محلي",
     "Description:Abp.Account.EnableLocalLogin": "يشير إلى ما إذا كان الخادم سيسمح للمستخدمين بالمصادقة باستخدام حساب محلي.",
+    "DisplayName:Abp.Account.RequirePasswordToChangeEmail": "طلب كلمة المرور الحالية لتغيير البريد الإلكتروني",
+    "Description:Abp.Account.RequirePasswordToChangeEmail": "يجب على المستخدمين إدخال كلمة المرور الحالية لتغيير عنوان بريدهم الإلكتروني. لا يُطلب ذلك من المستخدمين الذين ليست لديهم كلمة مرور.",
     "LoggedOutTitle": "تسجيل الخروج",
     "LoggedOutText": "لقد تم تسجيل خروجك وستتم إعادة توجيهك قريبًا.",
     "ReturnToText": "انقر هنا للعودة إلى التطبيق",

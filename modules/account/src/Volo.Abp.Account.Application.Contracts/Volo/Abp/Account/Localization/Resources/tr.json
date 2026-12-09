@@ -47,6 +47,8 @@
     "Description:Abp.Account.IsSelfRegistrationEnabled": "Bir kullanıcının hesabı kendisi tarafından kaydedip kaydedememesidir.",
     "DisplayName:Abp.Account.EnableLocalLogin": "Yerel bir hesapla kimlik doğrulaması",
     "Description:Abp.Account.EnableLocalLogin": "Sunucunun, kullanıcıların yerel bir hesapla kimlik doğrulamasına izin verip vermeyeceğini belirtir.",
+    "DisplayName:Abp.Account.RequirePasswordToChangeEmail": "E-postayı değiştirmek için mevcut şifreyi iste",
+    "Description:Abp.Account.RequirePasswordToChangeEmail": "Kullanıcılar e-posta adreslerini değiştirmek için mevcut şifrelerini girmelidir. Şifresi olmayan kullanıcılardan istenmez.",
     "LoggedOutTitle": "Çıkış Yaptınız",
     "LoggedOutText": "Çıkış yaptınız ve birazdan yönlendirileceksiniz.",
     "ReturnToText": "Uygulamaya dönmek için tıklayın.",

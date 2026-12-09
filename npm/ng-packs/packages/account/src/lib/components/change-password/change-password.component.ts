@@ -103,6 +103,10 @@ export class ChangePasswordComponent
           });
 
           if (this.hideCurrentPassword()) {
+            this.manageProfileState.setProfile({
+              ...this.manageProfileState.getProfile(),
+              hasPassword: true,
+            });
             this.hideCurrentPassword.set(false);
             this.form.addControl('password', new UntypedFormControl('', [required]));
           }

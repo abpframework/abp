@@ -47,6 +47,8 @@
     "Description:Abp.Account.IsSelfRegistrationEnabled": "האם משתמשים יכולים לפתוח חשבון בעצמם.",
     "DisplayName:Abp.Account.EnableLocalLogin": "אימות עם חשבון מקומי",
     "Description:Abp.Account.EnableLocalLogin": "האם השרת מאפשר למשתמשים להתחבר עם חשבון מקומי.",
+    "DisplayName:Abp.Account.RequirePasswordToChangeEmail": "דרישת הסיסמה הנוכחית לשינוי הדוא\"ל",
+    "Description:Abp.Account.RequirePasswordToChangeEmail": "משתמשים חייבים להזין את הסיסמה הנוכחית שלהם כדי לשנות את כתובת הדוא\"ל. משתמשים ללא סיסמה אינם נדרשים להזין אותה.",
     "LoggedOutTitle": "יצאת מהחשבון",
     "LoggedOutText": "יצאת מהחשבון. ההפניה תתבצע בעוד רגע.",
     "ReturnToText": "לחצו כאן כדי לחזור ליישום",

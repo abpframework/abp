@@ -1,4 +1,6 @@
-﻿using Volo.Abp.Identity;
+﻿using System.ComponentModel.DataAnnotations;
+using Volo.Abp.Auditing;
+using Volo.Abp.Identity;
 using Volo.Abp.ObjectExtending;
 using Volo.Abp.Validation;
 
@@ -22,4 +24,8 @@ public class UpdateProfileDto : ExtensibleObject
     public string PhoneNumber { get; set; }
 
     public string ConcurrencyStamp { get; set; }
+
+    [DisableAuditing]
+    [DataType(DataType.Password)]
+    public string CurrentPassword { get; set; }
 }

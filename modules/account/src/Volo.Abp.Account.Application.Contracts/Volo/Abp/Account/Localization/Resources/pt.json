@@ -47,6 +47,8 @@
     "Description:Abp.Account.IsSelfRegistrationEnabled": "Define se um utilizador pode registar a sua própria conta.",
     "DisplayName:Abp.Account.EnableLocalLogin": "Autenticação com uma conta local",
     "Description:Abp.Account.EnableLocalLogin": "Indica se o servidor permite que os utilizadores se autentiquem com uma conta local.",
+    "DisplayName:Abp.Account.RequirePasswordToChangeEmail": "Exigir a palavra-passe atual para alterar o e-mail",
+    "Description:Abp.Account.RequirePasswordToChangeEmail": "Os utilizadores têm de introduzir a palavra-passe atual para alterar o endereço de e-mail. Não é pedida aos utilizadores sem palavra-passe.",
     "LoggedOutTitle": "Sessão terminada",
     "LoggedOutText": "A sua sessão foi terminada e será redirecionado em breve.",
     "ReturnToText": "Clique aqui para voltar à aplicação",
