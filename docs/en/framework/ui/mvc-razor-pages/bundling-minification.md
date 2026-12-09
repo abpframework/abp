@@ -73,7 +73,7 @@ The `name` is **optional** for the razor bundle tag helpers. If you don't define
 </abp-style-bundle>
 ````
 
-This will potentially create **two different bundles** (one incudes the `my-global-style.css` and other does not).
+This will potentially create **two different bundles** (one includes the `my-global-style.css` and other does not).
 
 Advantages of **unnamed** bundles:
 

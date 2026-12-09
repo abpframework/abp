@@ -198,7 +198,7 @@ export class BooksComponent {
           </div>
         }
         @case ('error') {
-          <h4>Error occured</h4>
+          <h4>Error occurred</h4>
         }
         @default {
           <h4>Books</h4>

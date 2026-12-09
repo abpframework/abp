@@ -194,7 +194,7 @@ Just injected `IBackgroundJobManager` service and used its `EnqueueAsync` method
 
 Enqueue method gets some optional arguments to control the background job:
 
-* **priority** is used to control priority of the job item. It gets an `BackgroundJobPriority` enum which has `Low`, `BelowNormal`, `Normal` (default), `AboveNormal` and `Hight` fields.
+* **priority** is used to control priority of the job item. It gets an `BackgroundJobPriority` enum which has `Low`, `BelowNormal`, `Normal` (default), `AboveNormal` and `High` fields.
 * **delay** is used to wait a while (`TimeSpan`) before first try.
 
 ### Disable Job Execution

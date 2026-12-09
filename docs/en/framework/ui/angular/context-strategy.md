@@ -74,7 +74,7 @@ This method does nothing and only returns the context, because template context 
 constructor()
 ```
 
-Unlike other context strategies, `NoContextStrategy` contructor takes no parameters.
+Unlike other context strategies, `NoContextStrategy` constructor takes no parameters.
 
 
 ### setContext

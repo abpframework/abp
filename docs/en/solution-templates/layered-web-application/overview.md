@@ -43,7 +43,7 @@ The following features are built and pre-configured for you in the solution.
 * **Authentication** is fully configured based on best practices.
 * **[Permission](../../framework/fundamentals/authorization/index.md)** (authorization), **[setting](../../framework/infrastructure/settings.md)**, **[feature](../../framework/infrastructure/features.md)** and the **[localization](../../framework/fundamentals/localization.md)** management systems are pre-configured and ready to use.
 * **[Background job system](../../framework/infrastructure/background-jobs/index.md)**.
-* **[BLOB storge](../../framework/infrastructure/blob-storing/index.md)** system is installed with the [database provider](../../framework/infrastructure/blob-storing/database.md).
+* **[BLOB storage](../../framework/infrastructure/blob-storing/index.md)** system is installed with the [database provider](../../framework/infrastructure/blob-storing/database.md).
 * **On-the-fly database migration** system (services automatically migrated their database schema when you deploy a new version). **\***
 * **[Helm](https://helm.sh/)** charts are included to deploy the solution to **[Kubernetes](https://kubernetes.io/)**. **\***
 * **[Swagger](https://swagger.io/)** authentication is configured to test the authorized HTTP APIs.
