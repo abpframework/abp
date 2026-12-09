@@ -465,6 +465,179 @@ public class IdentityUserAppService_Tests : AbpIdentityApplicationTestBase
         }
     }
 
+    [Fact]
+    public async Task UpdateAsync_Should_Not_Update_User_With_Roles_Operator_Does_Not_Have()
+    {
+        var admin = await _userRepository.GetAsync(_testData.UserAdminId);
+
+        using (_currentPrincipalAccessor.Change(new Claim(AbpClaimTypes.UserId, _testData.UserNeoId.ToString())))
+        {
+            var exception = await Assert.ThrowsAsync<BusinessException>(async () =>
+            {
+                await _userAppService.UpdateAsync(admin.Id, new IdentityUserUpdateDto
+                {
+                    UserName = admin.UserName,
+                    Email = "changed@abp.io",
+                    LockoutEnabled = admin.LockoutEnabled,
+                    IsActive = true,
+                    Password = "1q2w3E*_changed",
+                    ConcurrencyStamp = admin.ConcurrencyStamp
+                });
+            });
+
+            exception.Code.ShouldBe(IdentityErrorCodes.CanNotManageUser);
+        }
+
+        var updatedAdmin = await _userRepository.GetAsync(_testData.UserAdminId);
+        updatedAdmin.Email.ShouldBe(admin.Email);
+        updatedAdmin.PasswordHash.ShouldBe(admin.PasswordHash);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_Should_Update_User_With_Only_Roles_Operator_Has()
+    {
+        var john = await _userRepository.GetAsync(_testData.UserJohnId);
+
+        using (_currentPrincipalAccessor.Change(new Claim(AbpClaimTypes.UserId, _testData.UserNeoId.ToString())))
+        {
+            await _userAppService.UpdateAsync(john.Id, new IdentityUserUpdateDto
+            {
+                UserName = john.UserName,
+                Email = john.Email,
+                Name = "John Updated",
+                LockoutEnabled = john.LockoutEnabled,
+                IsActive = john.IsActive,
+                ConcurrencyStamp = john.ConcurrencyStamp
+            });
+        }
+
+        (await _userRepository.GetAsync(_testData.UserJohnId)).Name.ShouldBe("John Updated");
+    }
+
+    [Fact]
+    public async Task UpdateAsync_Should_Throw_When_There_Is_No_Current_User()
+    {
+        var david = await _userRepository.GetAsync(_testData.UserDavidId);
+
+        using (_currentPrincipalAccessor.Change(new Claim(AbpClaimTypes.ClientId, "test-client")))
+        {
+            var exception = await Assert.ThrowsAsync<BusinessException>(async () =>
+            {
+                await _userAppService.UpdateAsync(david.Id, new IdentityUserUpdateDto
+                {
+                    UserName = david.UserName,
+                    Email = david.Email,
+                    Password = "1q2w3E*_changed",
+                    LockoutEnabled = david.LockoutEnabled,
+                    IsActive = david.IsActive,
+                    ConcurrencyStamp = david.ConcurrencyStamp
+                });
+            });
+
+            exception.Code.ShouldBe(IdentityErrorCodes.UserContextRequiredForUserAndRoleManagement);
+        }
+    }
+
+    [Fact]
+    public async Task UpdateRolesAsync_Should_Not_Treat_An_Admin_Role_Claim_As_Admin_When_The_User_Is_Not_Admin()
+    {
+        using (_currentPrincipalAccessor.Change(new[]
+               {
+                   new Claim(AbpClaimTypes.UserId, _testData.UserNeoId.ToString()),
+                   new Claim(AbpClaimTypes.Role, "admin")
+               }))
+        {
+            await _userAppService.UpdateRolesAsync(_testData.UserDavidId, new IdentityUserUpdateRolesDto { RoleNames = new[] { "admin" } });
+        }
+
+        (await _userAppService.GetRolesAsync(_testData.UserDavidId)).Items.ShouldNotContain(r => r.Name == "admin");
+    }
+
+    [Fact]
+    public async Task Admin_Can_Change_The_Account_Of_Any_User()
+    {
+        var john = await _userRepository.GetAsync(_testData.UserJohnId);
+
+        // The default test principal is the administrator user, who has the admin role.
+        await _userAppService.UpdateAsync(john.Id, new IdentityUserUpdateDto
+        {
+            UserName = john.UserName,
+            Email = "john.changed@abp.io",
+            LockoutEnabled = john.LockoutEnabled,
+            IsActive = john.IsActive,
+            ConcurrencyStamp = john.ConcurrencyStamp
+        });
+
+        (await _userRepository.GetAsync(_testData.UserJohnId)).Email.ShouldBe("john.changed@abp.io");
+    }
+
+    [Fact]
+    public async Task UpdateAsync_Should_Update_The_Profile_Of_A_User_The_Operator_Can_Not_Manage()
+    {
+        var admin = await _userRepository.GetAsync(_testData.UserAdminId);
+
+        using (_currentPrincipalAccessor.Change(new Claim(AbpClaimTypes.UserId, _testData.UserNeoId.ToString())))
+        {
+            await _userAppService.UpdateAsync(admin.Id, new IdentityUserUpdateDto
+            {
+                UserName = admin.UserName,
+                Email = admin.Email,
+                PhoneNumber = admin.PhoneNumber,
+                Name = "Updated",
+                LockoutEnabled = admin.LockoutEnabled,
+                IsActive = admin.IsActive,
+                ConcurrencyStamp = admin.ConcurrencyStamp
+            });
+        }
+
+        var updated = await _userRepository.GetAsync(_testData.UserAdminId);
+        updated.Name.ShouldBe("Updated");
+        updated.SecurityStamp.ShouldBe(admin.SecurityStamp);
+    }
+
+    [Fact]
+    public async Task DeleteAsync_Should_Not_Delete_User_With_Roles_Operator_Does_Not_Have()
+    {
+        using (_currentPrincipalAccessor.Change(new Claim(AbpClaimTypes.UserId, _testData.UserNeoId.ToString())))
+        {
+            var exception = await Assert.ThrowsAsync<BusinessException>(async () =>
+            {
+                await _userAppService.DeleteAsync(_testData.UserAdminId);
+            });
+
+            exception.Code.ShouldBe(IdentityErrorCodes.CanNotManageUser);
+        }
+
+        (await _userRepository.FindAsync(_testData.UserAdminId)).ShouldNotBeNull();
+    }
+
+    [Fact]
+    public async Task DeleteAsync_Should_Delete_User_With_Only_Roles_Operator_Has()
+    {
+        using (_currentPrincipalAccessor.Change(new Claim(AbpClaimTypes.UserId, _testData.UserNeoId.ToString())))
+        {
+            await _userAppService.DeleteAsync(_testData.UserDavidId);
+        }
+
+        (await _userRepository.FindAsync(_testData.UserDavidId)).ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task DeleteAsync_Should_Throw_When_Current_User_Does_Not_Exist()
+    {
+        using (_currentPrincipalAccessor.Change(new Claim(AbpClaimTypes.UserId, Guid.NewGuid().ToString())))
+        {
+            var exception = await Assert.ThrowsAsync<BusinessException>(async () =>
+            {
+                await _userAppService.DeleteAsync(_testData.UserDavidId);
+            });
+
+            exception.Code.ShouldBe(IdentityErrorCodes.UserContextRequiredForUserAndRoleManagement);
+        }
+
+        (await _userRepository.FindAsync(_testData.UserDavidId)).ShouldNotBeNull();
+    }
+
     private static string CreateRandomEmail()
     {
         return Guid.NewGuid().ToString("N").Left(16) + "@abp.io";

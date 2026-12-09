@@ -16,4 +16,8 @@ public static class IdentityErrorCodes
     public const string CanNotUpdateStaticClaimType = "Volo.Abp.Identity:010022";
     public const string CanNotDeleteStaticClaimType = "Volo.Abp.Identity:010023";
     public const string UserContextRequiredForRoleAssignment = "Volo.Abp.Identity:010024";
+    public const string UserContextRequiredForUserAndRoleManagement = "Volo.Abp.Identity:010025";
+    public const string CanNotManageUser = "Volo.Abp.Identity:010026";
+    public const string CanNotChangeDefaultOfRoleYouDoNotHave = "Volo.Abp.Identity:010027";
+    public const string CanNotMoveUsersOfRoleYouDoNotHave = "Volo.Abp.Identity:010028";
 }

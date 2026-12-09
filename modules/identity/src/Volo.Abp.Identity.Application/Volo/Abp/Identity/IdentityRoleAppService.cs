@@ -1,11 +1,13 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Volo.Abp.Application.Dtos;
 using Volo.Abp.Data;
 using Volo.Abp.ObjectExtending;
+using Volo.Abp.Roles;
 
 namespace Volo.Abp.Identity;
 
@@ -14,13 +16,16 @@ public class IdentityRoleAppService : IdentityAppServiceBase, IIdentityRoleAppSe
 {
     protected IdentityRoleManager RoleManager { get; }
     protected IIdentityRoleRepository RoleRepository { get; }
+    protected IdentityUserManager UserManager { get; }
 
     public IdentityRoleAppService(
         IdentityRoleManager roleManager,
-        IIdentityRoleRepository roleRepository)
+        IIdentityRoleRepository roleRepository,
+        IdentityUserManager userManager)
     {
         RoleManager = roleManager;
         RoleRepository = roleRepository;
+        UserManager = userManager;
     }
 
     public virtual async Task<IdentityRoleDto> GetAsync(Guid id)
@@ -75,6 +80,11 @@ public class IdentityRoleAppService : IdentityAppServiceBase, IIdentityRoleAppSe
     {
         var role = await RoleManager.GetByIdAsync(id);
 
+        if (role.IsDefault != input.IsDefault)
+        {
+            await CheckCanChangeDefaultAsync(role);
+        }
+
         role.SetConcurrencyStampIfNotNull(input.ConcurrencyStamp);
 
         if (role.Name != input.Name)
@@ -103,5 +113,26 @@ public class IdentityRoleAppService : IdentityAppServiceBase, IIdentityRoleAppSe
         }
 
         (await RoleManager.DeleteAsync(role)).CheckErrors();
+    }
+
+    protected virtual async Task CheckCanChangeDefaultAsync(IdentityRole role)
+    {
+        if (!CurrentUser.Id.HasValue)
+        {
+            throw new BusinessException(IdentityErrorCodes.UserContextRequiredForUserAndRoleManagement);
+        }
+
+        var operatorUser = await UserManager.FindByIdAsync(CurrentUser.Id.Value.ToString());
+        if (operatorUser == null)
+        {
+            throw new BusinessException(IdentityErrorCodes.UserContextRequiredForUserAndRoleManagement);
+        }
+
+        var operatorRoles = await UserManager.GetRolesAsync(operatorUser);
+        if (!operatorRoles.Contains(AbpRoleConsts.AdminRoleName, StringComparer.OrdinalIgnoreCase) &&
+            !operatorRoles.Contains(role.Name, StringComparer.OrdinalIgnoreCase))
+        {
+            throw new BusinessException(IdentityErrorCodes.CanNotChangeDefaultOfRoleYouDoNotHave);
+        }
     }
 }
