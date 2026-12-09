@@ -62,6 +62,13 @@
                                 <FieldLabel>@L["DisplayName:Email"]</FieldLabel>
                                 <TextInput @bind-Value="@PersonalInfoModel.Email" />
                             </Field>
+                            @if (ShowCurrentPasswordToChangeEmail)
+                            {
+                                <Field>
+                                    <FieldLabel>@L["DisplayName:CurrentPassword"]</FieldLabel>
+                                    <TextInput Role="@TextRole.Password" @bind-Value="@PersonalInfoModel.CurrentPassword" />
+                                </Field>
+                            }
                             <Field>
                                 <FieldLabel>@L["DisplayName:PhoneNumber"]</FieldLabel>
                                 <TextInput @bind-Value="@PersonalInfoModel.PhoneNumber" />

@@ -47,6 +47,8 @@
     "Description:Abp.Account.IsSelfRegistrationEnabled": "Om en användare kan registrera kontot själv.",
     "DisplayName:Abp.Account.EnableLocalLogin": "Autentisera med ett lokalt konto",
     "Description:Abp.Account.EnableLocalLogin": "Anger om servern tillåter användare att autentisera sig med ett lokalt konto.",
+    "DisplayName:Abp.Account.RequirePasswordToChangeEmail": "Kräv nuvarande lösenord för att ändra e-postadressen",
+    "Description:Abp.Account.RequirePasswordToChangeEmail": "Användare måste ange sitt nuvarande lösenord för att ändra sin e-postadress. Användare utan lösenord tillfrågas inte.",
     "LoggedOutTitle": "Utregistrerad",
     "LoggedOutText": "Du har blivit utloggad och kommer att omdirigeras inom kort.",
     "ReturnToText": "Klicka här för att komma tillbaka till ansökan",

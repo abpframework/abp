@@ -23,6 +23,14 @@ public class AccountSettingDefinitionProvider : SettingDefinitionProvider
                 L("DisplayName:Abp.Account.EnableLocalLogin"),
                 L("Description:Abp.Account.EnableLocalLogin"), isVisibleToClients: true)
         );
+
+        context.Add(
+            new SettingDefinition(
+                AccountSettingNames.RequirePasswordToChangeEmail,
+                "true",
+                L("DisplayName:Abp.Account.RequirePasswordToChangeEmail"),
+                L("Description:Abp.Account.RequirePasswordToChangeEmail"), isVisibleToClients: true)
+        );
     }
 
     private static LocalizableString L(string name)

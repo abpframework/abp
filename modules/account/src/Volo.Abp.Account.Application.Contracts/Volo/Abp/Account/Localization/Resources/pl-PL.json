@@ -47,6 +47,8 @@
     "Description:Abp.Account.IsSelfRegistrationEnabled": "Czy użytkownik może samodzielnie zarejestrować konto.",
     "DisplayName:Abp.Account.EnableLocalLogin": "Uwierzytelnij się za pomocą konta lokalnego",
     "Description:Abp.Account.EnableLocalLogin": "Wskazuje, czy serwer umożliwi użytkownikom uwierzytelnianie za pomocą konta lokalnego.",
+    "DisplayName:Abp.Account.RequirePasswordToChangeEmail": "Wymagaj bieżącego hasła do zmiany adresu e-mail",
+    "Description:Abp.Account.RequirePasswordToChangeEmail": "Użytkownicy muszą podać bieżące hasło, aby zmienić adres e-mail. Użytkownicy bez hasła nie są o nie proszeni.",
     "LoggedOutTitle": "Wylogowany",
     "LoggedOutText": "Zostałeś wylogowany i wkrótce zostaniesz przekierowany.",
     "ReturnToText": "Kliknij tutaj, aby wrócić do aplikacji",
