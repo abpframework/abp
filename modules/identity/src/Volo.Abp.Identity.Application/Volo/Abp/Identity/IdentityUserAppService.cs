@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Security.Claims;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -10,6 +11,7 @@ using Volo.Abp.Authorization.Permissions;
 using Volo.Abp.Data;
 using Volo.Abp.ObjectExtending;
 using Volo.Abp.Roles;
+using Volo.Abp.Security.Claims;
 using Volo.Abp.Users;
 
 namespace Volo.Abp.Identity;
@@ -21,18 +23,24 @@ public class IdentityUserAppService : IdentityAppServiceBase, IIdentityUserAppSe
     protected IIdentityRoleRepository RoleRepository { get; }
     protected IOptions<IdentityOptions> IdentityOptions { get; }
     protected IPermissionChecker PermissionChecker { get; }
+    protected IPermissionDefinitionManager PermissionDefinitionManager { get; }
+    protected ICurrentPrincipalAccessor CurrentPrincipalAccessor { get; }
     public IdentityUserAppService(
         IdentityUserManager userManager,
         IIdentityUserRepository userRepository,
         IIdentityRoleRepository roleRepository,
         IOptions<IdentityOptions> identityOptions,
-        IPermissionChecker permissionChecker)
+        IPermissionChecker permissionChecker,
+        IPermissionDefinitionManager permissionDefinitionManager,
+        ICurrentPrincipalAccessor currentPrincipalAccessor)
     {
         UserManager = userManager;
         UserRepository = userRepository;
         RoleRepository = roleRepository;
         IdentityOptions = identityOptions;
         PermissionChecker = permissionChecker;
+        PermissionDefinitionManager = permissionDefinitionManager;
+        CurrentPrincipalAccessor = currentPrincipalAccessor;
     }
 
     //TODO: [Authorize(IdentityPermissions.Users.Default)] should go the IdentityUserAppService class.
@@ -115,10 +123,18 @@ public class IdentityUserAppService : IdentityAppServiceBase, IIdentityUserAppSe
         await IdentityOptions.SetAsync();
 
         var user = await UserManager.GetByIdAsync(id);
+        if (HasAccountChanges(user, input))
+        {
+            await CheckCanManageUserAsync(user);
+        }
 
         user.SetConcurrencyStampIfNotNull(input.ConcurrencyStamp);
 
-        (await UserManager.SetUserNameAsync(user, input.UserName)).CheckErrors();
+        // Setting the user name also changes the security stamp, which signs the user out.
+        if (!string.Equals(user.UserName, input.UserName, StringComparison.Ordinal))
+        {
+            (await UserManager.SetUserNameAsync(user, input.UserName)).CheckErrors();
+        }
 
         await UpdateUserByInput(user, input);
         input.MapExtraPropertiesTo(user);
@@ -149,6 +165,8 @@ public class IdentityUserAppService : IdentityAppServiceBase, IIdentityUserAppSe
         {
             return;
         }
+
+        await CheckCanManageUserAsync(user);
 
         (await UserManager.DeleteAsync(user)).CheckErrors();
     }
@@ -242,9 +260,114 @@ public class IdentityUserAppService : IdentityAppServiceBase, IIdentityUserAppSe
             .ToArray();
     }
 
-    protected virtual Task<bool> HasAdminRoleAsync()
+    /// <summary>
+    /// Checks the changes that give control over the account, such as its sign-in data and state.
+    /// Changing only the profile, such as the name, doesn't need the target check.
+    /// </summary>
+    protected virtual bool HasAccountChanges(IdentityUser user, IdentityUserUpdateDto input)
     {
-        return Task.FromResult(CurrentUser.IsInRole(AbpRoleConsts.AdminRoleName));
+        return !string.Equals(user.UserName, input.UserName, StringComparison.Ordinal) ||
+               !string.Equals(user.Email, input.Email, StringComparison.InvariantCultureIgnoreCase) ||
+               !string.Equals(user.PhoneNumber, input.PhoneNumber, StringComparison.InvariantCultureIgnoreCase) ||
+               user.LockoutEnabled != input.LockoutEnabled ||
+               (user.Id != CurrentUser.Id && user.IsActive != input.IsActive) ||
+               !input.Password.IsNullOrEmpty();
+    }
+
+    /// <summary>
+    /// A non-admin user can manage another user only if that user isn't an admin and all of its
+    /// permissions are also granted to the current user, so managing it can't give more permissions.
+    /// </summary>
+    protected virtual async Task CheckCanManageUserAsync(IdentityUser user)
+    {
+        if (!CurrentUser.Id.HasValue)
+        {
+            throw new BusinessException(IdentityErrorCodes.UserContextRequiredForUserAndRoleManagement);
+        }
+
+        if (CurrentUser.Id == user.Id)
+        {
+            return;
+        }
+
+        var operatorUser = await UserManager.FindByIdAsync(CurrentUser.Id.Value.ToString());
+        if (operatorUser == null)
+        {
+            throw new BusinessException(IdentityErrorCodes.UserContextRequiredForUserAndRoleManagement);
+        }
+
+        var operatorRoles = await UserManager.GetRolesAsync(operatorUser);
+        if (operatorRoles.Contains(AbpRoleConsts.AdminRoleName, StringComparer.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        var targetRoles = await UserManager.GetRolesAsync(user);
+        if (targetRoles.Contains(AbpRoleConsts.AdminRoleName, StringComparer.OrdinalIgnoreCase) ||
+            !await HasAllPermissionsOfAsync(operatorUser, operatorRoles, user, targetRoles))
+        {
+            throw new BusinessException(IdentityErrorCodes.CanNotManageUser);
+        }
+    }
+
+    protected virtual async Task<bool> HasAllPermissionsOfAsync(
+        IdentityUser operatorUser,
+        IList<string> operatorRoles,
+        IdentityUser targetUser,
+        IList<string> targetRoles)
+    {
+        var permissionNames = (await PermissionDefinitionManager.GetPermissionsAsync())
+            .Select(p => p.Name)
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
+
+        var targetPermissions = await GetGrantedPermissionsAsync(targetUser, targetRoles, permissionNames);
+        if (targetPermissions.Length == 0)
+        {
+            return true;
+        }
+
+        var operatorPermissions = await GetGrantedPermissionsAsync(operatorUser, operatorRoles, targetPermissions);
+        return operatorPermissions.Length == targetPermissions.Length;
+    }
+
+    protected virtual async Task<string[]> GetGrantedPermissionsAsync(IdentityUser user, IList<string> roles, string[] permissionNames)
+    {
+        if (permissionNames.Length == 0)
+        {
+            return Array.Empty<string>();
+        }
+
+        var claims = new List<Claim> { new Claim(AbpClaimTypes.UserId, user.Id.ToString()) };
+        if (user.TenantId.HasValue)
+        {
+            claims.Add(new Claim(AbpClaimTypes.TenantId, user.TenantId.Value.ToString()));
+        }
+        claims.AddRange(roles.Select(role => new Claim(AbpClaimTypes.Role, role)));
+        var principal = new ClaimsPrincipal(new ClaimsIdentity(claims, "IdentityUserManagement", AbpClaimTypes.UserName, AbpClaimTypes.Role));
+
+        // Some permission state checkers use the current principal instead of the given one.
+        using (CurrentPrincipalAccessor.Change(principal))
+        {
+            var result = await PermissionChecker.IsGrantedAsync(principal, permissionNames);
+            return result.Result
+                .Where(x => x.Value == PermissionGrantResult.Granted)
+                .Select(x => x.Key)
+                .ToArray();
+        }
+    }
+
+    protected virtual async Task<bool> HasAdminRoleAsync()
+    {
+        if (!CurrentUser.Id.HasValue)
+        {
+            return false;
+        }
+
+        // Use the stored roles, the roles in the current principal may be outdated.
+        var currentUser = await UserManager.FindByIdAsync(CurrentUser.Id.Value.ToString());
+        return currentUser != null &&
+               (await UserManager.GetRolesAsync(currentUser)).Contains(AbpRoleConsts.AdminRoleName, StringComparer.OrdinalIgnoreCase);
     }
 
     protected virtual Guid GetCurrentUserIdForRoleAssignment()
