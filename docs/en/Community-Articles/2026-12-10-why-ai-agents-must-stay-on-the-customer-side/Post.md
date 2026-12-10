@@ -10,6 +10,10 @@ This sounds obvious, but it is not trivial in practice. If an AI always obeys, i
 
 In this article, we will unpack why AI agents are built this way, where the principle comes from, where it breaks down, and what it means for teams building real products.
 
+![Customer is always right picture](cus-alw-rig.png)
+
+
+
 ## What does “the human is always right” actually mean?
 
 It does not mean humans are factually correct all the time.
