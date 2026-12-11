@@ -16,6 +16,7 @@ using Volo.Abp.Data;
 using Volo.Docs.Caching;
 using Volo.Docs.Common.Projects;
 using Volo.Docs.Documents.FullSearch.Elastic;
+using Volo.Docs.GitHub.Documents;
 using Volo.Docs.Projects;
 using Volo.Docs.Utils;
 using Volo.Extensions;
@@ -158,6 +159,11 @@ namespace Volo.Docs.Documents
 
             input.Version = string.IsNullOrWhiteSpace(input.Version) ? project.LatestVersionBranchName : input.Version;
             input.Version = GetProjectVersionPrefixIfExist(project) + input.Version;
+
+            if (!IsUnderDocumentRoot(project, input.Version, input.LanguageCode, input.Name))
+            {
+                throw new ResourceNotFoundException(input.Name);
+            }
 
             var cacheKey =
                 CacheKeyGenerator.GenerateDocumentResourceCacheKey(project, input.Name, input.LanguageCode,
@@ -365,6 +371,12 @@ namespace Volo.Docs.Documents
         {
             version = string.IsNullOrWhiteSpace(version) ? project.LatestVersionBranchName : version;
 
+            // Checked before the stored documents are used, so that documents stored by older versions are not returned.
+            if (GetPossibleNames(documentName, project.Format).Any(name => !IsUnderDocumentRoot(project, version, languageCode, name)))
+            {
+                throw new DocumentNotFoundException(documentName);
+            }
+
             if (HostEnvironment.IsDevelopment())
             {
                 return await GetDocumentAsync(documentName, project, languageCode, version);
@@ -392,6 +404,12 @@ namespace Volo.Docs.Documents
                     documentName, languageCode, version);
                 return CreateDocumentWithDetailsDto(project, document);
             }
+        }
+
+        protected virtual bool IsUnderDocumentRoot(Project project, string version, string languageCode, string path)
+        {
+            return _documentStoreFactory.Create(project.DocumentStoreType) is not GithubDocumentSource githubDocumentSource ||
+                   githubDocumentSource.IsUnderDocumentRoot(project, version, languageCode, path);
         }
 
         protected virtual DocumentWithDetailsDto CreateDocumentWithDetailsDto(Project project, Document document)

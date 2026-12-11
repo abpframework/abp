@@ -1,4 +1,5 @@
-﻿using System.Net.Mail;
+﻿using System;
+using System.Net.Mail;
 using System.Threading.Tasks;
 using Volo.Abp.BackgroundJobs;
 using Volo.Abp.DependencyInjection;
@@ -72,8 +73,15 @@ public class MailKitSmtpEmailSender : EmailSenderBase, IMailKitSmtpEmailSender
             return;
         }
 
+        // Like SmtpEmailSender, a server without a user name is used without authentication.
+        var userName = await SmtpConfiguration.GetUserNameAsync();
+        if (userName.IsNullOrEmpty())
+        {
+            return;
+        }
+
         await client.AuthenticateAsync(
-            await SmtpConfiguration.GetUserNameAsync(),
+            userName,
             await SmtpConfiguration.GetPasswordAsync()
         );
     }

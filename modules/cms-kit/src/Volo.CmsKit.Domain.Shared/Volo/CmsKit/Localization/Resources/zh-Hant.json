@@ -22,6 +22,8 @@
     "CmsKit:Comments:0001": "實體不可 {0} 不可評論.",
     "CmsKit:Media:0001": "'{Name}' 不是有效的媒體名稱.",
     "CmsKit:Media:0002": "實體不可以含有媒體",
+    "CmsKit:Menu:0001": "選單最多可以有 {MaxDepth} 級。",
+    "CmsKit:Menu:0002": "選單項目不能移動到自身或其子項目下。",
     "CmsKit:Page:0001": "給定的url ({0}) 已經存在.",
     "CmsKit:Rating:0001": "無法對實體 {EntityType} 進行評級。",
     "CmsKit:Reaction:0001": "實體 {EntityType} 不能有反應",

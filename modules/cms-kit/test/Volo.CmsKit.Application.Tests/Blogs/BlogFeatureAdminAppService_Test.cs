@@ -1,4 +1,7 @@
-﻿using Shouldly;
+﻿using Volo.Abp.MultiTenancy;
+using Volo.Abp.Domain.Entities;
+using System;
+using Shouldly;
 using System.Threading.Tasks;
 using Volo.CmsKit.Admin.Blogs;
 using Xunit;
@@ -62,5 +65,27 @@ public class BlogFeatureAdminAppService_Test : CmsKitApplicationTestBase
         result.ShouldNotBeNull();
         result.ShouldNotBeEmpty();
         result.Count.ShouldBeGreaterThanOrEqualTo(2); // 2 are seeded and there are built-in Features.
+    }
+
+    [Fact]
+    public async Task Should_Not_Use_The_Blog_Of_Another_Tenant()
+    {
+        var dto = new BlogFeatureInputDto { FeatureName = "My.Awesome.Feature", IsEnabled = false };
+
+        using (GetRequiredService<ICurrentTenant>().Change(Guid.NewGuid()))
+        {
+            await Should.ThrowAsync<EntityNotFoundException>(() => blogFeatureAdminAppService.SetAsync(testData.Blog_Id, dto));
+            await Should.ThrowAsync<EntityNotFoundException>(() => blogFeatureAdminAppService.GetListAsync(testData.Blog_Id));
+        }
+
+        (await blogFeatureRepository.FindAsync(testData.Blog_Id, dto.FeatureName)).ShouldBeNull();
+
+        await blogFeatureAdminAppService.SetAsync(testData.Blog_Id, dto);
+        (await GetRequiredService<IBlogFeatureAppService>().GetOrDefaultAsync(testData.Blog_Id, dto.FeatureName)).IsEnabled.ShouldBeFalse();
+
+        using (GetRequiredService<ICurrentTenant>().Change(Guid.NewGuid()))
+        {
+            (await GetRequiredService<IBlogFeatureAppService>().GetOrDefaultAsync(testData.Blog_Id, dto.FeatureName)).IsEnabled.ShouldBeTrue();
+        }
     }
 }

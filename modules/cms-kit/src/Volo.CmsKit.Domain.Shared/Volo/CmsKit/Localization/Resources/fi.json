@@ -22,6 +22,8 @@
     "CmsKit:Comments:0001": "Entiteettiä {EntityType} ei voi kommentoida.",
     "CmsKit:Media:0001": "{Name} ei ole kelvollinen medianimi.",
     "CmsKit:Media:0002": "Entiteetillä ei voi olla mediaa.",
+    "CmsKit:Menu:0001": "Valikossa voi olla enintään {MaxDepth} tasoa.",
+    "CmsKit:Menu:0002": "Valikon kohdetta ei voi siirtää itsensä tai sen alikohteen alle.",
     "CmsKit:Page:0001": "Annettu URL-osoite ({Slug}) on jo olemassa. Yritä toisella URL-osoitteella.",
     "CmsKit:Rating:0001": "Kokonaisuutta {EntityType} ei voida luokitella.",
     "CmsKit:Reaction:0001": "Entiteetillä {EntityType} ei voi olla reaktioita.",

@@ -1,5 +1,6 @@
 ﻿
 using Volo.Abp.Authorization.Permissions;
+using Volo.Abp.MultiTenancy;
 using Volo.Abp.GlobalFeatures;
 using Volo.Abp.Localization;
 using Volo.CmsKit.GlobalFeatures;
@@ -19,7 +20,8 @@ public class CmsKitAdminPermissionDefinitionProvider : PermissionDefinitionProvi
             .RequireGlobalFeatures(typeof(CommentsFeature));
         contentGroup.AddChild(CmsKitAdminPermissions.Comments.Update, L("Permission:Comments.Update"))
             .RequireGlobalFeatures(typeof(CommentsFeature));
-        contentGroup.AddChild(CmsKitAdminPermissions.Comments.SettingManagement, L("Permission:Comments.SettingManagement"))
+        // The comment settings are global, so only the host can change them.
+        contentGroup.AddChild(CmsKitAdminPermissions.Comments.SettingManagement, L("Permission:Comments.SettingManagement"), multiTenancySide: MultiTenancySides.Host)
             .RequireGlobalFeatures(typeof(CommentsFeature));
 
         var tagGroup = cmsGroup.AddPermission(CmsKitAdminPermissions.Tags.Default, L("Permission:TagManagement"))

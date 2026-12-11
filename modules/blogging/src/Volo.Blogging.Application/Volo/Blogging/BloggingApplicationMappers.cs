@@ -84,9 +84,34 @@ public partial class TagToTagDtoMapper : MapperBase<Tag, TagDto>
 [Mapper(RequiredMappingStrategy = RequiredMappingStrategy.Target)]
 public partial class BlogUserToBlogUserDtoMapper : MapperBase<BlogUser, BlogUserDto>
 {
+    [MapperIgnoreTarget(nameof(BlogUserDto.Email))]
+    [MapperIgnoreTarget(nameof(BlogUserDto.EmailConfirmed))]
+    [MapperIgnoreTarget(nameof(BlogUserDto.PhoneNumber))]
+    [MapperIgnoreTarget(nameof(BlogUserDto.PhoneNumberConfirmed))]
+    [MapperIgnoreTarget(nameof(BlogUserDto.EmailHash))]
     public override partial BlogUserDto Map(BlogUser source);
 
+    [MapperIgnoreTarget(nameof(BlogUserDto.Email))]
+    [MapperIgnoreTarget(nameof(BlogUserDto.EmailConfirmed))]
+    [MapperIgnoreTarget(nameof(BlogUserDto.PhoneNumber))]
+    [MapperIgnoreTarget(nameof(BlogUserDto.PhoneNumberConfirmed))]
+    [MapperIgnoreTarget(nameof(BlogUserDto.EmailHash))]
     public override partial void Map(BlogUser source, BlogUserDto destination);
+
+    public override void AfterMap(BlogUser source, BlogUserDto destination)
+    {
+        destination.EmailHash = BlogUserEmailHashHelper.Compute(source.Email);
+    }
+}
+
+// Not a member of the mapper, so that Mapperly doesn't use it to map every string property.
+internal static class BlogUserEmailHashHelper
+{
+    public static string Compute(string email)
+    {
+        var bytes = System.Security.Cryptography.MD5.HashData(System.Text.Encoding.UTF8.GetBytes((email ?? string.Empty).Trim().ToLowerInvariant()));
+        return System.Convert.ToHexString(bytes).ToLowerInvariant();
+    }
 }
     
 [Mapper(RequiredMappingStrategy = RequiredMappingStrategy.Target)]

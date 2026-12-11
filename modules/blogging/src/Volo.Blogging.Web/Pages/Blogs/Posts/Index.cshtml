@@ -59,7 +59,7 @@
                                                 <div class="row">
                                                     <div class="col-auto pe-1">
                                                         <a href="@Url.Page("/Blogs/Members/Index", new {userName = post.Writer.UserName})">
-                                                            <img gravatar-email="@post.Writer.Email" default-image="Identicon" class="article-avatar" alt="@post.Writer.UserName avatar" />
+                                                            <img gravatar-hash="@post.Writer.EmailHash" default-image="Identicon" class="article-avatar" alt="@post.Writer.UserName avatar" />
                                                         </a>
                                                     </div>
                                                     <div class="col ps-1">
@@ -189,7 +189,7 @@
                                                             <div class="row">
                                                                 <div class="col-auto pe-1">
                                                                     <a href="@Url.Page("/Blogs/Members/Index", new {userName = post.Writer.UserName})">
-                                                                        <img gravatar-email="@post.Writer.Email" default-image="Identicon" class="article-avatar" alt="@post.Writer.UserName avatar" />
+                                                                        <img gravatar-hash="@post.Writer.EmailHash" default-image="Identicon" class="article-avatar" alt="@post.Writer.UserName avatar" />
                                                                     </a>
                                                                 </div>
                                                                 <div class="col ps-1">

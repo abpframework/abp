@@ -17,8 +17,8 @@ export async function configureSettingTabs() {
     {
       name: eCmsKitAdminRouteNames.Cms,
       order: 100,
-      requiredPolicy: eCmsKitAdminPolicyNames.Cms,
-      invisible: configState.getFeature('CmsKit.CommentEnable')?.toLowerCase() === 'true',
+      requiredPolicy: eCmsKitAdminPolicyNames.CommentsSettingManagement,
+      invisible: configState.getFeature('CmsKit.CommentEnable')?.toLowerCase() === 'false',
       component: CmsSettingsComponent,
     },
   ];

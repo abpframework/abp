@@ -14,12 +14,16 @@ public class BlogFeatureAppService : CmsKitAppServiceBase, IBlogFeatureAppServic
 
     protected virtual IDistributedCache<BlogFeatureCacheItem, BlogFeatureCacheKey> Cache { get; }
 
+    protected virtual IBlogRepository BlogRepository { get; }
+
     public BlogFeatureAppService(
         IBlogFeatureRepository blogFeatureRepository,
-        IDistributedCache<BlogFeatureCacheItem, BlogFeatureCacheKey> blogFeatureCacheManager)
+        IDistributedCache<BlogFeatureCacheItem, BlogFeatureCacheKey> blogFeatureCacheManager,
+        IBlogRepository blogRepository)
     {
         BlogFeatureRepository = blogFeatureRepository;
         Cache = blogFeatureCacheManager;
+        BlogRepository = blogRepository;
     }
 
     public virtual async Task<BlogFeatureDto> GetOrDefaultAsync(Guid blogId, string featureName)
@@ -48,7 +52,10 @@ public class BlogFeatureAppService : CmsKitAppServiceBase, IBlogFeatureAppServic
 
     protected virtual async Task<BlogFeatureCacheItem> GetOrDefaultFromRepositoryAsync(Guid blogId, string featureName)
     {
-        var feature = await BlogFeatureRepository.FindAsync(blogId, featureName);
+        // Blog features are not multi-tenant, so they are only read for the blogs of the current tenant.
+        var feature = await BlogRepository.ExistsAsync(blogId)
+            ? await BlogFeatureRepository.FindAsync(blogId, featureName)
+            : null;
         var blogFeature = feature ?? new BlogFeature(blogId, featureName);
 
         return ObjectMapper.Map<BlogFeature, BlogFeatureCacheItem>(blogFeature);

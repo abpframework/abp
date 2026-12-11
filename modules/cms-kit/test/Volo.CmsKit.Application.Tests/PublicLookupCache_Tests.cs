@@ -100,7 +100,7 @@ public class PublicLookupCache_Tests : CmsKitApplicationTestBase
             }
         }
 
-        recorder.Writes.ShouldNotContain(key => key.Contains("BlogFeature_"));
+        recorder.Writes.ShouldNotContain(key => key.Contains("BlogFeatureOfBlog_"));
     }
 
     [Fact]

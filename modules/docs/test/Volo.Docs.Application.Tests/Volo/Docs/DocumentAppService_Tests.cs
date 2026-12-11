@@ -130,5 +130,37 @@ namespace Volo.Docs
             savedProject.GetProperty<string>("CustomSecret").ShouldBe(customSecret);
             savedProject.GetProperty<string>("GitHubRootUrl").ShouldNotBeNullOrEmpty();
         }
+
+        [Fact]
+        public async Task Should_Not_Return_A_Stored_Document_Outside_Of_The_Document_Root()
+        {
+            const string documentName = "../../../secret.md";
+            var testData = GetRequiredService<DocsTestData>();
+            var documentAppService = GetRequiredService<IDocumentAppService>();
+            var repositoryManager = GetRequiredService<IGithubRepositoryManager>();
+
+            await GetRequiredService<IDocumentRepository>().InsertAsync(new Document(Guid.NewGuid(), testData.ProjectId,
+                documentName, "2.0.0", "en", documentName, "secret", "md", null, "https://github.com/abpframework/abp/tree/2.0.0/",
+                "https://raw.githubusercontent.com/abpframework/abp/2.0.0/", "/", DateTime.Now, DateTime.Now, DateTime.Now), autoSave: true);
+
+            await Should.ThrowAsync<DocumentNotFoundException>(() => documentAppService.GetAsync(new GetDocumentInput
+            {
+                ProjectId = testData.ProjectId,
+                Name = documentName,
+                LanguageCode = "en",
+                Version = "2.0.0"
+            }));
+
+            await Should.ThrowAsync<ResourceNotFoundException>(() => documentAppService.GetResourceAsync(new GetDocumentResourceInput
+            {
+                ProjectId = testData.ProjectId,
+                Name = "../../../secret.png",
+                LanguageCode = "en",
+                Version = "2.0.0"
+            }));
+
+            await repositoryManager.DidNotReceive().GetFileRawStringContentAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>());
+            await repositoryManager.DidNotReceive().GetFileRawByteArrayContentAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>());
+        }
     }
 }
