@@ -2,11 +2,13 @@ using System;
 using System.Collections.Immutable;
 using System.Linq;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using OpenIddict.Abstractions;
+using OpenIddict.Server;
 using Volo.Abp.DependencyInjection;
 
 namespace Volo.Abp.OpenIddict;
@@ -22,7 +24,7 @@ public class AbpDefaultScopesHandler : IAbpOpenIddictClaimsPrincipalHandler, ITr
             .GetRequiredService<IOptions<AbpOpenIddictAspNetCoreOptions>>().Value;
 
         var request = context.OpenIddictRequest;
-        if (!IsDefaultScopesEnabled(request, options))
+        if (!IsDefaultScopesEnabled(request, options) || !IsTokenRequest(context))
         {
             return;
         }
@@ -68,6 +70,13 @@ public class AbpDefaultScopesHandler : IAbpOpenIddictClaimsPrincipalHandler, ITr
 
         context.Principal.SetScopes(scopes);
         context.Principal.SetResources(await scopeManager.ListResourcesAsync(scopes).ToListAsync());
+    }
+
+    // The grant_type parameter is only validated by the token endpoint; other endpoints may receive it as an arbitrary parameter.
+    protected virtual bool IsTokenRequest(AbpOpenIddictClaimsPrincipalHandlerContext context)
+    {
+        var httpContext = context.ScopeServiceProvider.GetService<IHttpContextAccessor>()?.HttpContext;
+        return httpContext?.GetOpenIddictServerTransaction()?.EndpointType == OpenIddictServerEndpointType.Token;
     }
 
     protected virtual bool IsDefaultScopesEnabled(OpenIddictRequest request, AbpOpenIddictAspNetCoreOptions options)
