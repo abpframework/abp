@@ -24,6 +24,8 @@
     "CmsKit:Comments:0001": "엔터티 {EntityType}에는 댓글을 작성할 수 없습니다.",
     "CmsKit:Media:0001": "'{Name}'은(는) 유효한 미디어 이름이 아닙니다.",
     "CmsKit:Media:0002": "이 엔터티에는 미디어를 추가할 수 없습니다.",
+    "CmsKit:Menu:0001": "메뉴는 최대 {MaxDepth}단계까지 가질 수 있습니다.",
+    "CmsKit:Menu:0002": "메뉴 항목을 자기 자신이나 하위 항목 아래로 이동할 수 없습니다.",
     "CmsKit:Page:0001": "지정한 URL({Slug})이(가) 이미 존재합니다. 다른 URL을 사용하세요.",
     "CmsKit:Rating:0001": "엔터티 {EntityType}에는 평점을 매길 수 없습니다.",
     "CmsKit:Reaction:0001": "엔터티 {EntityType}에는 반응을 추가할 수 없습니다.",

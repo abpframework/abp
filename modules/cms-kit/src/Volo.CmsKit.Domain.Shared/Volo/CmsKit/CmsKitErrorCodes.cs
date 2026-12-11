@@ -45,6 +45,12 @@ public static class CmsKitErrorCodes
         public const string EntityTypeDoesntExist = "CmsKit:Media:0002";
     }
 
+    public static class Menus
+    {
+        public const string MaxDepthExceeded = "CmsKit:Menu:0001";
+        public const string CannotMoveUnderItself = "CmsKit:Menu:0002";
+    }
+
     public static class MarkedItems
     {
         public const string EntityCannotBeMarked = "CmsKit:MarkedItem:0001";

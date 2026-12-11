@@ -22,6 +22,8 @@
     "CmsKit:Comments:0001": "L'entità {EntityType} non è commentabile.",
     "CmsKit:Media:0001": "'{Name}' non è un nome di supporto valido.",
     "CmsKit:Media:0002": "L'entità non può avere media.",
+    "CmsKit:Menu:0001": "Un menu può avere al massimo {MaxDepth} livelli.",
+    "CmsKit:Menu:0002": "Una voce di menu non può essere spostata sotto se stessa o sotto una delle sue voci figlie.",
     "CmsKit:Page:0001": "L'URL fornito ({Slug}) esiste già. Prova con un URL diverso.",
     "CmsKit:Rating:0001": "L'entità {EntityType} non può essere valutata.",
     "CmsKit:Reaction:0001": "L'entità {EntityType} non può avere reazioni.",

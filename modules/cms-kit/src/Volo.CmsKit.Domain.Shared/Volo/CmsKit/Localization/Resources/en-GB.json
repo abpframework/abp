@@ -1,6 +1,8 @@
 {
   "culture": "en-GB",
   "texts": {
+    "CmsKit:Menu:0001": "A menu can have at most {MaxDepth} levels.",
+    "CmsKit:Menu:0002": "A menu item can't be moved under itself or one of its children.",
     "CommentAuthorizationExceptionMessage": "Those comments are not allowed for public display.",
     "Comments": "Comments",
     "Delete": "Delete",

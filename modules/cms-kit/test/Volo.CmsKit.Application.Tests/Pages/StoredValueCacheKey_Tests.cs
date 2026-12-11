@@ -18,6 +18,7 @@ public class StoredValueCacheKey_Tests : CmsKitApplicationTestBase
 {
     private readonly IPageRepository _pages = Substitute.For<IPageRepository>();
     private readonly IBlogFeatureRepository _features = Substitute.For<IBlogFeatureRepository>();
+    private readonly IBlogRepository _blogs = Substitute.For<IBlogRepository>();
 
     private PagePublicAppService CreatePageService()
     {
@@ -29,7 +30,8 @@ public class StoredValueCacheKey_Tests : CmsKitApplicationTestBase
 
     private BlogFeatureAppService CreateFeatureService()
     {
-        return new BlogFeatureAppService(_features, GetRequiredService<IDistributedCache<BlogFeatureCacheItem, BlogFeatureCacheKey>>())
+        _blogs.ExistsAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(true);
+        return new BlogFeatureAppService(_features, GetRequiredService<IDistributedCache<BlogFeatureCacheItem, BlogFeatureCacheKey>>(), _blogs)
         {
             LazyServiceProvider = GetRequiredService<IAbpLazyServiceProvider>()
         };

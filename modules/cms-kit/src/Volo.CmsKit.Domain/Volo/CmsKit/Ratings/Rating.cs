@@ -3,10 +3,11 @@ using JetBrains.Annotations;
 using Volo.Abp;
 using Volo.Abp.Auditing;
 using Volo.Abp.Domain.Entities;
+using Volo.Abp.MultiTenancy;
 
 namespace Volo.CmsKit.Ratings;
 
-public class Rating : BasicAggregateRoot<Guid>, IHasCreationTime, IMustHaveCreator
+public class Rating : BasicAggregateRoot<Guid>, IHasCreationTime, IMustHaveCreator, IMultiTenant
 {
     public virtual Guid? TenantId { get; protected set; }
 

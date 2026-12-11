@@ -22,6 +22,8 @@
     "CmsKit:Comments:0001": "Entitu {EntityType} nemožno komentovať.",
     "CmsKit:Media:0001": "'{Name}' nie je platný názov média.",
     "CmsKit:Media:0002": "Entita nemôže mať médiá.",
+    "CmsKit:Menu:0001": "Ponuka môže mať najviac {MaxDepth} úrovní.",
+    "CmsKit:Menu:0002": "Položku ponuky nemožno presunúť pod seba ani pod niektorú zo svojich podriadených položiek.",
     "CmsKit:Page:0001": "Zadaná URL adresa ({Slug}) už existuje. Skúste prosím inú URL.",
     "CmsKit:Rating:0001": "Entitu {EntityType} nemožno hodnotiť.",
     "CmsKit:Reaction:0001": "Na entitu {EntityType} sa nedá reagovať.",

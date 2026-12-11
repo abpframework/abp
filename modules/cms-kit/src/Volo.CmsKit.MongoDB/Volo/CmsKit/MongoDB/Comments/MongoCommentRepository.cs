@@ -208,6 +208,17 @@ public class MongoCommentRepository : MongoDbRepository<ICmsKitMongoDbContext, C
 
     public async Task DeleteByEntityTypeAndIdAsync(string entityType, string entityId, CancellationToken cancellationToken = default)
     {
-        await (await GetDbContextAsync(cancellationToken)).Comments.DeleteManyAsync(x => x.EntityType == entityType && x.EntityId == entityId, GetCancellationToken(cancellationToken));
+        // Query through the repository so that the data filters, such as the tenant filter, are applied.
+        var ids = await (await GetQueryableAsync(cancellationToken))
+            .Where(x => x.EntityType == entityType && x.EntityId == entityId)
+            .Select(x => x.Id)
+            .ToListAsync(GetCancellationToken(cancellationToken));
+
+        if (ids.Count == 0)
+        {
+            return;
+        }
+
+        await DeleteDirectAsync(x => ids.Contains(x.Id), GetCancellationToken(cancellationToken));
     }
 }

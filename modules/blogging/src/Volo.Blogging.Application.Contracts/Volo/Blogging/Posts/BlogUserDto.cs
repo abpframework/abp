@@ -14,13 +14,30 @@ namespace Volo.Blogging.Posts
         
         public string UserName { get; set; }
 
+        /// <summary>
+        /// Not set, because the writers are visible to anonymous users. Use <see cref="EmailHash"/> for avatars.
+        /// </summary>
         public string Email { get; set; }
 
+        /// <summary>
+        /// Not set.
+        /// </summary>
         public bool EmailConfirmed { get; set; }
 
+        /// <summary>
+        /// Not set.
+        /// </summary>
         public string PhoneNumber { get; set; }
 
+        /// <summary>
+        /// Not set.
+        /// </summary>
         public bool PhoneNumberConfirmed { get; set; }
+
+        /// <summary>
+        /// The MD5 hash of the trimmed, lowercase email address, as used by Gravatar.
+        /// </summary>
+        public string EmailHash { get; set; }
         
         public string WebSite { get; set; }
 

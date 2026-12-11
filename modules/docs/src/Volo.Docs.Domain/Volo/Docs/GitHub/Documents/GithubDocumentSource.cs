@@ -43,6 +43,11 @@ namespace Volo.Docs.GitHub.Documents
 
         public virtual async Task<Document> GetDocumentAsync(Project project, string documentName, string languageCode, string version, DateTime? lastKnownSignificantUpdateTime = null)
         {
+            if (!IsUnderDocumentRoot(project, version, languageCode, documentName))
+            {
+                throw new DocumentNotFoundException(documentName);
+            }
+
             var rootUrl = project.GetGitHubUrl(version);
             var rawRootUrl = CalculateRawRootUrlWithLanguageCode(rootUrl, languageCode);
             var isNavigationDocument = documentName == project.NavigationDocumentName;
@@ -315,6 +320,11 @@ namespace Volo.Docs.GitHub.Documents
 
         public async Task<DocumentResource> GetResource(Project project, string resourceName, string languageCode, string version)
         {
+            if (!IsUnderDocumentRoot(project, version, languageCode, resourceName))
+            {
+                throw new ResourceNotFoundException(resourceName);
+            }
+
             var rawRootUrl = CalculateRawRootUrlWithLanguageCode(project.GetGitHubUrl(version), languageCode);
             var content = await DownloadWebContentAsByteArrayAsync(
                 rawRootUrl + resourceName,
@@ -327,6 +337,11 @@ namespace Volo.Docs.GitHub.Documents
 
         public async Task<LanguageConfig> GetLanguageListAsync(Project project, string version)
         {
+            if (!IsValidVersion(version))
+            {
+                throw new DocumentNotFoundException(DocsDomainConsts.LanguageConfigFileName);
+            }
+
             var token = project.GetGitHubAccessTokenOrNull();
             var rootUrl = project.GetGitHubUrl(version);
             var userAgent = project.GetGithubUserAgentOrNull();
@@ -433,6 +448,50 @@ namespace Volo.Docs.GitHub.Documents
                 Logger.LogWarning(ex.Message, ex);
                 throw new ResourceNotFoundException(rawUrl);
             }
+        }
+
+        /// <summary>
+        /// The document and resource names are relative to the language folder and may point to shared files,
+        /// such as "../images/x.png", so they are allowed anywhere under the document root of the project version.
+        /// </summary>
+        public virtual bool IsUnderDocumentRoot(Project project, string version, string languageCode, string path)
+        {
+            // The path is checked after Uri normalizes it, which also resolves "%2e" and "\\" segments.
+            if (!IsValidVersion(version) || !IsValidLanguageCode(languageCode) || path.IsNullOrWhiteSpace())
+            {
+                return false;
+            }
+
+            var rootUrl = project.GetGitHubUrl(version);
+            if (!Uri.TryCreate(CalculateRawRootUrl(rootUrl), UriKind.Absolute, out var documentRoot) ||
+                !Uri.TryCreate(CalculateRawRootUrlWithLanguageCode(rootUrl, languageCode) + path, UriKind.Absolute, out var url))
+            {
+                return false;
+            }
+
+            return url.Scheme == documentRoot.Scheme &&
+                   url.Authority == documentRoot.Authority &&
+                   url.AbsolutePath.StartsWith(documentRoot.AbsolutePath, StringComparison.Ordinal) &&
+                   url.AbsolutePath.Length > documentRoot.AbsolutePath.Length;
+        }
+
+        protected virtual bool IsValidVersion(string version)
+        {
+            // The version is part of the document root, so it can't contain segments that move the root.
+            // Branch names can contain "/".
+            if (version.IsNullOrEmpty())
+            {
+                return true;
+            }
+
+            return version.IndexOfAny(new[] { '\\', '%', '?', '#' }) < 0 &&
+                   version.Split('/').All(segment => segment.Length > 0 && segment != "." && segment != "..");
+        }
+
+        protected virtual bool IsValidLanguageCode(string languageCode)
+        {
+            return !languageCode.IsNullOrWhiteSpace() &&
+                   languageCode.All(c => char.IsLetterOrDigit(c) || c == '-' || c == '_');
         }
 
         private static string CalculateRawRootUrlWithLanguageCode(string rootUrl, string languageCode)

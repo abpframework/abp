@@ -18,6 +18,7 @@ public class BlogFeatureCacheKey
 
     public override string ToString()
     {
-        return $"BlogFeature_{Id}_{FeatureName}";
+        // Not the key of earlier versions, which also cached the features of the blogs of other tenants.
+        return $"BlogFeatureOfBlog_{Id}_{FeatureName}";
     }
 }

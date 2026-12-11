@@ -23,25 +23,41 @@ public class BlogFeatureAdminAppService : CmsKitAdminAppServiceBase, IBlogFeatur
 
     protected IDistributedEventBus EventBus { get; }
 
+    protected IBlogRepository BlogRepository { get; }
+
     public BlogFeatureAdminAppService(
         IBlogFeatureRepository blogFeatureRepository,
         BlogFeatureManager blogFeatureManager,
-        IDistributedEventBus eventBus)
+        IDistributedEventBus eventBus,
+        IBlogRepository blogRepository)
     {
         BlogFeatureRepository = blogFeatureRepository;
         BlogFeatureManager = blogFeatureManager;
         EventBus = eventBus;
+        BlogRepository = blogRepository;
     }
 
     public virtual async Task<List<BlogFeatureDto>> GetListAsync(Guid blogId)
     {
+        await CheckBlogExistenceAsync(blogId);
+
         var blogFeatures = await BlogFeatureRepository.GetListAsync(blogId);
 
         return ObjectMapper.Map<List<BlogFeature>, List<BlogFeatureDto>>(blogFeatures);
     }
 
-    public virtual Task SetAsync(Guid blogId, BlogFeatureInputDto dto)
+    public virtual async Task SetAsync(Guid blogId, BlogFeatureInputDto dto)
     {
-        return BlogFeatureManager.SetAsync(blogId, dto.FeatureName, dto.IsEnabled);
+        await CheckBlogExistenceAsync(blogId);
+
+        await BlogFeatureManager.SetAsync(blogId, dto.FeatureName, dto.IsEnabled);
+    }
+
+    /// <summary>
+    /// Blog features are not multi-tenant, so make sure the blog belongs to the current tenant.
+    /// </summary>
+    protected virtual async Task CheckBlogExistenceAsync(Guid blogId)
+    {
+        await BlogRepository.GetAsync(blogId);
     }
 }

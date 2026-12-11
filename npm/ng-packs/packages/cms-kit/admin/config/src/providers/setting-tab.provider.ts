@@ -1,4 +1,4 @@
-import { ABP, ConfigStateService } from '@abp/ng.core';
+import { ABP, ConfigStateService, featuresFactory } from '@abp/ng.core';
 import { SettingTabsService } from '@abp/ng.setting-management/config';
 import { inject, provideAppInitializer } from '@angular/core';
 import { eCmsKitAdminPolicyNames, eCmsKitAdminRouteNames } from '../enums';
@@ -13,15 +13,22 @@ export const CMS_KIT_ADMIN_SETTING_TAB_PROVIDERS = [
 export async function configureSettingTabs() {
   const settingTabs = inject(SettingTabsService);
   const configState = inject(ConfigStateService);
+  const commentEnableFeature = 'CmsKit.CommentEnable';
   const tabsArray: ABP.Tab[] = [
     {
       name: eCmsKitAdminRouteNames.Cms,
       order: 100,
-      requiredPolicy: eCmsKitAdminPolicyNames.Cms,
-      invisible: configState.getFeature('CmsKit.CommentEnable')?.toLowerCase() === 'true',
+      requiredPolicy: eCmsKitAdminPolicyNames.CommentsSettingManagement,
       component: CmsSettingsComponent,
     },
   ];
 
   settingTabs.add(tabsArray);
+
+  // The features are loaded after the app initializers run, so the tab is updated when they change.
+  featuresFactory(configState, [commentEnableFeature]).subscribe(features =>
+    settingTabs.patch(eCmsKitAdminRouteNames.Cms, {
+      invisible: features[commentEnableFeature]?.toLowerCase() === 'false',
+    }),
+  );
 }

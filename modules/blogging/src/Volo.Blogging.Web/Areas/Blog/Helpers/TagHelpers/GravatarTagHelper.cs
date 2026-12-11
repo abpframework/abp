@@ -13,6 +13,7 @@ namespace Volo.Blogging.Areas.Blog.Helpers.TagHelpers
     ///  Returns a Globally Recognised Avatar https://en.gravatar.com
     /// </summary>
     [HtmlTargetElement("img", Attributes = "gravatar-email")]
+    [HtmlTargetElement("img", Attributes = "gravatar-hash")]
     public class GravatarTagHelper : TagHelper
     {
         private readonly IHttpContextAccessor _contextAccessor;
@@ -27,6 +28,12 @@ namespace Volo.Blogging.Areas.Blog.Helpers.TagHelpers
         /// </summary>
         [HtmlAttributeName("gravatar-email")]
         public string Email { get; set; }
+
+        /// <summary>
+        /// MD5 hash of the trimmed, lowercase email address. Used instead of <see cref="Email"/> when set.
+        /// </summary>
+        [HtmlAttributeName("gravatar-hash")]
+        public string Hash { get; set; }
 
         /// <summary>
         /// Gravatar content rating (note that Gravatars are self-rated)
@@ -68,11 +75,12 @@ namespace Volo.Blogging.Areas.Blog.Helpers.TagHelpers
         public override void Process(TagHelperContext context, TagHelperOutput output)
         {
             var emailAddress = Email == null ? string.Empty : Email.Trim().ToLower();
+            var hash = string.IsNullOrEmpty(Hash) ? GetMd5Hash(emailAddress) : Hash;
 
             var url = string.Format("{0}://{1}.gravatar.com/avatar/{2}?s={3}{4}{5}{6}",
                 GetUrlScheme(),
                 GetUrlPrefix(),
-                GetMd5Hash(emailAddress),
+                hash,
                 Size,
                 GetDefaultImageParameter(),
                 GetForceDefaultImageParameter(),

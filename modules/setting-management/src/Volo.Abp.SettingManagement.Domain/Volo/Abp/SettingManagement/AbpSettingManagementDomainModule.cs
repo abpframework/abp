@@ -9,6 +9,7 @@ using Volo.Abp.Caching;
 using Volo.Abp.Data;
 using Volo.Abp.DependencyInjection;
 using Volo.Abp.Domain;
+using Volo.Abp.Emailing;
 using Volo.Abp.Modularity;
 using Volo.Abp.Settings;
 using Volo.Abp.Threading;
@@ -19,7 +20,8 @@ namespace Volo.Abp.SettingManagement;
     typeof(AbpSettingsModule),
     typeof(AbpDddDomainModule),
     typeof(AbpSettingManagementDomainSharedModule),
-    typeof(AbpCachingModule)
+    typeof(AbpCachingModule),
+    typeof(AbpEmailingModule)
     )]
 public class AbpSettingManagementDomainModule : AbpModule
 {

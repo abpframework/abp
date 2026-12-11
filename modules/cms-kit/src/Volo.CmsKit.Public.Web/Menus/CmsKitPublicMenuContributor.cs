@@ -35,21 +35,26 @@ public class CmsKitPublicMenuContributor : IMenuContributor
 
             if (!menuItems.IsNullOrEmpty())
             {
+                var children = menuItems.Where(x => x.ParentId.HasValue && x.IsActive).ToLookup(x => x.ParentId!.Value);
                 foreach (var menuItemDto in menuItems.Where(x => x.ParentId == null && x.IsActive))
                 {
-                    AddChildItems(menuItemDto, menuItems, context.Menu);
+                    AddChildItems(menuItemDto, children, 1, context.Menu);
                 }
             }
         }
     }
 
-    private void AddChildItems(MenuItemDto menuItem, List<MenuItemDto> source, IHasMenuItems parent = null)
+    private void AddChildItems(MenuItemDto menuItem, ILookup<Guid, MenuItemDto> children, int depth, IHasMenuItems parent = null)
     {
         var applicationMenuItem = CreateApplicationMenuItem(menuItem);
 
-        foreach (var item in source.Where(x => x.ParentId == menuItem.Id && x.IsActive))
+        // Menus saved before the depth limit was added may be deeper, so stop rendering at the limit.
+        if (depth < MenuItemConsts.MaxDepth)
         {
-            AddChildItems(item, source, applicationMenuItem);
+            foreach (var item in children[menuItem.Id])
+            {
+                AddChildItems(item, children, depth + 1, applicationMenuItem);
+            }
         }
 
         parent?.Items.Add(applicationMenuItem);

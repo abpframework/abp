@@ -64,8 +64,13 @@ public class MenuItemAdminAppService : CmsKitAdminAppServiceBase, IMenuItemAdmin
     [Authorize(CmsKitAdminPermissions.Menus.Create)]
     public virtual async Task<MenuItemDto> CreateAsync(MenuItemCreateInput input)
     {
+        var menuItemId = GuidGenerator.Create();
+        // A new root menu item has no other menu items in its tree.
+        var menuItems = input.ParentId.HasValue ? await MenuItemRepository.GetListAsync() : new List<MenuItem>();
+        MenuManager.CheckParent(menuItems, menuItemId, input.ParentId);
+
         var menuItem = new MenuItem(
-                GuidGenerator.Create(),
+                menuItemId,
                 input.DisplayName,
                 input.Url.IsNullOrEmpty() ? "#" : input.Url,
                 input.IsActive,
