@@ -210,7 +210,9 @@ namespace Volo.Docs.Documents
                     LanguageCode = esDoc.LanguageCode,
                     Highlight = esDoc.Highlight
                 }).Where(x =>
-                    x.FileName != project.NavigationDocumentName && x.FileName != project.ParametersDocumentName)
+                    x.FileName != project.NavigationDocumentName && x.FileName != project.ParametersDocumentName &&
+                    // The index may contain documents that were stored by older versions.
+                    IsUnderDocumentRoot(project, input.Version, input.LanguageCode, x.Name))
                 .ToList());
         }
 

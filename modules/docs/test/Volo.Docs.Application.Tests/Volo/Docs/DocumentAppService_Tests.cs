@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Net.Http;
 using System.Text.Json;
 using System.Threading.Tasks;
@@ -9,6 +10,7 @@ using Shouldly;
 using Volo.Abp.Data;
 using Volo.Abp.Uow;
 using Volo.Docs.Documents;
+using Volo.Docs.Documents.FullSearch.Elastic;
 using Volo.Docs.GitHub.Documents;
 using Volo.Docs.Projects;
 using Xunit;
@@ -24,6 +26,18 @@ namespace Volo.Docs
             var environment = Substitute.For<IHostEnvironment>();
             environment.EnvironmentName.Returns(Environments.Production);
             services.AddSingleton(environment);
+
+            var search = Substitute.For<IDocumentFullSearch>();
+            search.SearchAsync(default, default, default, default).ReturnsForAnyArgs(new EsDocumentResult
+            {
+                TotalCount = 2,
+                EsDocuments = new List<EsDocument>
+                {
+                    new EsDocument { Name = "CLI.md", FileName = "CLI.md", Version = "2.0.0", LanguageCode = "en", Highlight = new List<string> { "cli" } },
+                    new EsDocument { Name = "../../../secret.md", FileName = "secret.md", Version = "2.0.0", LanguageCode = "en", Highlight = new List<string> { "secret" } }
+                }
+            });
+            services.AddSingleton(search);
         }
 
         [Theory]
@@ -161,6 +175,20 @@ namespace Volo.Docs
 
             await repositoryManager.DidNotReceive().GetFileRawStringContentAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>());
             await repositoryManager.DidNotReceive().GetFileRawByteArrayContentAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>());
+        }
+
+        [Fact]
+        public async Task Search_Should_Not_Return_Indexed_Documents_Outside_Of_The_Document_Root()
+        {
+            var result = await GetRequiredService<IDocumentAppService>().SearchAsync(new DocumentSearchInput
+            {
+                ProjectId = GetRequiredService<DocsTestData>().ProjectId,
+                Context = "test",
+                LanguageCode = "en",
+                Version = "2.0.0"
+            });
+
+            result.Items.ShouldHaveSingleItem().Name.ShouldBe("CLI.md");
         }
     }
 }

@@ -1,9 +1,11 @@
 using System;
+using System.Security.Claims;
 using System.Threading.Tasks;
 using Shouldly;
 using Volo.Abp.Emailing;
 using Volo.Abp.Emailing.Smtp;
 using Volo.Abp.MultiTenancy;
+using Volo.Abp.Security.Claims;
 using Xunit;
 
 namespace Volo.Abp.SettingManagement;
@@ -98,6 +100,70 @@ public class SettingManagementSmtpEmailSenderConfiguration_Tests : SettingsTestB
             (await configuration.GetHostAsync()).ShouldBe("smtp.host.com");
             (await configuration.GetPasswordAsync()).ShouldBe("host-password");
             (await GetRequiredService<ISmtpEmailSenderConfiguration>().GetHostAsync()).ShouldBe("smtp.tenant.com");
+        }
+    }
+
+    [Fact]
+    public async Task Should_Use_The_SMTP_Settings_Of_The_Current_User_Without_The_Host_Or_Tenant_Credentials()
+    {
+        await SetHostSmtpAccountAsync();
+        var tenantId = Guid.NewGuid();
+        var userId = Guid.NewGuid();
+        var principal = new ClaimsPrincipal(new ClaimsIdentity(new[]
+        {
+            new Claim(AbpClaimTypes.UserId, userId.ToString()),
+            new Claim(AbpClaimTypes.TenantId, tenantId.ToString())
+        }, "Test"));
+
+        using (_currentTenant.Change(tenantId))
+        using (GetRequiredService<ICurrentPrincipalAccessor>().Change(principal))
+        {
+            await _settingManager.SetForCurrentTenantAsync(EmailSettingNames.Smtp.UserName, "tenant-user");
+            await _settingManager.SetForCurrentTenantAsync(EmailSettingNames.Smtp.Password, "tenant-password");
+            await _settingManager.SetForCurrentUserAsync(EmailSettingNames.Smtp.Port, "2525");
+
+            var configuration = GetRequiredService<ISmtpEmailSenderConfiguration>();
+            (await configuration.GetHostAsync()).ShouldBe("smtp.host.com");
+            (await configuration.GetPortAsync()).ShouldBe(2525);
+            (await configuration.GetUserNameAsync()).ShouldBeEmpty();
+            (await configuration.GetPasswordAsync()).ShouldBeEmpty();
+
+            await _settingManager.SetForCurrentUserAsync(EmailSettingNames.Smtp.UserName, "user-name");
+            await _settingManager.SetForCurrentUserAsync(EmailSettingNames.Smtp.Password, "user-password");
+
+            configuration = GetRequiredService<ISmtpEmailSenderConfiguration>();
+            (await configuration.GetUserNameAsync()).ShouldBe("user-name");
+            (await configuration.GetPasswordAsync()).ShouldBe("user-password");
+        }
+    }
+
+    [Fact]
+    public async Task Should_Keep_The_Server_And_The_Credentials_Together_When_The_Tenant_Changes()
+    {
+        await SetHostSmtpAccountAsync();
+        var tenantId = Guid.NewGuid();
+        using (_currentTenant.Change(tenantId))
+        {
+            await _settingManager.SetForCurrentTenantAsync(EmailSettingNames.Smtp.Host, "smtp.tenant.com");
+        }
+
+        var configuration = GetRequiredService<ISmtpEmailSenderConfiguration>();
+        using (_currentTenant.Change(tenantId))
+        {
+            (await configuration.GetHostAsync()).ShouldBe("smtp.tenant.com");
+        }
+
+        using (_currentTenant.Change(null))
+        {
+            (await configuration.GetHostAsync()).ShouldBe("smtp.host.com");
+            (await configuration.GetPasswordAsync()).ShouldBe("host-password");
+        }
+
+        using (_currentTenant.Change(tenantId))
+        {
+            (await configuration.GetHostAsync()).ShouldBe("smtp.tenant.com");
+            (await configuration.GetUserNameAsync()).ShouldBeEmpty();
+            (await configuration.GetPasswordAsync()).ShouldBeEmpty();
         }
     }
 
