@@ -166,7 +166,7 @@ Cards has default 100% with and can be changed with custom CSS, grid classes, gr
 
 ### card-deck and card-columns
 
-`abp-card` can be used inside `card-deck` or `card-columns` aswell.
+`abp-card` can be used inside `card-deck` or `card-columns` as well.
 
 ````xml
 <div class="card-deck">

@@ -125,7 +125,7 @@ List of the options that you can change by providing the `action` parameter.
 
 * `CenterMessage` : (Default: true) If true, the message dialogue will be centered on the screen.
 * `ShowMessageIcon` : (Default: true) If true, the message dialogue will show the large icon for the current message type.
-* `MessageIcon` : Overrides the build-in message icon.
+* `MessageIcon` : Overrides the built-in message icon.
 * `OkButtonText` : Custom text for the OK button.
 * `OkButtonIcon` : Custom icon for the OK button.
 * `ConfirmButtonText` : Custom text for the Confirmation button.

@@ -73,7 +73,7 @@ Predefined loading strategies are accessible via `LOADING_STRATEGY` constant.
 LOADING_STRATEGY.AppendAnonymousScriptToHead(src: string, integrity?: string)
 ```
 
-Sets given paremeters and `crossorigin="anonymous"` as attributes of created `<script>` element and places it at the **end** of `<head>` tag in the document.
+Sets given parameters and `crossorigin="anonymous"` as attributes of created `<script>` element and places it at the **end** of `<head>` tag in the document.
 
 
 ### PrependAnonymousScriptToHead
@@ -82,7 +82,7 @@ Sets given paremeters and `crossorigin="anonymous"` as attributes of created `<s
 LOADING_STRATEGY.PrependAnonymousScriptToHead(src: string, integrity?: string)
 ```
 
-Sets given paremeters and `crossorigin="anonymous"` as attributes of created `<script>` element and places it at the **beginning** of `<head>` tag in the document.
+Sets given parameters and `crossorigin="anonymous"` as attributes of created `<script>` element and places it at the **beginning** of `<head>` tag in the document.
 
 
 ### AppendAnonymousScriptToBody
@@ -91,7 +91,7 @@ Sets given paremeters and `crossorigin="anonymous"` as attributes of created `<s
 LOADING_STRATEGY.AppendAnonymousScriptToBody(src: string, integrity?: string)
 ```
 
-Sets given paremeters and `crossorigin="anonymous"` as attributes of created `<script>` element and places it at the **end** of `<body>` tag in the document.
+Sets given parameters and `crossorigin="anonymous"` as attributes of created `<script>` element and places it at the **end** of `<body>` tag in the document.
 
 
 ### AppendAnonymousStyleToHead
@@ -100,7 +100,7 @@ Sets given paremeters and `crossorigin="anonymous"` as attributes of created `<s
 LOADING_STRATEGY.AppendAnonymousStyleToHead(href: string, integrity?: string)
 ```
 
-Sets given paremeters and `crossorigin="anonymous"` as attributes of created `<style>` element and places it at the **end** of `<head>` tag in the document.
+Sets given parameters and `crossorigin="anonymous"` as attributes of created `<style>` element and places it at the **end** of `<head>` tag in the document.
 
 
 ### PrependAnonymousStyleToHead

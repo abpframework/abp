@@ -44,7 +44,7 @@ Configure<AbpBlobStoringOptions>(options =>
 * **AccessKey** (string): Bunny Account Access Key. [Where do I find my Access key?](https://support.bunny.net/hc/en-us/articles/360012168840-Where-do-I-find-my-API-key)
 * **Region** (string?): The code of the main storage zone region (Possible values: DE, NY, LA, SG).
 * **ContainerName** (string): You can specify the container name in Bunny. If this is not specified, it uses the name of the BLOB container defined with the `BlobContainerName` attribute (see the [BLOB storing document](../blob-storing)). Please note that Bunny has some **rules for naming containers**:
-    * Storage Zone names must be a globaly unique.
+    * Storage Zone names must be globally unique.
     * Storage Zone names must be between **4** and **64** characters long.
     * Storage Zone names can consist only of **lowercase** letters, numbers, and hyphens (-).
 * **CreateContainerIfNotExists** (bool): Default value is `false`, If a container does not exist in Bunny, `BunnyBlobProvider` will try to create it.
