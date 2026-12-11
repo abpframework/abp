@@ -800,7 +800,7 @@ public class IdentityUserStore_Tests : AbpIdentityDomainTestBase
             var user = await _identityUserStore.FindByIdAsync(_testData.UserBobId.ToString());
             user.Passkeys.ShouldBeEmpty();
 
-            var passkey = new UserPasskeyInfo(credentialId, null!, default, 0, null, false, false, false, null!, null!);
+            var passkey = new UserPasskeyInfo(credentialId, null!, default, 0, null, false, false, false, [], []);
             await _identityUserStore.AddOrUpdatePasskeyAsync(user, passkey, CancellationToken.None);
 
             user = await _identityUserStore.FindByIdAsync(_testData.UserBobId.ToString());
@@ -820,7 +820,7 @@ public class IdentityUserStore_Tests : AbpIdentityDomainTestBase
         using (var uow = _unitOfWorkManager.Begin())
         {
             var user = await _identityUserStore.FindByIdAsync(_testData.UserBobId.ToString());
-            var passkey = new UserPasskeyInfo(credentialId, null!, default, 0, null, false, false, false, null!, null!)
+            var passkey = new UserPasskeyInfo(credentialId, null!, default, 0, null, false, false, false, [], [])
             {
                 Aaguid = aaguid
             };
