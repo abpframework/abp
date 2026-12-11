@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Threading.Tasks;
 using Shouldly;
+using Volo.Abp.Uow;
 using Xunit;
 
 namespace Volo.Abp.Identity;
@@ -10,12 +11,14 @@ public class IdentityClaimTypeManager_Tests : AbpIdentityDomainTestBase
     private readonly IIdentityClaimTypeRepository _identityClaimTypeRepository;
     private readonly IdentityClaimTypeManager _claimTypeManager;
     private readonly IdentityTestData _testData;
+    private readonly IUnitOfWorkManager _unitOfWorkManager;
 
     public IdentityClaimTypeManager_Tests()
     {
         _identityClaimTypeRepository = GetRequiredService<IIdentityClaimTypeRepository>();
         _claimTypeManager = GetRequiredService<IdentityClaimTypeManager>();
         _testData = GetRequiredService<IdentityTestData>();
+        _unitOfWorkManager = GetRequiredService<IUnitOfWorkManager>();
     }
 
     [Fact]
@@ -35,6 +38,21 @@ public class IdentityClaimTypeManager_Tests : AbpIdentityDomainTestBase
         await Assert.ThrowsAnyAsync<BusinessException>(async () => await _claimTypeManager.CreateAsync(
             new IdentityClaimType(
                 Guid.NewGuid(), "Age")));
+    }
+
+    [Fact]
+    public async Task Create_Name_Exist_In_The_Same_Unit_Of_Work_Should_Exception()
+    {
+        using (var uow = _unitOfWorkManager.Begin())
+        {
+            await _claimTypeManager.CreateAsync(new IdentityClaimType(Guid.NewGuid(), "Phone"));
+
+            await Assert.ThrowsAnyAsync<BusinessException>(async () => await _claimTypeManager.CreateAsync(
+                new IdentityClaimType(
+                    Guid.NewGuid(), "Phone")));
+
+            await uow.CompleteAsync();
+        }
     }
 
     [Fact]

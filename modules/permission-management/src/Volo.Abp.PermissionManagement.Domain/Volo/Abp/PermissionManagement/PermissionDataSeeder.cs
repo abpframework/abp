@@ -43,7 +43,8 @@ public class PermissionDataSeeder : IPermissionDataSeeder, ITransientDependency
                 {
                     return;
                 }
-                await PermissionGrantRepository.InsertManyAsync(permissions);
+                // Data seed contributors share one unit of work: save now so the next one sees these grants.
+                await PermissionGrantRepository.InsertManyAsync(permissions, autoSave: true);
             }
         }
     }
