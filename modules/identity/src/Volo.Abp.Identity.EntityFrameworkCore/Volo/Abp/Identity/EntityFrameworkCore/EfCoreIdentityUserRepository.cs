@@ -282,12 +282,12 @@ public class EfCoreIdentityUserRepository : EfCoreRepository<IIdentityDbContext,
                                      where userOrg.UserId == id
                                      select ou;
 
-        var orgUserRoleQuery = dbContext.Set<OrganizationUnitRole>()
+        var orgUserRoleQuery = await dbContext.Set<OrganizationUnitRole>()
             .Where(q => userOrganizationsQuery
             .Select(t => t.Id)
             .Contains(q.OrganizationUnitId))
             .Select(t => t.RoleId)
-            .ToArray();
+            .ToArrayAsync(GetCancellationToken(cancellationToken));
 
         var orgRoles = dbContext.Roles.Where(q => orgUserRoleQuery.Contains(q.Id));
         var resultQuery = query.Union(orgRoles);

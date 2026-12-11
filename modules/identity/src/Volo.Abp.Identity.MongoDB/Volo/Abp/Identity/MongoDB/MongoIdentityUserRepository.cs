@@ -570,10 +570,10 @@ public class MongoIdentityUserRepository : MongoDbRepository<IAbpIdentityMongoDb
 
         if (roleId.HasValue)
         {
-            var organizationUnitIds = (await GetQueryableAsync<OrganizationUnit>(cancellationToken))
+            var organizationUnitIds = await (await GetQueryableAsync<OrganizationUnit>(cancellationToken))
                 .Where(ou => ou.Roles.Any(r => r.RoleId == roleId.Value))
                 .Select(userOrganizationUnit => userOrganizationUnit.Id)
-                .ToList();
+                .ToListAsync(cancellationToken: cancellationToken);
 
             query = query.Where(identityUser => identityUser.Roles.Any(x => x.RoleId == roleId.Value) || identityUser.OrganizationUnits.Any(x => organizationUnitIds.Contains(x.OrganizationUnitId)));
         }

@@ -36,6 +36,7 @@ public class BlobStoringDatabaseEntityFrameworkCoreTestModule : AbpModule
             options.Configure(abpDbContextConfigurationContext =>
             {
                 abpDbContextConfigurationContext.UseSqlite();
+                abpDbContextConfigurationContext.DbContextOptions.AddInterceptors(new ReaderExecutionCapture());
             });
         });
     }

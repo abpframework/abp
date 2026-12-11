@@ -21,10 +21,24 @@ public class EfCoreDatabaseBlobRepository : EfCoreRepository<IBlobStoringDbConte
         string name,
         CancellationToken cancellationToken = default)
     {
-        return (await GetDbSetAsync())
-            .FirstOrDefault(
-            x => x.ContainerId == containerId && x.Name == name
-        );
+        // SqlClient reads large binary columns very slowly in async mode, so SQL Server keeps the synchronous query.
+        // See https://github.com/dotnet/SqlClient/issues/593
+        // Other providers read asynchronously: a synchronous query blocks a thread pool thread while it waits for
+        // a free connection, which can starve the thread pool when the connection pool is exhausted.
+        var dbContext = await GetDbContextAsync();
+        if (EfCoreDatabaseProviderHelper.GetDatabaseProviderOrNull(dbContext.Database.ProviderName) == EfCoreDatabaseProvider.SqlServer)
+        {
+            return (await GetDbSetAsync())
+                .FirstOrDefault(
+                x => x.ContainerId == containerId && x.Name == name
+            );
+        }
+
+        return await (await GetDbSetAsync())
+            .FirstOrDefaultAsync(
+                x => x.ContainerId == containerId && x.Name == name,
+                GetCancellationToken(cancellationToken)
+            );
     }
 
     public virtual async Task<bool> ExistsAsync(
