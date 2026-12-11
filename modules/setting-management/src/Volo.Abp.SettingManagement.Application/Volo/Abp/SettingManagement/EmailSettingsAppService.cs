@@ -96,8 +96,7 @@ public class EmailSettingsAppService : SettingManagementAppServiceBase, IEmailSe
     {
         foreach (var name in new[] { EmailSettingNames.Smtp.Host, EmailSettingNames.Smtp.Port, EmailSettingNames.Smtp.EnableSsl })
         {
-            if (!(await SettingManager.GetOrNullForCurrentTenantAsync(name, fallback: false)).IsNullOrEmpty() ||
-                (CurrentUser.Id.HasValue && !(await SettingManager.GetOrNullForCurrentUserAsync(name, fallback: false)).IsNullOrEmpty()))
+            if (!(await SettingManager.GetOrNullForCurrentTenantAsync(name, fallback: false)).IsNullOrEmpty())
             {
                 return true;
             }

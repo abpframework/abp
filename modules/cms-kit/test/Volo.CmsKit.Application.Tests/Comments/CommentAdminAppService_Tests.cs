@@ -1,12 +1,12 @@
-﻿using Volo.CmsKit.Permissions;
-using Volo.Abp.MultiTenancy;
-using Volo.Abp.Authorization.Permissions;
-using System.Linq;
+﻿using System.Linq;
 using System.Threading.Tasks;
 using Shouldly;
+using Volo.Abp.Authorization.Permissions;
 using Volo.Abp.Domain.Entities;
+using Volo.Abp.MultiTenancy;
 using Volo.Abp.SettingManagement;
 using Volo.CmsKit.Admin.Comments;
+using Volo.CmsKit.Permissions;
 using Xunit;
 
 namespace Volo.CmsKit.Comments;
@@ -54,7 +54,6 @@ public class CommentAdminAppService_Tests : CmsKitApplicationTestBase
     [Fact]
     public async Task Comment_Settings_Permission_Should_Be_Host_Only()
     {
-        // The comment settings are global, so tenants must not be able to change them.
         var permission = await GetRequiredService<IPermissionDefinitionManager>().GetAsync(CmsKitAdminPermissions.Comments.SettingManagement);
 
         permission.MultiTenancySide.ShouldBe(MultiTenancySides.Host);

@@ -76,9 +76,10 @@ public class MenuItemManager : CmsKitDomainServiceBase
                 throw new BusinessException(CmsKitErrorCodes.Menus.CannotMoveUnderItself);
             }
 
+            // A cycle saved by an earlier version makes the menu infinitely deep.
             if (!visited.Add(ancestor.Id))
             {
-                break;
+                CheckDepth(int.MaxValue);
             }
 
             level++;

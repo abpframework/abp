@@ -1,11 +1,10 @@
-﻿using Volo.Abp;
-using Microsoft.VisualStudio.TestPlatform.ObjectModel;
-using Shouldly;
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using Shouldly;
+using Volo.Abp;
 using Volo.Abp.Domain.Entities;
 using Volo.CmsKit.Admin.Menus;
 using Xunit;
@@ -175,6 +174,19 @@ public class MenuItemAdminAppService_Tests : CmsKitApplicationTestBase
 
         var exception = await Should.ThrowAsync<BusinessException>(() =>
             MenuAdminAppService.MoveMenuItemAsync(root.Id, new MenuItemMoveInput { NewParentId = parentId }));
+        exception.Code.ShouldBe(CmsKitErrorCodes.Menus.MaxDepthExceeded);
+    }
+
+    [Fact]
+    public async Task CreateAsync_Should_Not_Add_A_Menu_Item_Under_A_Cycle()
+    {
+        var first = Guid.NewGuid();
+        var second = Guid.NewGuid();
+        await MenuRepository.InsertAsync(new MenuItem(first, "First", "/first", parentId: second));
+        await MenuRepository.InsertAsync(new MenuItem(second, "Second", "/second", parentId: first));
+
+        var exception = await Should.ThrowAsync<BusinessException>(() =>
+            MenuAdminAppService.CreateAsync(new MenuItemCreateInput { DisplayName = "Child", ParentId = first }));
         exception.Code.ShouldBe(CmsKitErrorCodes.Menus.MaxDepthExceeded);
     }
 }

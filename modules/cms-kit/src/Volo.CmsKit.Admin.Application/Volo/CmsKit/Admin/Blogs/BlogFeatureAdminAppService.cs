@@ -39,7 +39,7 @@ public class BlogFeatureAdminAppService : CmsKitAdminAppServiceBase, IBlogFeatur
 
     public virtual async Task<List<BlogFeatureDto>> GetListAsync(Guid blogId)
     {
-        await CheckBlogExistsAsync(blogId);
+        await CheckBlogExistenceAsync(blogId);
 
         var blogFeatures = await BlogFeatureRepository.GetListAsync(blogId);
 
@@ -48,7 +48,7 @@ public class BlogFeatureAdminAppService : CmsKitAdminAppServiceBase, IBlogFeatur
 
     public virtual async Task SetAsync(Guid blogId, BlogFeatureInputDto dto)
     {
-        await CheckBlogExistsAsync(blogId);
+        await CheckBlogExistenceAsync(blogId);
 
         await BlogFeatureManager.SetAsync(blogId, dto.FeatureName, dto.IsEnabled);
     }
@@ -56,7 +56,7 @@ public class BlogFeatureAdminAppService : CmsKitAdminAppServiceBase, IBlogFeatur
     /// <summary>
     /// Blog features are not multi-tenant, so make sure the blog belongs to the current tenant.
     /// </summary>
-    protected virtual async Task CheckBlogExistsAsync(Guid blogId)
+    protected virtual async Task CheckBlogExistenceAsync(Guid blogId)
     {
         await BlogRepository.GetAsync(blogId);
     }

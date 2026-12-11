@@ -15,22 +15,22 @@ namespace Volo.Blogging.Posts
         public string UserName { get; set; }
 
         /// <summary>
-        /// Not set, because the writers of posts and comments are visible to anonymous users. Use <see cref="EmailHash"/> for avatars.
+        /// Not set, because the writers are visible to anonymous users. Use <see cref="EmailHash"/> for avatars.
         /// </summary>
         public string Email { get; set; }
 
         /// <summary>
-        /// Not set, because the writers of posts and comments are visible to anonymous users.
+        /// Not set.
         /// </summary>
         public bool EmailConfirmed { get; set; }
 
         /// <summary>
-        /// Not set, because the writers of posts and comments are visible to anonymous users.
+        /// Not set.
         /// </summary>
         public string PhoneNumber { get; set; }
 
         /// <summary>
-        /// Not set, because the writers of posts and comments are visible to anonymous users.
+        /// Not set.
         /// </summary>
         public bool PhoneNumberConfirmed { get; set; }
 

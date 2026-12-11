@@ -1,3 +1,4 @@
+using System;
 using Riok.Mapperly.Abstractions;
 using Volo.Abp.Mapperly;
 using Volo.Blogging.Blogs;
@@ -100,17 +101,12 @@ public partial class BlogUserToBlogUserDtoMapper : MapperBase<BlogUser, BlogUser
 
     public override void AfterMap(BlogUser source, BlogUserDto destination)
     {
-        destination.EmailHash = BlogUserEmailHashHelper.Compute(source.Email);
-    }
-}
-
-// Not a member of the mapper, so that Mapperly doesn't use it to map every string property.
-internal static class BlogUserEmailHashHelper
-{
-    public static string Compute(string email)
-    {
-        var bytes = System.Security.Cryptography.MD5.HashData(System.Text.Encoding.UTF8.GetBytes((email ?? string.Empty).Trim().ToLowerInvariant()));
-        return System.Convert.ToHexString(bytes).ToLowerInvariant();
+        // The writers are visible to everyone, so only the Gravatar hash of the email is returned.
+        destination.Email = null;
+        destination.EmailConfirmed = false;
+        destination.PhoneNumber = null;
+        destination.PhoneNumberConfirmed = false;
+        destination.EmailHash = (source.Email ?? string.Empty).Trim().ToLower().ToMd5().ToLower();
     }
 }
     
