@@ -47,6 +47,19 @@ public class PageManager_Test : CmsKitDomainTestBase
     }
 
     [Fact]
+    public async Task CreateAsync_ShouldThrowException_WithUnnormalizedExistingSlug()
+    {
+        var title = "My awesome page";
+        var slug = "Imagine Dragons Believer Lyrics"; // Normalizes to testData.Page_1_Slug
+        var content = "<h1>My Awesome Page</h1><p>This is my awesome page content!</p>";
+
+        var exception = await Should.ThrowAsync<PageSlugAlreadyExistsException>(async () =>
+                            await pageManager.CreateAsync(title, slug, content));
+
+        exception.ShouldNotBeNull();
+    }
+
+    [Fact]
     public async Task SetSlugAsync_ShouldWorkProperly_WithNonExistingSlug()
     {
         var newSlug = "freshly-generated-new-slug";
@@ -67,6 +80,29 @@ public class PageManager_Test : CmsKitDomainTestBase
                             await pageManager.SetSlugAsync(page, newSlug));
 
         exception.ShouldNotBeNull();
+    }
+
+    [Fact]
+    public async Task SetSlugAsync_ShouldThrowException_WithUnnormalizedExistingSlug()
+    {
+        var newSlug = "Imagine Dragons Believer Lyrics 2"; // Normalizes to testData.Page_2_Slug
+        var page = await pageRepository.GetAsync(testData.Page_1_Id);
+
+        var exception = await Should.ThrowAsync<PageSlugAlreadyExistsException>(async () =>
+                            await pageManager.SetSlugAsync(page, newSlug));
+
+        exception.ShouldNotBeNull();
+    }
+
+    [Fact]
+    public async Task SetSlugAsync_ShouldWorkProperly_WhenNewSlugNormalizesToCurrentSlug()
+    {
+        var page = await pageRepository.GetAsync(testData.Page_1_Id);
+
+        await Should.NotThrowAsync(async () =>
+            await pageManager.SetSlugAsync(page, "Imagine Dragons Believer Lyrics"));
+
+        page.Slug.ShouldBe(testData.Page_1_Slug);
     }
 
     [Fact]
