@@ -119,4 +119,81 @@ public class EntityTagManager_Tests : CmsKitDomainTestBase
         tags.ShouldNotBeEmpty();
         tags.ForEach(tag => entityTags.Contains(tag.Name));
     }
+
+    [Fact]
+    public async Task SetEntityTagsAsync_ShouldTrimLeadingAndTrailingWhitespace()
+    {
+        await _entityTagManager.SetEntityTagsAsync(
+            _cmsKitTestData.EntityType1,
+            _cmsKitTestData.EntityId1,
+            new List<string> { "  trimmed-tag  " });
+
+        var tags = await _tagRepository.GetAllRelatedTagsAsync(_cmsKitTestData.EntityType1, _cmsKitTestData.EntityId1);
+
+        tags.Count.ShouldBe(1);
+        tags[0].Name.ShouldBe("trimmed-tag");
+        (await _tagRepository.AnyAsync(_cmsKitTestData.EntityType1, "  trimmed-tag  ")).ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task SetEntityTagsAsync_ShouldPreserveWhitespaceInsideTagNames()
+    {
+        await _entityTagManager.SetEntityTagsAsync(
+            _cmsKitTestData.EntityType1,
+            _cmsKitTestData.EntityId1,
+            new List<string> { " my  tag " });
+
+        var tags = await _tagRepository.GetAllRelatedTagsAsync(_cmsKitTestData.EntityType1, _cmsKitTestData.EntityId1);
+
+        tags.Count.ShouldBe(1);
+        tags[0].Name.ShouldBe("my  tag");
+    }
+
+    [Fact]
+    public async Task SetEntityTagsAsync_ShouldNotCreateNewTag_WhenNameDiffersOnlyByWhitespace()
+    {
+        await _entityTagManager.SetEntityTagsAsync(
+            _cmsKitTestData.EntityType1,
+            _cmsKitTestData.EntityId1,
+            new List<string> { "abp" });
+
+        await _entityTagManager.SetEntityTagsAsync(
+            _cmsKitTestData.EntityType1,
+            _cmsKitTestData.EntityId1,
+            new List<string> { " abp" });
+
+        var tags = await _tagRepository.GetAllRelatedTagsAsync(_cmsKitTestData.EntityType1, _cmsKitTestData.EntityId1);
+
+        tags.Count.ShouldBe(1);
+        tags[0].Name.ShouldBe("abp");
+        (await _tagRepository.AnyAsync(_cmsKitTestData.EntityType1, " abp")).ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task SetEntityTagsAsync_ShouldSkipNullEmptyAndWhitespaceOnlyTags()
+    {
+        await _entityTagManager.SetEntityTagsAsync(
+            _cmsKitTestData.EntityType1,
+            _cmsKitTestData.EntityId1,
+            new List<string> { "valid-tag", "", null, "   " });
+
+        var tags = await _tagRepository.GetAllRelatedTagsAsync(_cmsKitTestData.EntityType1, _cmsKitTestData.EntityId1);
+
+        tags.Count.ShouldBe(1);
+        tags[0].Name.ShouldBe("valid-tag");
+    }
+
+    [Fact]
+    public async Task SetEntityTagsAsync_ShouldCollapseDuplicatesAfterTrimming()
+    {
+        await _entityTagManager.SetEntityTagsAsync(
+            _cmsKitTestData.EntityType1,
+            _cmsKitTestData.EntityId1,
+            new List<string> { "dup-tag", " dup-tag ", "dup-tag" });
+
+        var tags = await _tagRepository.GetAllRelatedTagsAsync(_cmsKitTestData.EntityType1, _cmsKitTestData.EntityId1);
+
+        tags.Count.ShouldBe(1);
+        tags[0].Name.ShouldBe("dup-tag");
+    }
 }
