@@ -25,7 +25,7 @@ public class EntityTagSetDto : IValidatableObject
 
         foreach (var tag in Tags)
         {
-            if (tag.Length > TagConsts.MaxNameLength)
+            if (tag != null && tag.Length > TagConsts.MaxNameLength)
             {
                 yield return new ValidationResult(
                     l[

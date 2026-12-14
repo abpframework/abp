@@ -63,6 +63,12 @@ public class EntityTagManager : DomainService
 
     public async Task SetEntityTagsAsync(string entityType, string entityId, List<string> tags)
     {
+        tags = tags
+            .Where(x => !x.IsNullOrWhiteSpace())
+            .Select(x => x.Trim())
+            .Distinct()
+            .ToList();
+
         var existingTags =
           await TagRepository.GetAllRelatedTagsAsync(entityType, entityId);
 
