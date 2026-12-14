@@ -126,6 +126,20 @@ public class PageAdminAppService_Tests : CmsKitApplicationTestBase
     }
 
     [Fact]
+    public async Task ShouldNotCreateUnnormalizedExistUrlAsync()
+    {
+        var dto = new CreatePageInputDto
+        {
+            Title = "test",
+            Slug = "Imagine Dragons Believer Lyrics" // Normalizes to _data.Page_1_Slug
+        };
+
+        var exception = await Should.ThrowAsync<PageSlugAlreadyExistsException>(async () => await _pageAdminAppService.CreateAsync(dto));
+
+        exception.Code.ShouldBe(CmsKitErrorCodes.Pages.SlugAlreadyExist);
+    }
+
+    [Fact]
     public async Task ShouldUpdatePageAsync()
     {
         var dto = new UpdatePageInputDto

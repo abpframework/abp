@@ -43,7 +43,9 @@ public class PageManager : DomainService
 
     public virtual async Task SetSlugAsync(Page page, [NotNull] string newSlug)
     {
-        if (page.Slug != newSlug)
+        Check.NotNullOrEmpty(newSlug, nameof(newSlug));
+
+        if (page.Slug != SlugNormalizer.Normalize(newSlug))
         {
             await CheckPageSlugAsync(newSlug);
             page.SetSlug(newSlug);
@@ -89,9 +91,11 @@ public class PageManager : DomainService
 
     protected virtual async Task CheckPageSlugAsync(string slug)
     {
-        if (await PageRepository.ExistsAsync(slug))
+        var normalizedSlug = SlugNormalizer.Normalize(slug);
+
+        if (await PageRepository.ExistsAsync(normalizedSlug))
         {
-            throw new PageSlugAlreadyExistsException(slug);
+            throw new PageSlugAlreadyExistsException(normalizedSlug);
         }
     }
 }
