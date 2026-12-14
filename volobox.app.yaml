@@ -1,0 +1,15 @@
+version: 1
+name: abp
+
+prep:
+  # The repository needs .NET SDK 11 (global.json); install it when the sandbox only has 10.
+  - name: sdk
+    run: dotnet --list-sdks | grep -q '^11\.' || (curl -fsSL https://dot.net/v1/dotnet-install.sh -o /tmp/dotnet-install.sh && sudo bash /tmp/dotnet-install.sh --version 11.0.100 --install-dir "$(dirname "$(readlink -f "$(command -v dotnet)")")" --no-path && dotnet --list-sdks | grep -q '^11\.')
+  - name: restore
+    run: dotnet restore modules/cms-kit/test/Volo.CmsKit.Domain.Tests/Volo.CmsKit.Domain.Tests.csproj
+    dependsOn: [sdk]
+
+# Checks an agent's change must pass before Volobox opens its pull request.
+verify:
+  - run: dotnet build modules/cms-kit/test/Volo.CmsKit.Domain.Tests/Volo.CmsKit.Domain.Tests.csproj --no-restore -v q --nologo
+  - run: dotnet test modules/cms-kit/test/Volo.CmsKit.Domain.Tests/Volo.CmsKit.Domain.Tests.csproj --no-build -v q --nologo
