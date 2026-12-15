@@ -59,7 +59,7 @@
     "Menu:CMS": "CMS",
     "Menus": "Meniuri",
     "MenuDeletionConfirmationMessage": "Meniul '{0}' va fi şters. Sunteţi sigur(ă)?",
-    "MenuItemDeletionConfirmationMessage": "Sunteţi sigur(ă) că vreţi să ştergeţi acest element de meniu?",
+    "MenuItemDeletionConfirmationMessage": "Sunteţi sigur(ă) că vreţi să ştergeţi elementul de meniu '{0}'?",
     "MenuItemMoveConfirmMessage": "Sunteţi sigur că vreţi să mutaţi '{0}' sub '{1}'?",
     "MenuItems": "Elementele meniului",
     "Message": "Mesaj",

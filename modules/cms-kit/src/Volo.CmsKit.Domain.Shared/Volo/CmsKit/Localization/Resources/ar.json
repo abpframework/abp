@@ -71,7 +71,7 @@
     "Menu:CMS": "CMS",
     "Menus": "القوائم",
     "MenuDeletionConfirmationMessage": "سيتم حذف القائمة \"{0}\". هل أنت متأكد؟",
-    "MenuItemDeletionConfirmationMessage": "هل أنت متأكد من حذف عنصر القائمة هذا؟",
+    "MenuItemDeletionConfirmationMessage": "هل أنت متأكد من حذف عنصر القائمة \"{0}\"؟",
     "MenuItemMoveConfirmMessage": "هل أنت متأكد من أنك تريد نقل \"{0}\" إلى \"{1}\"؟",
     "MenuItems": "عناصر القائمة",
     "Message": "رسالة",
