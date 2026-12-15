@@ -59,7 +59,7 @@
     "Menu:CMS": "CMS",
     "Menus": "Izbornici",
     "MenuDeletionConfirmationMessage": "Izbornik &#39;{0}&#39; bit će izbrisan. Jesi li siguran?",
-    "MenuItemDeletionConfirmationMessage": "Jeste li sigurni da želite izbrisati ovu stavku izbornika?",
+    "MenuItemDeletionConfirmationMessage": "Jeste li sigurni da želite izbrisati stavku izbornika &#39;{0}&#39;?",
     "MenuItemMoveConfirmMessage": "Jeste li sigurni da želite premjestiti &#39;{0}&#39; ispod &#39;{1}&#39;?",
     "MenuItems": "Stavke izbornika",
     "Message": "Poruka",

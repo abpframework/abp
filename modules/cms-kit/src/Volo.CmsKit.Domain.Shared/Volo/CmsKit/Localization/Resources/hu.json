@@ -59,7 +59,7 @@
     "Menu:CMS": "CMS",
     "Menus": "Menük",
     "MenuDeletionConfirmationMessage": "A(z) „{0}” menü törlésre kerül. biztos vagy ebben?",
-    "MenuItemDeletionConfirmationMessage": "Biztosan törli ezt a menüpontot?",
+    "MenuItemDeletionConfirmationMessage": "Biztosan törli a(z) „{0}” menüpontot?",
     "MenuItemMoveConfirmMessage": "Biztosan át szeretné helyezni a(z) „{0}” elemet a(z) „{1}” alá?",
     "MenuItems": "Menüpontok",
     "Message": "Üzenet",

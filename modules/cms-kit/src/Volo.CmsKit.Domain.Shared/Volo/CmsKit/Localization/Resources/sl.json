@@ -59,7 +59,7 @@
     "Menu:CMS": "CMS",
     "Menus": "Meniji",
     "MenuDeletionConfirmationMessage": "Meni »{0}« bo izbrisan. Ali si prepričan?",
-    "MenuItemDeletionConfirmationMessage": "Ali ste prepričani, da želite izbrisati ta element menija?",
+    "MenuItemDeletionConfirmationMessage": "Ali ste prepričani, da želite izbrisati element menija »{0}«?",
     "MenuItemMoveConfirmMessage": "Ali ste prepričani, da želite premakniti »{0}« pod »{1}«?",
     "MenuItems": "Elementi menija",
     "Message": "Sporočilo",

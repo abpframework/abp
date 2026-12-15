@@ -59,7 +59,7 @@
     "Menu:CMS": "CMS",
     "Menus": "Menüler",
     "MenuDeletionConfirmationMessage": "'{0}' isimli menü silinecek. Emin misiniz?",
-    "MenuItemDeletionConfirmationMessage": "Bu menü elemanını silmek istediğinize emin misiniz?",
+    "MenuItemDeletionConfirmationMessage": "'{0}' isimli menü elemanını silmek istediğinize emin misiniz?",
     "MenuItemMoveConfirmMessage": "'{0}' ögesini '{1}' ögesinin altına taşımak istediğinize emin misiniz?",
     "MenuItems": "Menü Elemanları",
     "Message": "Mesaj",
