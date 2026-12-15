@@ -61,48 +61,48 @@
     "@abp/popper.js" "~11.0.1"
     bootstrap "^5.3.8"
 
-"@abp/clipboard@~11.0.1":
-  version "11.0.1"
-  resolved "https://registry.yarnpkg.com/@abp/clipboard/-/clipboard-11.0.1.tgz#ec41e989d8cdc935d7e2468b8d58ff77022896ef"
-  integrity sha512-zuvBBXNHG3bXNEP2SZupoZSLJ32aCCQkf+fsunVl6NtW5exCeJsrZ/k50ep4H74lQTElM+cZoUf+nSL/8ExB6w==
+"@abp/clipboard@~11.1.0-rc.1":
+  version "11.1.0-rc.1"
+  resolved "https://registry.yarnpkg.com/@abp/clipboard/-/clipboard-11.1.0-rc.1.tgz#cf7d1e6dcace252416883be1ed3dc70419405602"
+  integrity sha512-o/HpGAEo04dW2u9iFZIHNnL7NQQunk3p3Z7ooFTEmWXs0pfRW3cXoJA8m1yRK/xVGgw3bUOLJRxryanP0jYvgQ==
   dependencies:
-    "@abp/core" "~11.0.1"
+    "@abp/core" "~11.1.0-rc.1"
     clipboard "^2.0.11"
 
-"@abp/cms-kit.admin@~11.0.1":
-  version "11.0.1"
-  resolved "https://registry.yarnpkg.com/@abp/cms-kit.admin/-/cms-kit.admin-11.0.1.tgz#7fc65000039055b18632b7cbe1dd5e11fb31e559"
-  integrity sha512-wRFqQgU89YMhK9tJrHKQpF1zWqCfiyGuvW5J4wG+6cGzvkrC79G4miKb8ICvhDaXMb78mTq/ASdIkLgx/amy8g==
+"@abp/cms-kit.admin@~11.1.0-rc.1":
+  version "11.1.0-rc.1"
+  resolved "https://registry.yarnpkg.com/@abp/cms-kit.admin/-/cms-kit.admin-11.1.0-rc.1.tgz#36f886698a5b087a86894a4f9de69e43b8bf991d"
+  integrity sha512-1MXu4djfxQXaPew8GVzaQIBAOaTyEqqVqRFzhUOeggc4vBPL9dvebGbALgVUm5IQtzUv3rZ03ngLX2puq5X0BQ==
   dependencies:
-    "@abp/codemirror" "~11.0.1"
-    "@abp/jstree" "~11.0.1"
-    "@abp/markdown-it" "~11.0.1"
-    "@abp/slugify" "~11.0.1"
-    "@abp/tui-editor" "~11.0.1"
-    "@abp/uppy" "~11.0.1"
+    "@abp/codemirror" "~11.1.0-rc.1"
+    "@abp/jstree" "~11.1.0-rc.1"
+    "@abp/markdown-it" "~11.1.0-rc.1"
+    "@abp/slugify" "~11.1.0-rc.1"
+    "@abp/tui-editor" "~11.1.0-rc.1"
+    "@abp/uppy" "~11.1.0-rc.1"
 
-"@abp/cms-kit.public@~11.0.1":
-  version "11.0.1"
-  resolved "https://registry.yarnpkg.com/@abp/cms-kit.public/-/cms-kit.public-11.0.1.tgz#6bc0d617a4179630e0c514d88dc29c6db1a80e7c"
-  integrity sha512-oXeuHGfmKK6AEqH9b/2XvEXdkeJzXgn40tQp3olUS/MHV6WbrwWe1Xz90M4Sl9Y7SnOh0pHu/pdNQSDLlzasSA==
+"@abp/cms-kit.public@~11.1.0-rc.1":
+  version "11.1.0-rc.1"
+  resolved "https://registry.yarnpkg.com/@abp/cms-kit.public/-/cms-kit.public-11.1.0-rc.1.tgz#fe7b46d37b6e0ae8c75fbcbe378138e6a0e6708d"
+  integrity sha512-Ab8d7zRljQwTqRcqBiZxgkjJ8r2h0nSR7Mlow9qb6QGjuHJwuzxoX2WW8y/J6/aezi+CkWqSyxoA+FqiC6weVw==
   dependencies:
-    "@abp/highlight.js" "~11.0.1"
-    "@abp/star-rating-svg" "~11.0.1"
+    "@abp/highlight.js" "~11.1.0-rc.1"
+    "@abp/star-rating-svg" "~11.1.0-rc.1"
 
-"@abp/cms-kit@11.0.1":
-  version "11.0.1"
-  resolved "https://registry.yarnpkg.com/@abp/cms-kit/-/cms-kit-11.0.1.tgz#d1e131b2e82e38d53e6d029a9b65487c01782746"
-  integrity sha512-AKSaUcECnW9BrTZc8F1KZYt4soZ2E365yfRJ6g2Q6/aoIeu0vn0Tq9othU+kZPczBjqM6rFTIyGXAD245ps81w==
+"@abp/cms-kit@11.1.0-rc.1":
+  version "11.1.0-rc.1"
+  resolved "https://registry.yarnpkg.com/@abp/cms-kit/-/cms-kit-11.1.0-rc.1.tgz#82e89c705fa6819a536b33340d2343f65c0c5a55"
+  integrity sha512-koHN3MEHlosHwrsVy5qwvKHiMMkJP+GDcjhe4hLvGEIQodIvQf2lOhAbmquc1OqRNrzXzhNpbkyr1wt4sQ+Mig==
   dependencies:
-    "@abp/cms-kit.admin" "~11.0.1"
-    "@abp/cms-kit.public" "~11.0.1"
+    "@abp/cms-kit.admin" "~11.1.0-rc.1"
+    "@abp/cms-kit.public" "~11.1.0-rc.1"
 
-"@abp/codemirror@~11.0.1":
-  version "11.0.1"
-  resolved "https://registry.yarnpkg.com/@abp/codemirror/-/codemirror-11.0.1.tgz#5f0b0d0a25c21b0620d3906c7ae0dc334c4a751f"
-  integrity sha512-dtqA9X8ODuGPgiRQ2EUUa2XsCQAnhtfkWRuPg95bvkyAkbHAFCHRw/lat7WtNSdJSPG4e0+34FkY0GTeKeYdwA==
+"@abp/codemirror@~11.1.0-rc.1":
+  version "11.1.0-rc.1"
+  resolved "https://registry.yarnpkg.com/@abp/codemirror/-/codemirror-11.1.0-rc.1.tgz#bcfc5e951b8216bd0d834a99130fd879d5a8afab"
+  integrity sha512-SRFWWRB1WtAJ6BL5mjtmnh/okgaJMMJoO5N/YUdVz39EpM65OzfQ6wGVl0w3SgnLnXVgiNe/zeJJKR0Z1xHerg==
   dependencies:
-    "@abp/core" "~11.0.1"
+    "@abp/core" "~11.1.0-rc.1"
     "@codemirror/lang-css" "^6.0.0"
     "@codemirror/lang-javascript" "^6.0.0"
     "@codemirror/state" "^6.0.0"
@@ -115,6 +115,13 @@
   integrity sha512-U40o8m8n5DQQXp55rikx2l2xW35/sdOW1jqqD1u0aWmqlhZLjzNp+GE8VOmT4On/hAq4Sv+lrYvcJ64fKm0kvg==
   dependencies:
     "@abp/utils" "~11.0.1"
+
+"@abp/core@~11.1.0-rc.1":
+  version "11.1.0-rc.1"
+  resolved "https://registry.yarnpkg.com/@abp/core/-/core-11.1.0-rc.1.tgz#bc943d2871ec1bf325cc1e3443bf0bc9825c0f77"
+  integrity sha512-04k/YtkK8k05D+KVrj8OPh5NEjEJnY0gO4azKJFogLaeF01Eyl+oo7+4WI67sBYgxJlXzYl0W85fHmd81RHj7w==
+  dependencies:
+    "@abp/utils" "~11.1.0-rc.1"
 
 "@abp/datatables.net-bs5@~11.0.1":
   version "11.0.1"
@@ -140,12 +147,12 @@
     "@abp/core" "~11.0.1"
     "@fortawesome/fontawesome-free" "^7.0.1"
 
-"@abp/highlight.js@~11.0.1":
-  version "11.0.1"
-  resolved "https://registry.yarnpkg.com/@abp/highlight.js/-/highlight.js-11.0.1.tgz#7ce0d3283bd9ed6ecea555c44ba9600906c66400"
-  integrity sha512-rXOd8J0zIPckWOUkZfl7oq6Pr8NbpUT74+iuMoyxhTCtuEvp7nAhxau4xrmRum47JmfpVjKsuzx+qZ60j7lMhg==
+"@abp/highlight.js@~11.1.0-rc.1":
+  version "11.1.0-rc.1"
+  resolved "https://registry.yarnpkg.com/@abp/highlight.js/-/highlight.js-11.1.0-rc.1.tgz#581529338dd777261a79773e7fe0a28c30a05f02"
+  integrity sha512-SQMvo51aSxhKOtqcyeBKiBsPHVRxEsLHZfTQPNMbCNGwworzSlbGo8fyj2M9kw0jXyY3iEWdAQlyX0UXkIUUig==
   dependencies:
-    "@abp/core" "~11.0.1"
+    "@abp/core" "~11.1.0-rc.1"
     "@highlightjs/cdn-assets" "~11.11.1"
 
 "@abp/jquery-validation-unobtrusive@~11.0.1":
@@ -172,12 +179,20 @@
     "@abp/core" "~11.0.1"
     jquery "~4.0.0"
 
-"@abp/jstree@~11.0.1":
-  version "11.0.1"
-  resolved "https://registry.yarnpkg.com/@abp/jstree/-/jstree-11.0.1.tgz#7a0d4bb7d5a36caae990d52be80da6d47405ef1d"
-  integrity sha512-6LtiNV4P4GLB/Je3LHDtq8pqvvhpbgH1cY524SLBvM+yZag3sw9QkARY5ftGRsPEcf3YQaii8AhlTK4yunYdRg==
+"@abp/jquery@~11.1.0-rc.1":
+  version "11.1.0-rc.1"
+  resolved "https://registry.yarnpkg.com/@abp/jquery/-/jquery-11.1.0-rc.1.tgz#bdec9f96726c8a1830a5c27d8fd26bccb4450e20"
+  integrity sha512-7C35TVfezC3AfXc8PbU7YJkCxFt6+v1ldyfyGAWFyMXG2vvYRm6VV/UQOUizZikyLYVPo7WCucxRoqd3BktxUQ==
   dependencies:
-    "@abp/jquery" "~11.0.1"
+    "@abp/core" "~11.1.0-rc.1"
+    jquery "~4.0.0"
+
+"@abp/jstree@~11.1.0-rc.1":
+  version "11.1.0-rc.1"
+  resolved "https://registry.yarnpkg.com/@abp/jstree/-/jstree-11.1.0-rc.1.tgz#d46d2edea0c99befe37ae1aaae052b471ff25c38"
+  integrity sha512-xeR4huoZkRkP2X2ew2cekndza99C9c7ggyxf3g06UXWND0yTcaVOPcjmExu3kxZ88Rg44qXGM4Kc+GEjZy08Fg==
+  dependencies:
+    "@abp/jquery" "~11.1.0-rc.1"
     jstree "^3.3.17"
 
 "@abp/lodash@~11.0.1":
@@ -196,12 +211,12 @@
     "@abp/core" "~11.0.1"
     luxon "^3.7.2"
 
-"@abp/markdown-it@~11.0.1":
-  version "11.0.1"
-  resolved "https://registry.yarnpkg.com/@abp/markdown-it/-/markdown-it-11.0.1.tgz#6cae16ec908b6903ab15a4211da6af3d4ff8e085"
-  integrity sha512-/Chy9yJ9sYaN5oTvSaYdhS9CceTGjLBcMSVStwoYwI+Jdou7ZRJ9rkYA32AfYs7O0w/2j6ZqzPg/HqF1euiKOA==
+"@abp/markdown-it@~11.1.0-rc.1":
+  version "11.1.0-rc.1"
+  resolved "https://registry.yarnpkg.com/@abp/markdown-it/-/markdown-it-11.1.0-rc.1.tgz#15d40fc19c163469b0315ec91f50beb1b27074b4"
+  integrity sha512-OyuhOurGzDvfTP2F+fT3aUBboxl9XZ24/gInpRTjUCIw/NmsjDi+K+RZ53gNuFp9cTcdRy5QlGm4+05dIEvRdg==
   dependencies:
-    "@abp/core" "~11.0.1"
+    "@abp/core" "~11.1.0-rc.1"
     markdown-it "^14.1.0"
 
 "@abp/moment@~11.0.1":
@@ -219,13 +234,13 @@
     "@abp/core" "~11.0.1"
     "@popperjs/core" "^2.11.8"
 
-"@abp/prismjs@~11.0.1":
-  version "11.0.1"
-  resolved "https://registry.yarnpkg.com/@abp/prismjs/-/prismjs-11.0.1.tgz#71cc9acb731e62d4c58d1df6ec50139bec24bf8d"
-  integrity sha512-z7bZoZtnhEVUAcmfUJrl0PBFmElbVofy82//iANViS+2p1NPoy4jumX+GTPAGB8ycQphnxHXHFh4WpSgaTftbw==
+"@abp/prismjs@~11.1.0-rc.1":
+  version "11.1.0-rc.1"
+  resolved "https://registry.yarnpkg.com/@abp/prismjs/-/prismjs-11.1.0-rc.1.tgz#c7b20e25d30f4ae10271599d3ca60a7a8bd72117"
+  integrity sha512-6bxxzMRq08ApuFzgn9zRu/0A/b3lUpW2w3wf0GM90Jdd6L+iB4SOY9L4y9MP+SSYuJ7phLZha00u7klxK601bA==
   dependencies:
-    "@abp/clipboard" "~11.0.1"
-    "@abp/core" "~11.0.1"
+    "@abp/clipboard" "~11.1.0-rc.1"
+    "@abp/core" "~11.1.0-rc.1"
     prismjs "^1.30.0"
 
 "@abp/select2@~11.0.1":
@@ -236,19 +251,19 @@
     "@abp/core" "~11.0.1"
     select2 "4.2.0"
 
-"@abp/slugify@~11.0.1":
-  version "11.0.1"
-  resolved "https://registry.yarnpkg.com/@abp/slugify/-/slugify-11.0.1.tgz#ba997c0d01038e218eda2f58f530918cbe47a4b8"
-  integrity sha512-K3GchvVoKQR5esPr76lk0kBvEYlh/W0hnSAGTukkXj4Sgjx4CIMDU0Nbp8wKyXo+5oS+M5G6Pjv/4nlETnru+A==
+"@abp/slugify@~11.1.0-rc.1":
+  version "11.1.0-rc.1"
+  resolved "https://registry.yarnpkg.com/@abp/slugify/-/slugify-11.1.0-rc.1.tgz#7d025b788906fb197f649f6871a22b1a293a8afa"
+  integrity sha512-RLM0f6C64fBrpJ6JUgXgZXD2b83g6ALP9xuVi6CYLMmzHQPxZCjNmDTmLfy1birl7kCvcvNpFhG6VW4sdD+aHA==
   dependencies:
     slugify "^1.6.6"
 
-"@abp/star-rating-svg@~11.0.1":
-  version "11.0.1"
-  resolved "https://registry.yarnpkg.com/@abp/star-rating-svg/-/star-rating-svg-11.0.1.tgz#1ac8af49a0da25b5ff6252fdb1fadea50cadd5c0"
-  integrity sha512-CR5GECxtT0YAUWlBHxG4gLfQ66GxCSknhD6x8jjF2JV54du5tuKup682KGZcSgcHDR2J4ttJGLWPOXFjWrihFw==
+"@abp/star-rating-svg@~11.1.0-rc.1":
+  version "11.1.0-rc.1"
+  resolved "https://registry.yarnpkg.com/@abp/star-rating-svg/-/star-rating-svg-11.1.0-rc.1.tgz#d7850483ca66583a19067ef2cdb934597a2a8551"
+  integrity sha512-bCMmrhqRCL+KoBmhD/2Q7BmzzeELFrI4cS5gjcWLTj7goTNQxkfsRdNS3y+gNSDebThQ/CrBkoSqaQ9FOtcKNA==
   dependencies:
-    "@abp/jquery" "~11.0.1"
+    "@abp/jquery" "~11.1.0-rc.1"
     star-rating-svg "^3.5.0"
 
 "@abp/sweetalert2@~11.0.1":
@@ -267,26 +282,33 @@
     "@abp/jquery" "~11.0.1"
     timeago.js "^4.0.2"
 
-"@abp/tui-editor@~11.0.1":
-  version "11.0.1"
-  resolved "https://registry.yarnpkg.com/@abp/tui-editor/-/tui-editor-11.0.1.tgz#4ad40f633fcb55b42f5d6578948f85dfcd3c2b2e"
-  integrity sha512-hksNLG5WQ40fWxLPCxqO7mrvBol6b92bnlNZ+AOBgS/CrHYt/SE7niCK0fBmMSvs37nSOxTCWL5emhD2hZ/VZQ==
+"@abp/tui-editor@~11.1.0-rc.1":
+  version "11.1.0-rc.1"
+  resolved "https://registry.yarnpkg.com/@abp/tui-editor/-/tui-editor-11.1.0-rc.1.tgz#52b8cfb698fe38a1f1cc548249af0161dd7b0be7"
+  integrity sha512-EvAe97xbiJ6iPssGcSB6uw49IETxXl8VatiowkxutXrDTi24gTDln/7GtFmOcKxNK9yJxHNLMVhJBmgRFJssxA==
   dependencies:
-    "@abp/jquery" "~11.0.1"
-    "@abp/prismjs" "~11.0.1"
+    "@abp/jquery" "~11.1.0-rc.1"
+    "@abp/prismjs" "~11.1.0-rc.1"
 
-"@abp/uppy@~11.0.1":
-  version "11.0.1"
-  resolved "https://registry.yarnpkg.com/@abp/uppy/-/uppy-11.0.1.tgz#023ac2e94d23a9115dc4cc4a62ee1656a5194cae"
-  integrity sha512-DDxIgY7Pvdtt8pZsoYY0mCZ8Ny4LSm67l/LDEraBeHjaOV8VIZktU0jEyfYaJlck9pL5JBjg1Pagu8CqNYHA4A==
+"@abp/uppy@~11.1.0-rc.1":
+  version "11.1.0-rc.1"
+  resolved "https://registry.yarnpkg.com/@abp/uppy/-/uppy-11.1.0-rc.1.tgz#8261ef8ddf35994944aee4ecf2729924083a1827"
+  integrity sha512-NIZvNHIZHc19NWVZvzSPkfGTrto+k8ri8/ub+Y2G7xHlHV9bOVOZGmsIya8XS05HhrHxZkFGJfi6sbsQYBV+cg==
   dependencies:
-    "@abp/core" "~11.0.1"
+    "@abp/core" "~11.1.0-rc.1"
     uppy "^5.1.2"
 
 "@abp/utils@~11.0.1":
   version "11.0.1"
   resolved "https://registry.yarnpkg.com/@abp/utils/-/utils-11.0.1.tgz#06017787ac99e2d34b2a22a8a720e5c76c4da5aa"
   integrity sha512-RtsLV+r+8MHezcCciMafxwRvmQxg9xE+fV3RsZbkltN4W0APNtH0H8qF7WE3wL56qq1G5wPWVyx2WVtdHy2gcA==
+  dependencies:
+    just-compare "^2.3.0"
+
+"@abp/utils@~11.1.0-rc.1":
+  version "11.1.0-rc.1"
+  resolved "https://registry.yarnpkg.com/@abp/utils/-/utils-11.1.0-rc.1.tgz#8fd3dd315c88e0a3018f9ae52ae1384a5f78f848"
+  integrity sha512-2x66FKJsaRCwHvgqv1fiGIwqEdOoGt1wsGKMWfQMfN4WZO2J90ugPpB1hdetTkwdmp98SwXxW86HnKo2EAn+DA==
   dependencies:
     just-compare "^2.3.0"
 
