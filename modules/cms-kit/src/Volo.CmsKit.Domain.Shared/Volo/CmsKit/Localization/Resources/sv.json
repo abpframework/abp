@@ -67,7 +67,7 @@
     "Menu:CMS": "CMS",
     "Menus": "Menyer",
     "MenuDeletionConfirmationMessage": "Menyn \"{0}\" kommer att raderas. Är du säker på det?",
-    "MenuItemDeletionConfirmationMessage": "Är du säker på att du vill ta bort det här menyalternativet?",
+    "MenuItemDeletionConfirmationMessage": "Är du säker på att du vill ta bort menyalternativet \"{0}\"?",
     "MenuItemMoveConfirmMessage": "Är du säker på att du vill flytta '{0}' under '{1}'?",
     "MenuItems": "Menyalternativ",
     "Message": "Meddelande",

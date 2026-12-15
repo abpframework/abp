@@ -59,7 +59,7 @@
     "Menu:CMS": "CMS",
     "Menus": "菜单",
     "MenuDeletionConfirmationMessage": "菜单\"{0}\"将被删除。你确定吗？",
-    "MenuItemDeletionConfirmationMessage": "确定要删除此菜单项吗？",
+    "MenuItemDeletionConfirmationMessage": "确定要删除菜单项\"{0}\"吗？",
     "MenuItemMoveConfirmMessage": "您确定要将\"{0}\"移到\"{1}\"下面吗？",
     "MenuItems": "菜单项目",
     "Message": "留言",

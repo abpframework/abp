@@ -72,7 +72,7 @@
     "Menu:CMS": "CMS",
     "Menus": "메뉴",
     "MenuDeletionConfirmationMessage": "메뉴 '{0}'을(를) 삭제합니다. 계속하시겠습니까?",
-    "MenuItemDeletionConfirmationMessage": "이 메뉴 항목을 삭제하시겠습니까?",
+    "MenuItemDeletionConfirmationMessage": "메뉴 항목 '{0}'을(를) 삭제하시겠습니까?",
     "MenuItemMoveConfirmMessage": "'{0}'을(를) '{1}' 아래로 이동하시겠습니까?",
     "MenuItems": "메뉴 항목",
     "Message": "메시지",

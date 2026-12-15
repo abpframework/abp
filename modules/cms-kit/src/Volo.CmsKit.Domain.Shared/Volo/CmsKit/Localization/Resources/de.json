@@ -59,7 +59,7 @@
     "Menu:CMS": "CMS",
     "Menus": "Menüs",
     "MenuDeletionConfirmationMessage": "Das Menü „{0}“ wird gelöscht. Bist du sicher?",
-    "MenuItemDeletionConfirmationMessage": "Möchten Sie diesen Menüpunkt wirklich löschen?",
+    "MenuItemDeletionConfirmationMessage": "Möchten Sie den Menüpunkt „{0}“ wirklich löschen?",
     "MenuItemMoveConfirmMessage": "Sind Sie sicher, dass Sie „{0}“ unter „{1}“ verschieben möchten?",
     "MenuItems": "Menüpunkte",
     "Message": "Nachricht",

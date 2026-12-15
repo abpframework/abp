@@ -59,7 +59,7 @@
     "Menu:CMS": "CMS",
     "Menus": "منوها",
     "MenuDeletionConfirmationMessage": "منوی '{0}' حذف خواهد شد. مطمئنید؟",
-    "MenuItemDeletionConfirmationMessage": "آیا مطمئن هستید که این آیتم منو را حذف می کنید؟",
+    "MenuItemDeletionConfirmationMessage": "آیا مطمئن هستید که آیتم منوی '{0}' را حذف می کنید؟",
     "MenuItemMoveConfirmMessage": "آیا مطمئن هستید که می خواهید '{0}' را به زیر '{1}' منتقل کنید؟",
     "MenuItems": "زیرمجموعه منو",
     "Message": "پیام",
