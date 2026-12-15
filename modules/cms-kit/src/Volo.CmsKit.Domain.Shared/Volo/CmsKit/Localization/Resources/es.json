@@ -59,7 +59,7 @@
     "Menu:CMS": "CMS",
     "Menus": "Menús",
     "MenuDeletionConfirmationMessage": "Se eliminará el menú '{0}'. ¿Está seguro?",
-    "MenuItemDeletionConfirmationMessage": "¿Está seguro de eliminar este elemento del menú?",
+    "MenuItemDeletionConfirmationMessage": "¿Está seguro de eliminar el elemento del menú '{0}'?",
     "MenuItemMoveConfirmMessage": "¿Está seguro de que desea mover '{0}' debajo de '{1}'?",
     "MenuItems": "Elementos de menú",
     "Message": "Mensaje",

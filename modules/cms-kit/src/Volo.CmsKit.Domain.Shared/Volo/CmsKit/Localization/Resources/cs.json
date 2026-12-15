@@ -71,7 +71,7 @@
     "Menu:CMS": "CMS",
     "Menus": "Menu",
     "MenuDeletionConfirmationMessage": "Nabídka '{0}' bude smazána. Jsi si jistá?",
-    "MenuItemDeletionConfirmationMessage": "Opravdu chcete odstranit tuto položku nabídky?",
+    "MenuItemDeletionConfirmationMessage": "Opravdu chcete odstranit položku nabídky '{0}'?",
     "MenuItemMoveConfirmMessage": "Opravdu chcete přesunout '{0}' pod '{1}'?",
     "MenuItems": "Položky nabídky",
     "Message": "Zpráva",

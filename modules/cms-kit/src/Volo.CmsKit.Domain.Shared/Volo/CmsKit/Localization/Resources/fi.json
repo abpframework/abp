@@ -59,7 +59,7 @@
     "Menu:CMS": "CMS",
     "Menus": "Valikot",
     "MenuDeletionConfirmationMessage": "Valikko {0} poistetaan. Oletko varma?",
-    "MenuItemDeletionConfirmationMessage": "Haluatko varmasti poistaa tämän valikkokohdan?",
+    "MenuItemDeletionConfirmationMessage": "Haluatko varmasti poistaa valikkokohdan {0}?",
     "MenuItemMoveConfirmMessage": "Haluatko varmasti siirtää kohteen {0} kohteen {1} alle?",
     "MenuItems": "Valikkokohteet",
     "Message": "Viesti",

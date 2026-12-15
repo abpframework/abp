@@ -72,7 +72,7 @@
     "Menu:CMS": "CMS",
     "Menus": "תפריטים",
     "MenuDeletionConfirmationMessage": "התפריט '{0}' יימחק. להמשיך?",
-    "MenuItemDeletionConfirmationMessage": "למחוק את פריט התפריט הזה?",
+    "MenuItemDeletionConfirmationMessage": "למחוק את פריט התפריט '{0}'?",
     "MenuItemMoveConfirmMessage": "להעביר את '{0}' אל מתחת ל-'{1}'?",
     "MenuItems": "פריטי תפריט",
     "Message": "הודעה",
