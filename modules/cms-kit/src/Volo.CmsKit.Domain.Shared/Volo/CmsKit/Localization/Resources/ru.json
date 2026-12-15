@@ -59,7 +59,7 @@
     "Menu:CMS": "CMS",
     "Menus": "Меню",
     "MenuDeletionConfirmationMessage": "Меню \"{0}\" будет удалено. Вы уверены?",
-    "MenuItemDeletionConfirmationMessage": "Вы уверены, что удалите этот пункт меню?",
+    "MenuItemDeletionConfirmationMessage": "Вы действительно хотите удалить пункт меню \"{0}\"?",
     "MenuItemMoveConfirmMessage": "Вы действительно хотите переместить '{0}' под '{1}'?",
     "MenuItems": "Пункты меню",
     "Message": "Сообщение",

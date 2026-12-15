@@ -59,7 +59,7 @@
     "Menu:CMS": "CMS",
     "Menus": "Menu's",
     "MenuDeletionConfirmationMessage": "Het menu '{0}' wordt verwijderd. Weet je zeker dat?",
-    "MenuItemDeletionConfirmationMessage": "Weet u zeker dat u dit menu-item wilt verwijderen?",
+    "MenuItemDeletionConfirmationMessage": "Weet u zeker dat u het menu-item '{0}' wilt verwijderen?",
     "MenuItemMoveConfirmMessage": "Weet u zeker dat u '{0}' onder '{1}' wilt verplaatsen?",
     "MenuItems": "Menu items",
     "Message": "Bericht",

@@ -60,7 +60,7 @@
     "Menu:CMS": "CMS",
     "Menus": "Μενού",
     "MenuDeletionConfirmationMessage": "Το μενού '{0}' θα διαγραφεί. Είσαι σίγουρος;",
-    "MenuItemDeletionConfirmationMessage": "Σίγουρα θα διαγράψετε αυτό το στοιχείο του μενού;",
+    "MenuItemDeletionConfirmationMessage": "Σίγουρα θα διαγράψετε το στοιχείο του μενού '{0}';",
     "MenuItemMoveConfirmMessage": "Είστε βέβαιοι ότι θέλετε να μετακινήσετε το '{0}' κάτω από το '{1}';",
     "MenuItems": "Στοιχεία μενού",
     "Message": "Μήνυμα",

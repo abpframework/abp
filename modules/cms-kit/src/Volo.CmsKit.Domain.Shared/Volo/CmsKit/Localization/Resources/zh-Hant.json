@@ -59,7 +59,7 @@
     "Menu:CMS": "CMS",
     "Menus": "菜單",
     "MenuDeletionConfirmationMessage": "菜單“{0}”將被刪除。你確定嗎？",
-    "MenuItemDeletionConfirmationMessage": "確定要刪除此菜單項嗎？",
+    "MenuItemDeletionConfirmationMessage": "確定要刪除菜單項“{0}”嗎？",
     "MenuItemMoveConfirmMessage": "確定要將“{0}”移到“{1}”下嗎？",
     "MenuItems": "菜單項",
     "Message": "消息",

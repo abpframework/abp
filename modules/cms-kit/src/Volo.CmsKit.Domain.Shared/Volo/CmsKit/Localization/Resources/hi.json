@@ -59,7 +59,7 @@
     "Menu:CMS": "मुख्यमंत्रियों",
     "Menus": "मेनू",
     "MenuDeletionConfirmationMessage": "मेनू '{0}' हटा दिया जाएगा। क्या आपको यकीन है?",
-    "MenuItemDeletionConfirmationMessage": "क्या इस मेनू आइटम को हटाना सुनिश्चित है?",
+    "MenuItemDeletionConfirmationMessage": "क्या मेनू आइटम '{0}' को हटाना सुनिश्चित है?",
     "MenuItemMoveConfirmMessage": "क्या आप वाकई '{0}' को '{1}' के अंतर्गत ले जाना चाहते हैं?",
     "MenuItems": "विकल्प सूची की चीज़ें",
     "Message": "संदेश",

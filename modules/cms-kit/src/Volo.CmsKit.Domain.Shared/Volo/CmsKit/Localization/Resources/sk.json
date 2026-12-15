@@ -59,7 +59,7 @@
     "Menu:CMS": "CMS",
     "Menus": "Jedálny lístok",
     "MenuDeletionConfirmationMessage": "Ponuka '{0}' bude vymazaná. Si si istý?",
-    "MenuItemDeletionConfirmationMessage": "Naozaj chcete odstrániť túto položku ponuky?",
+    "MenuItemDeletionConfirmationMessage": "Naozaj chcete odstrániť položku ponuky '{0}'?",
     "MenuItemMoveConfirmMessage": "Naozaj chcete presunúť '{0}' pod '{1}'?",
     "MenuItems": "Položky menu",
     "Message": "Správa",
