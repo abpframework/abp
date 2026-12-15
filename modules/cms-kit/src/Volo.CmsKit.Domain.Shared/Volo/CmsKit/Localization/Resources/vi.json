@@ -59,7 +59,7 @@
     "Menu:CMS": "CMS",
     "Menus": "Thực đơn",
     "MenuDeletionConfirmationMessage": "Menu '{0}' sẽ bị xóa. Bạn có chắc không?",
-    "MenuItemDeletionConfirmationMessage": "Bạn có chắc chắn muốn xóa mục menu này không?",
+    "MenuItemDeletionConfirmationMessage": "Bạn có chắc chắn muốn xóa mục menu '{0}' không?",
     "MenuItemMoveConfirmMessage": "Bạn có chắc chắn muốn di chuyển '{0}' dưới '{1}' không?",
     "MenuItems": "Các mục menu",
     "Message": "Thông điệp",

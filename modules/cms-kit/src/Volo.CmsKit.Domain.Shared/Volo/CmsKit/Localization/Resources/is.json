@@ -59,7 +59,7 @@
     "Menu:CMS": "CMS",
     "Menus": "Valmyndir",
     "MenuDeletionConfirmationMessage": "Valmyndinni '{0}' verður eytt. Ertu viss?",
-    "MenuItemDeletionConfirmationMessage": "Ertu viss um að eyða þessu valmyndaratriði?",
+    "MenuItemDeletionConfirmationMessage": "Ertu viss um að eyða valmyndaratriðinu '{0}'?",
     "MenuItemMoveConfirmMessage": "Ertu viss um að þú viljir færa '{0}' undir '{1}'?",
     "MenuItems": "Valmyndaratriði",
     "Message": "Skilaboð",
