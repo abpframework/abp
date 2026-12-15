@@ -72,7 +72,7 @@
     "Menu:CMS": "CMS",
     "Menus": "Menus",
     "MenuDeletionConfirmationMessage": "The menu '{0}' will be deleted. Are you sure?",
-    "MenuItemDeletionConfirmationMessage": "Are sure to delete this menu item?",
+    "MenuItemDeletionConfirmationMessage": "Are you sure you want to delete the menu item '{0}'?",
     "MenuItemMoveConfirmMessage": "Are you sure you want to move '{0}' under '{1}'?",
     "MenuItems": "Menu items",
     "Message": "Message",
