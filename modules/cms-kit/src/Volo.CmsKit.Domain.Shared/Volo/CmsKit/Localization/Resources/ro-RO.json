@@ -22,6 +22,8 @@
     "CmsKit:Comments:0001": "Nu se poate comenta la entitatea {EntityType}.",
     "CmsKit:Media:0001": "'{Name}' nu este un nume valid de media.",
     "CmsKit:Media:0002": "Entitatea nu poate avea media.",
+    "CmsKit:Menu:0001": "Un meniu poate avea cel mult {MaxDepth} niveluri.",
+    "CmsKit:Menu:0002": "Un element de meniu nu poate fi mutat sub el însuși sau sub unul dintre copiii săi.",
     "CmsKit:Page:0001": "Url-ul dat ({Slug}) există deja. Vă rugăm să reîncercaţi cu un alt url.",
     "CmsKit:Rating:0001": "Entititatea {EntityType} nu poate fi evaluată.",
     "CmsKit:Reaction:0001": "Entitatea {EntityType} nu poate avea reacţii.",

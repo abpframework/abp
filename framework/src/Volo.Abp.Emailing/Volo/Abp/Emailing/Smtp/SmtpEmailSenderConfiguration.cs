@@ -11,10 +11,12 @@ namespace Volo.Abp.Emailing.Smtp;
 /// </summary>
 public class SmtpEmailSenderConfiguration : EmailSenderConfiguration, ISmtpEmailSenderConfiguration, ITransientDependency
 {
-    public SmtpEmailSenderConfiguration(ISettingProvider settingProvider)
+    protected ISettingValueProviderManager SettingValueProviderManager { get; }
+
+    public SmtpEmailSenderConfiguration(ISettingProvider settingProvider, ISettingValueProviderManager settingValueProviderManager)
         : base(settingProvider)
     {
-
+        SettingValueProviderManager = settingValueProviderManager;
     }
 
     public Task<string> GetHostAsync()
@@ -27,19 +29,28 @@ public class SmtpEmailSenderConfiguration : EmailSenderConfiguration, ISmtpEmail
         return (await GetNotEmptySettingValueAsync(EmailSettingNames.Smtp.Port)).To<int>();
     }
 
-    public Task<string> GetUserNameAsync()
+    public async Task<string> GetUserNameAsync()
     {
-        return GetNotEmptySettingValueAsync(EmailSettingNames.Smtp.UserName);
+        var owner = await FindServerOwnerAsync();
+        return owner == null
+            ? await GetNotEmptySettingValueAsync(EmailSettingNames.Smtp.UserName)
+            : (await SettingValueProviderManager.GetOrNullWithProviderAsync(EmailSettingNames.Smtp.UserName, owner, fallback: false))?.Value ?? string.Empty;
     }
 
-    public Task<string> GetPasswordAsync()
+    public async Task<string> GetPasswordAsync()
     {
-        return GetNotEmptySettingValueAsync(EmailSettingNames.Smtp.Password);
+        var owner = await FindServerOwnerAsync();
+        return owner == null
+            ? await GetNotEmptySettingValueAsync(EmailSettingNames.Smtp.Password)
+            : (await SettingValueProviderManager.GetOrNullWithProviderAsync(EmailSettingNames.Smtp.Password, owner, fallback: false))?.Value ?? string.Empty;
     }
 
-    public Task<string?> GetDomainAsync()
+    public async Task<string?> GetDomainAsync()
     {
-        return SettingProvider.GetOrNullAsync(EmailSettingNames.Smtp.Domain);
+        var owner = await FindServerOwnerAsync();
+        return owner == null
+            ? await SettingProvider.GetOrNullAsync(EmailSettingNames.Smtp.Domain)
+            : (await SettingValueProviderManager.GetOrNullWithProviderAsync(EmailSettingNames.Smtp.Domain, owner, fallback: false))?.Value;
     }
 
     public async Task<bool> GetEnableSslAsync()
@@ -49,6 +60,14 @@ public class SmtpEmailSenderConfiguration : EmailSenderConfiguration, ISmtpEmail
 
     public async Task<bool> GetUseDefaultCredentialsAsync()
     {
-        return (await GetNotEmptySettingValueAsync(EmailSettingNames.Smtp.UseDefaultCredentials)).To<bool>();
+        return await FindServerOwnerAsync() == null &&
+               (await GetNotEmptySettingValueAsync(EmailSettingNames.Smtp.UseDefaultCredentials)).To<bool>();
+    }
+
+    protected virtual async Task<string?> FindServerOwnerAsync()
+    {
+        var server = await SettingValueProviderManager.GetOrNullWithProviderAboveAsync(EmailSettingNames.Smtp.Host, GlobalSettingValueProvider.ProviderName) ??
+                     await SettingValueProviderManager.GetOrNullWithProviderAboveAsync(EmailSettingNames.Smtp.Port, GlobalSettingValueProvider.ProviderName);
+        return server?.ProviderName;
     }
 }

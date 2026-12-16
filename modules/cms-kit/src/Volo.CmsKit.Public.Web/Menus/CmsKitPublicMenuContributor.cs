@@ -37,19 +37,22 @@ public class CmsKitPublicMenuContributor : IMenuContributor
             {
                 foreach (var menuItemDto in menuItems.Where(x => x.ParentId == null && x.IsActive))
                 {
-                    AddChildItems(menuItemDto, menuItems, context.Menu);
+                    AddChildItems(menuItemDto, menuItems, 1, context.Menu);
                 }
             }
         }
     }
 
-    private void AddChildItems(MenuItemDto menuItem, List<MenuItemDto> source, IHasMenuItems parent = null)
+    private void AddChildItems(MenuItemDto menuItem, List<MenuItemDto> source, int depth, IHasMenuItems parent = null)
     {
         var applicationMenuItem = CreateApplicationMenuItem(menuItem);
 
-        foreach (var item in source.Where(x => x.ParentId == menuItem.Id && x.IsActive))
+        if (depth < MenuItemConsts.MaxDepth)
         {
-            AddChildItems(item, source, applicationMenuItem);
+            foreach (var item in source.Where(x => x.ParentId == menuItem.Id && x.IsActive))
+            {
+                AddChildItems(item, source, depth + 1, applicationMenuItem);
+            }
         }
 
         parent?.Items.Add(applicationMenuItem);

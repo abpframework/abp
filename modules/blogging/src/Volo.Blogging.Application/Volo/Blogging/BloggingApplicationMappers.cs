@@ -1,3 +1,4 @@
+using System;
 using Riok.Mapperly.Abstractions;
 using Volo.Abp.Mapperly;
 using Volo.Blogging.Blogs;
@@ -84,9 +85,28 @@ public partial class TagToTagDtoMapper : MapperBase<Tag, TagDto>
 [Mapper(RequiredMappingStrategy = RequiredMappingStrategy.Target)]
 public partial class BlogUserToBlogUserDtoMapper : MapperBase<BlogUser, BlogUserDto>
 {
+    [MapperIgnoreTarget(nameof(BlogUserDto.Email))]
+    [MapperIgnoreTarget(nameof(BlogUserDto.EmailConfirmed))]
+    [MapperIgnoreTarget(nameof(BlogUserDto.PhoneNumber))]
+    [MapperIgnoreTarget(nameof(BlogUserDto.PhoneNumberConfirmed))]
+    [MapperIgnoreTarget(nameof(BlogUserDto.EmailHash))]
     public override partial BlogUserDto Map(BlogUser source);
 
+    [MapperIgnoreTarget(nameof(BlogUserDto.Email))]
+    [MapperIgnoreTarget(nameof(BlogUserDto.EmailConfirmed))]
+    [MapperIgnoreTarget(nameof(BlogUserDto.PhoneNumber))]
+    [MapperIgnoreTarget(nameof(BlogUserDto.PhoneNumberConfirmed))]
+    [MapperIgnoreTarget(nameof(BlogUserDto.EmailHash))]
     public override partial void Map(BlogUser source, BlogUserDto destination);
+
+    public override void AfterMap(BlogUser source, BlogUserDto destination)
+    {
+        destination.Email = null;
+        destination.EmailConfirmed = false;
+        destination.PhoneNumber = null;
+        destination.PhoneNumberConfirmed = false;
+        destination.EmailHash = (source.Email ?? string.Empty).Trim().ToLower().ToMd5().ToLower();
+    }
 }
     
 [Mapper(RequiredMappingStrategy = RequiredMappingStrategy.Target)]
