@@ -1,6 +1,9 @@
+using System;
 using System.Threading.Tasks;
+using Microsoft.Extensions.Options;
 using Shouldly;
 using Volo.Abp.Caching;
+using Volo.Abp.MultiTenancy;
 using Volo.Abp.Security.Claims;
 using Xunit;
 
@@ -11,12 +14,14 @@ public class IdentityDynamicClaimsPrincipalContributorCache_Tests : AbpIdentityD
     private readonly IdentityDynamicClaimsPrincipalContributorCache _cache;
     private readonly IDistributedCache<AbpDynamicClaimCacheItem> _distributedCache;
     private readonly IdentityTestData _testData;
+    private readonly ICurrentTenant _currentTenant;
 
     public IdentityDynamicClaimsPrincipalContributorCache_Tests()
     {
         _cache = GetRequiredService<IdentityDynamicClaimsPrincipalContributorCache>();
         _distributedCache = GetRequiredService<IDistributedCache<AbpDynamicClaimCacheItem>>();
         _testData = GetRequiredService<IdentityTestData>();
+        _currentTenant = GetRequiredService<ICurrentTenant>();
     }
 
     [Fact]
@@ -46,5 +51,65 @@ public class IdentityDynamicClaimsPrincipalContributorCache_Tests : AbpIdentityD
         var item = await _distributedCache.GetAsync(cacheKey);
         item.ShouldNotBeNull();
         item.Claims.ShouldNotBeEmpty();
+    }
+
+    [Fact]
+    public async Task ClearAsync_Should_Remove_The_Cache_Of_A_Tenant_User_From_The_Host()
+    {
+        var tenantId = Guid.NewGuid();
+        var cacheKey = AbpDynamicClaimCacheItem.CalculateCacheKey(_testData.UserJohnId, tenantId);
+        using (_currentTenant.Change(tenantId))
+        {
+            await _distributedCache.SetAsync(cacheKey, new AbpDynamicClaimCacheItem());
+        }
+
+        await _cache.ClearAsync(_testData.UserJohnId, tenantId);
+
+        using (_currentTenant.Change(tenantId))
+        {
+            (await _distributedCache.GetAsync(cacheKey)).ShouldBeNull();
+        }
+    }
+
+    [Fact]
+    public async Task ClearAsync_Should_Only_Remove_The_Cache_Of_The_Given_Tenant()
+    {
+        var tenantId = Guid.NewGuid();
+        var otherTenantId = Guid.NewGuid();
+        var cacheKey = AbpDynamicClaimCacheItem.CalculateCacheKey(_testData.UserJohnId, tenantId);
+        var otherCacheKey = AbpDynamicClaimCacheItem.CalculateCacheKey(_testData.UserJohnId, otherTenantId);
+        using (_currentTenant.Change(tenantId))
+        {
+            await _distributedCache.SetAsync(cacheKey, new AbpDynamicClaimCacheItem());
+        }
+        using (_currentTenant.Change(otherTenantId))
+        {
+            await _distributedCache.SetAsync(otherCacheKey, new AbpDynamicClaimCacheItem());
+
+            await _cache.ClearAsync(_testData.UserJohnId, tenantId);
+
+            (await _distributedCache.GetAsync(otherCacheKey)).ShouldNotBeNull();
+        }
+
+        using (_currentTenant.Change(tenantId))
+        {
+            (await _distributedCache.GetAsync(cacheKey)).ShouldBeNull();
+        }
+    }
+
+    [Fact]
+    public async Task GetAsync_Should_Cache_The_Empty_Claims_In_The_Tenant_Of_The_User()
+    {
+        GetRequiredService<IOptions<AbpClaimsPrincipalFactoryOptions>>().Value.DynamicClaims.Clear();
+        var tenantId = Guid.NewGuid();
+        var cacheKey = AbpDynamicClaimCacheItem.CalculateCacheKey(_testData.UserJohnId, tenantId);
+
+        await _cache.GetAsync(_testData.UserJohnId, tenantId);
+
+        (await _distributedCache.GetAsync(cacheKey)).ShouldBeNull();
+        using (_currentTenant.Change(tenantId))
+        {
+            (await _distributedCache.GetAsync(cacheKey)).ShouldNotBeNull();
+        }
     }
 }
