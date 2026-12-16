@@ -18,6 +18,7 @@ public class AzureServiceBusMessageConsumer : IAzureServiceBusMessageConsumer, I
     private readonly IExceptionNotifier _exceptionNotifier;
     private readonly IProcessorPool _processorPool;
     private readonly ConcurrentBag<Func<ServiceBusReceivedMessage, Task>> _callbacks;
+    private readonly TaskCompletionSource<bool> _callbackRegistered = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
     private string _connectionName = default!;
     private string _subscriptionName = default!;
     private string _topicName = default!;
@@ -49,12 +50,16 @@ public class AzureServiceBusMessageConsumer : IAzureServiceBusMessageConsumer, I
     public void OnMessageReceived(Func<ServiceBusReceivedMessage, Task> callback)
     {
         _callbacks.Add(callback);
+        _callbackRegistered.TrySetResult(true);
     }
 
     protected virtual void StartProcessing()
     {
         Task.Factory.StartNew(function: async () =>
         {
+            // Messages received before a callback is registered would be completed without being handled.
+            await _callbackRegistered.Task;
+
             var serviceBusProcessor = await _processorPool.GetAsync(_subscriptionName, _topicName, _connectionName);
             serviceBusProcessor.ProcessErrorAsync += HandleIncomingError;
             serviceBusProcessor.ProcessMessageAsync += HandleIncomingMessage;

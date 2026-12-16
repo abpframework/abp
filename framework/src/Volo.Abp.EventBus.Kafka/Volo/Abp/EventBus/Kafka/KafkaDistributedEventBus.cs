@@ -73,9 +73,11 @@ public class KafkaDistributedEventBus : DistributedEventBusBase, ISingletonDepen
             AbpKafkaEventBusOptions.TopicName,
             AbpKafkaEventBusOptions.GroupId,
             AbpKafkaEventBusOptions.ConnectionName);
-        Consumer.OnMessageReceived(ProcessEventAsync);
 
         SubscribeHandlers(AbpDistributedEventBusOptions.Handlers);
+
+        // The consumer starts consuming once a callback is registered, so register it after the handlers are subscribed.
+        Consumer.OnMessageReceived(ProcessEventAsync);
     }
 
     private async Task ProcessEventAsync(Message<string, byte[]> message)
