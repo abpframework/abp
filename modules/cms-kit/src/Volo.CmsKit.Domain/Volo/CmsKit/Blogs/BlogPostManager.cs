@@ -73,8 +73,15 @@ public class BlogPostManager : DomainService
     
     public virtual async Task DeleteAsync(Guid blogId)
     {
-        await BlogPostRepository.DeleteAsync(blogId);
-        await CommentRepository.DeleteByEntityTypeAndIdAsync(BlogPostConsts.EntityType, blogId.ToString());
+        var blogPost = await BlogPostRepository.FindAsync(blogId);
+        if (blogPost == null)
+        {
+            return;
+        }
+
+        // Comments first, so a retry can still find the blog post if deleting it fails.
+        await CommentRepository.DeleteByEntityTypeAndIdAsync(BlogPostConsts.EntityType, blogPost.Id.ToString());
+        await BlogPostRepository.DeleteAsync(blogPost);
     }
 
     protected virtual async Task CheckSlugExistenceAsync(Guid blogId, string slug)

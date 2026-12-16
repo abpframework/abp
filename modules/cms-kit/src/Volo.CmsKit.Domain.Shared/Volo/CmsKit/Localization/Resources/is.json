@@ -22,6 +22,8 @@
     "CmsKit:Comments:0001": "Ekki er hægt að gera athugasemd við eininguna {EntityType}.",
     "CmsKit:Media:0001": "'{Name}' er ekki gilt media nafn.",
     "CmsKit:Media:0002": "Einingin getur ekki haft media.",
+    "CmsKit:Menu:0001": "Valmynd getur haft að hámarki {MaxDepth} stig.",
+    "CmsKit:Menu:0002": "Ekki er hægt að færa valmyndaratriði undir sjálft sig eða eitt af undiratriðum þess.",
     "CmsKit:Page:0001": "Uppgefin slóð ({Slug}) er þegar til. Vinsamlegast reyndu með mismunandi vefslóð.",
     "CmsKit:Rating:0001": "Ekki er hægt að gefa einingunni {EntityType} einkunn.",
     "CmsKit:Reaction:0001": "Einingin {EntityType} getur ekki haft viðbrögð.",

@@ -22,6 +22,8 @@
     "CmsKit:Comments:0001": "Jednostka {EntityType} nie może być komentowana.",
     "CmsKit:Media:0001": "„{Name}” nie jest prawidłową nazwą mediów.",
     "CmsKit:Media:0002": "Jednostka nie może mieć mediów.",
+    "CmsKit:Menu:0001": "Menu może mieć maksymalnie {MaxDepth} poziomów.",
+    "CmsKit:Menu:0002": "Elementu menu nie można przenieść pod siebie ani pod jeden z jego elementów podrzędnych.",
     "CmsKit:Page:0001": "Podany adres URL ({Slug}) już istnieje. Spróbuj z innym adresem URL.",
     "CmsKit:Rating:0001": "Nie można ocenić jednostki {EntityType}.",
     "CmsKit:Reaction:0001": "Jednostka {EntityType} nie może mieć reakcji.",
