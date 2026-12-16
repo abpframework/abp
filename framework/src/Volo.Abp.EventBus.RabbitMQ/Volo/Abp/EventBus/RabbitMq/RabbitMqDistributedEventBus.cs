@@ -94,9 +94,10 @@ public class RabbitMqDistributedEventBus : DistributedEventBusBase, IRabbitMqDis
             AbpRabbitMqEventBusOptions.ConnectionName
         );
 
-        Consumer.OnMessageReceived(ProcessEventAsync);
-
         SubscribeHandlers(AbpDistributedEventBusOptions.Handlers);
+
+        // The consumer starts consuming once a callback is registered, so register it after the handlers are subscribed.
+        Consumer.OnMessageReceived(ProcessEventAsync);
     }
 
     private async Task ProcessEventAsync(IChannel channel, BasicDeliverEventArgs ea)

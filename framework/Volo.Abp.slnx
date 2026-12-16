@@ -251,6 +251,7 @@
     <Project Path="test/Volo.Abp.Imaging.MagickNet.Tests/Volo.Abp.Imaging.MagickNet.Tests.csproj" />
     <Project Path="test/Volo.Abp.Imaging.SkiaSharp.Tests/Volo.Abp.Imaging.SkiaSharp.Tests.csproj" />
     <Project Path="test/Volo.Abp.Json.Tests/Volo.Abp.Json.Tests.csproj" />
+    <Project Path="test/Volo.Abp.Kafka.Tests/Volo.Abp.Kafka.Tests.csproj" />
     <Project Path="test/Volo.Abp.Ldap.Tests/Volo.Abp.Ldap.Tests.csproj" />
     <Project Path="test/Volo.Abp.Localization.Tests/Volo.Abp.Localization.Tests.csproj" />
     <Project Path="test/Volo.Abp.MailKit.Tests/Volo.Abp.MailKit.Tests.csproj" />
