@@ -1,10 +1,10 @@
-﻿using Microsoft.VisualStudio.TestPlatform.ObjectModel;
-using Shouldly;
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using Shouldly;
+using Volo.Abp;
 using Volo.Abp.Domain.Entities;
 using Volo.CmsKit.Admin.Menus;
 using Xunit;
@@ -133,5 +133,60 @@ public class MenuItemAdminAppService_Tests : CmsKitApplicationTestBase
         var order = await MenuAdminAppService.GetAvailableMenuOrderAsync();
 
         order.ShouldBe(TestData.HighestMenuItemOrder + 1);
+    }
+
+    [Fact]
+    public async Task CreateAsync_Should_Not_Exceed_The_Max_Depth()
+    {
+        Guid? parentId = null;
+        for (var i = 0; i < MenuItemConsts.MaxDepth; i++)
+        {
+            parentId = (await MenuAdminAppService.CreateAsync(new MenuItemCreateInput { DisplayName = "Level " + i, ParentId = parentId })).Id;
+        }
+
+        var exception = await Should.ThrowAsync<BusinessException>(() =>
+            MenuAdminAppService.CreateAsync(new MenuItemCreateInput { DisplayName = "Too deep", ParentId = parentId }));
+        exception.Code.ShouldBe(CmsKitErrorCodes.Menus.MaxDepthExceeded);
+    }
+
+    [Fact]
+    public async Task MoveMenuItemAsync_Should_Not_Move_A_Menu_Item_Under_Its_Child()
+    {
+        var parent = await MenuAdminAppService.CreateAsync(new MenuItemCreateInput { DisplayName = "Parent" });
+        var child = await MenuAdminAppService.CreateAsync(new MenuItemCreateInput { DisplayName = "Child", ParentId = parent.Id });
+
+        var exception = await Should.ThrowAsync<BusinessException>(() =>
+            MenuAdminAppService.MoveMenuItemAsync(parent.Id, new MenuItemMoveInput { NewParentId = child.Id }));
+        exception.Code.ShouldBe(CmsKitErrorCodes.Menus.CannotMoveUnderItself);
+    }
+
+    [Fact]
+    public async Task MoveMenuItemAsync_Should_Not_Exceed_The_Max_Depth_With_The_Moved_Children()
+    {
+        Guid? parentId = null;
+        for (var i = 0; i < MenuItemConsts.MaxDepth - 1; i++)
+        {
+            parentId = (await MenuAdminAppService.CreateAsync(new MenuItemCreateInput { DisplayName = "Level " + i, ParentId = parentId })).Id;
+        }
+
+        var root = await MenuAdminAppService.CreateAsync(new MenuItemCreateInput { DisplayName = "Root" });
+        await MenuAdminAppService.CreateAsync(new MenuItemCreateInput { DisplayName = "Root child", ParentId = root.Id });
+
+        var exception = await Should.ThrowAsync<BusinessException>(() =>
+            MenuAdminAppService.MoveMenuItemAsync(root.Id, new MenuItemMoveInput { NewParentId = parentId }));
+        exception.Code.ShouldBe(CmsKitErrorCodes.Menus.MaxDepthExceeded);
+    }
+
+    [Fact]
+    public async Task CreateAsync_Should_Not_Add_A_Menu_Item_Under_A_Cycle()
+    {
+        var first = Guid.NewGuid();
+        var second = Guid.NewGuid();
+        await MenuRepository.InsertAsync(new MenuItem(first, "First", "/first", parentId: second));
+        await MenuRepository.InsertAsync(new MenuItem(second, "Second", "/second", parentId: first));
+
+        var exception = await Should.ThrowAsync<BusinessException>(() =>
+            MenuAdminAppService.CreateAsync(new MenuItemCreateInput { DisplayName = "Child", ParentId = first }));
+        exception.Code.ShouldBe(CmsKitErrorCodes.Menus.MaxDepthExceeded);
     }
 }
