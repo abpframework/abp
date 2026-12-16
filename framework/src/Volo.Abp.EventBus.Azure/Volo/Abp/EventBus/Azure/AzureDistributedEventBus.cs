@@ -72,8 +72,10 @@ public class AzureDistributedEventBus : DistributedEventBusBase, ISingletonDepen
             Options.SubscriberName,
             Options.ConnectionName);
 
-        Consumer.OnMessageReceived(ProcessEventAsync);
         SubscribeHandlers(AbpDistributedEventBusOptions.Handlers);
+
+        // The consumer starts processing once a callback is registered, so register it after the handlers are subscribed.
+        Consumer.OnMessageReceived(ProcessEventAsync);
     }
 
     private async Task ProcessEventAsync(ServiceBusReceivedMessage message)
