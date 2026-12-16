@@ -159,6 +159,11 @@ namespace Volo.Docs.Documents
             input.Version = string.IsNullOrWhiteSpace(input.Version) ? project.LatestVersionBranchName : input.Version;
             input.Version = GetProjectVersionPrefixIfExist(project) + input.Version;
 
+            if (!_documentStoreFactory.IsUnderDocumentRoot(project, input.Version, input.LanguageCode, input.Name))
+            {
+                throw new ResourceNotFoundException(input.Name);
+            }
+
             var cacheKey =
                 CacheKeyGenerator.GenerateDocumentResourceCacheKey(project, input.Name, input.LanguageCode,
                     input.Version);
@@ -204,7 +209,8 @@ namespace Volo.Docs.Documents
                     LanguageCode = esDoc.LanguageCode,
                     Highlight = esDoc.Highlight
                 }).Where(x =>
-                    x.FileName != project.NavigationDocumentName && x.FileName != project.ParametersDocumentName)
+                    x.FileName != project.NavigationDocumentName && x.FileName != project.ParametersDocumentName &&
+                    _documentStoreFactory.IsUnderDocumentRoot(project, input.Version, input.LanguageCode, x.Name))
                 .ToList());
         }
 
@@ -364,6 +370,11 @@ namespace Volo.Docs.Documents
             string version)
         {
             version = string.IsNullOrWhiteSpace(version) ? project.LatestVersionBranchName : version;
+
+            if (GetPossibleNames(documentName, project.Format).Any(name => !_documentStoreFactory.IsUnderDocumentRoot(project, version, languageCode, name)))
+            {
+                throw new DocumentNotFoundException(documentName);
+            }
 
             if (HostEnvironment.IsDevelopment())
             {

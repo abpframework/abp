@@ -153,7 +153,6 @@ public class ProjectPdfGenerator : IProjectPdfGenerator, ITransientDependency
 
         var zipStream = new MemoryStream();
 
-
         using (var zipArchive = new ZipArchive(zipStream, ZipArchiveMode.Create, true))
         {
             for (var index = 0; index < pdfFiles.Count; index++)
@@ -174,11 +173,9 @@ public class ProjectPdfGenerator : IProjectPdfGenerator, ITransientDependency
             }
         }
 
-
         zipStream.Position = 0;
         return zipStream;
     }
-
 
     protected virtual IDocumentToHtmlConverter<PdfDocumentToHtmlConverterContext> GetDocumentToHtmlConverter(
         Project project, PdfDocument pdfDocument)
@@ -407,6 +404,12 @@ public class ProjectPdfGenerator : IProjectPdfGenerator, ITransientDependency
         Exception firstException = null;
 
         var possibleNames = GetPossibleNames(documentName, project.Format);
+
+        if (possibleNames.Any(name => !DocumentStoreFactory.IsUnderDocumentRoot(project, version, languageCode, name)))
+        {
+            throw new DocumentNotFoundException(documentName);
+        }
+
         document = await DocumentRepository.FindAsync(project.Id, possibleNames, languageCode, version);
         if (document != null)
         {
