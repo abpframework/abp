@@ -190,7 +190,7 @@ $(function () {
                                 },
                             },
                             {
-                                text: l('ReIndex'),
+                                text: l('Reindex'),
                                 visible: abp.auth.isGranted(
                                     'Docs.Admin.Documents'
                                 ),
