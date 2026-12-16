@@ -18,6 +18,6 @@ public class BlogFeatureCacheKey
 
     public override string ToString()
     {
-        return $"BlogFeature_{Id}_{FeatureName}";
+        return $"BlogFeatureOfBlog_{Id}_{FeatureName}";
     }
 }

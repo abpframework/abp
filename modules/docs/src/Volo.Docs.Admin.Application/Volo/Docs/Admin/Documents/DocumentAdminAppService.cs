@@ -228,6 +228,13 @@ namespace Volo.Docs.Admin.Documents
 
             await _elasticSearchService.DeleteAsync(documentId);
             var document = await _documentRepository.GetAsync(documentId);
+
+            var project = await _projectRepository.GetAsync(document.ProjectId);
+            if (!_documentStoreFactory.IsUnderDocumentRoot(project, document.Version, document.LanguageCode, document.Name))
+            {
+                return;
+            }
+
             await _elasticSearchService.AddOrUpdateAsync(document);
         }
 
@@ -242,7 +249,6 @@ namespace Volo.Docs.Admin.Documents
             var projects = await _projectRepository.GetListWithoutDetailsAsync();
             return ObjectMapper.Map<List<ProjectWithoutDetails>, List<ProjectWithoutDetailsDto>>(projects);
         }
-
 
         private async Task UpdateDocumentUpdateInfoCache(Document document)
         {

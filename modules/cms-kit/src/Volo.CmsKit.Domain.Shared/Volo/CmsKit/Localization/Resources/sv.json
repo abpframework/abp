@@ -22,6 +22,8 @@
     "CmsKit:Comments:0001": "Enheten {EntityType} är inte kommenterbar.",
     "CmsKit:Media:0001": "'{Namn}' är inte ett giltigt medienamn.",
     "CmsKit:Media:0002": "Enheten kan inte ha media.",
+    "CmsKit:Menu:0001": "En meny kan ha högst {MaxDepth} nivåer.",
+    "CmsKit:Menu:0002": "Ett menyobjekt kan inte flyttas under sig självt eller under något av sina underordnade objekt.",
     "CmsKit:Page:0001": "Den angivna webbadressen ({Slug}) finns redan. Vänligen försök med en annan webbadress.",
     "CmsKit:Rating:0001": "Enheten {EntityType} kan inte betygsättas.",
     "CmsKit:Reaction:0001": "Enheten {EntityType} kan inte ha reaktioner.",

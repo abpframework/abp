@@ -22,6 +22,8 @@
     "CmsKit:Comments:0001": "Entiteta {EntityType} ni mogoče komentirati.",
     "CmsKit:Media:0001": "»{Name}« ni veljavno ime medija.",
     "CmsKit:Media:0002": "Subjekt ne more imeti medijev.",
+    "CmsKit:Menu:0001": "Meni ima lahko največ {MaxDepth} ravni.",
+    "CmsKit:Menu:0002": "Elementa menija ni mogoče premakniti pod samega sebe ali pod enega od njegovih podrejenih elementov.",
     "CmsKit:Page:0001": "Podani URL ({Slug}) že obstaja. Poskusite z drugim URL-jem.",
     "CmsKit:Rating:0001": "Entitete {EntityType} ni mogoče oceniti.",
     "CmsKit:Reaction:0001": "Entiteta {EntityType} ne more imeti reakcij.",

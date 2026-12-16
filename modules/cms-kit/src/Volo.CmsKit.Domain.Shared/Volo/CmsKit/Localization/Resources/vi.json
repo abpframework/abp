@@ -22,6 +22,8 @@
     "CmsKit:Comments:0001": "Thực thể {EntityType} không thể bình luận được.",
     "CmsKit:Media:0001": "'{Name}' không phải là tên phương tiện hợp lệ.",
     "CmsKit:Media:0002": "Thực thể không được có phương tiện.",
+    "CmsKit:Menu:0001": "Một menu có thể có tối đa {MaxDepth} cấp.",
+    "CmsKit:Menu:0002": "Không thể di chuyển một mục menu vào dưới chính nó hoặc một trong các mục con của nó.",
     "CmsKit:Page:0001": "Url đã cho ({Slug}) đã tồn tại. Vui lòng thử với url khác.",
     "CmsKit:Rating:0001": "Không thể xếp hạng thực thể {EntityType}.",
     "CmsKit:Reaction:0001": "Thực thể {EntityType} không được có phản ứng.",
