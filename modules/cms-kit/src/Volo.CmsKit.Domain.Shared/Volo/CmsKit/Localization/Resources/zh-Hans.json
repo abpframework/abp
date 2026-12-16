@@ -22,6 +22,8 @@
     "CmsKit:Comments:0001": "实体 {EntityType} 不可注释。",
     "CmsKit:Media:0001": "{Name}'不是有效的媒体名称。",
     "CmsKit:Media:0002": "实体不能拥有媒体。",
+    "CmsKit:Menu:0001": "菜单最多可以有 {MaxDepth} 级。",
+    "CmsKit:Menu:0002": "菜单项不能移动到自身或其子项下。",
     "CmsKit:Page:0001": "给定的网址 ({Slug}) 已经存在。请尝试使用其他网址。",
     "CmsKit:Rating:0001": "无法对实体 {EntityType} 进行评分。",
     "CmsKit:Reaction:0001": "实体 {EntityType} 不能有反应。",

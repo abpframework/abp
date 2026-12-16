@@ -23,6 +23,8 @@
     "CmsKit:Comments:0001": "Die Entität {EntityType} kann nicht kommentiert werden.",
     "CmsKit:Media:0001": "'{Name}' ist kein gültiger Medienname.",
     "CmsKit:Media:0002": "Die Entität darf keine Medien haben.",
+    "CmsKit:Menu:0001": "Ein Menü kann höchstens {MaxDepth} Ebenen haben.",
+    "CmsKit:Menu:0002": "Ein Menüeintrag kann nicht unter sich selbst oder unter einen seiner untergeordneten Einträge verschoben werden.",
     "CmsKit:Page:0001": "Die angegebene URL ({Slug}) existiert bereits. Bitte versuchen Sie es mit einer anderen URL.",
     "CmsKit:Rating:0001": "Die Entität {EntityType} kann nicht bewertet werden.",
     "CmsKit:Reaction:0001": "Die Entität {EntityType} kann keine Reaktionen haben.",

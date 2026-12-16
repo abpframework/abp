@@ -22,6 +22,8 @@
     "CmsKit:Comments:0001": "De entiteit {EntityType} kan geen opmerkingen hebben.",
     "CmsKit:Media:0001": "'{Name}' is geen geldige medianaam.",
     "CmsKit:Media:0002": "De entiteit kan geen media hebben.",
+    "CmsKit:Menu:0001": "Een menu kan maximaal {MaxDepth} niveaus hebben.",
+    "CmsKit:Menu:0002": "Een menu-item kan niet onder zichzelf of onder een van zijn onderliggende items worden verplaatst.",
     "CmsKit:Page:0001": "De opgegeven url ({Slug}) bestaat al. Probeer het met een andere url.",
     "CmsKit:Rating:0001": "De entiteit {EntityType} kan niet worden beoordeeld.",
     "CmsKit:Reaction:0001": "De entiteit {EntityType} kan geen reacties hebben.",

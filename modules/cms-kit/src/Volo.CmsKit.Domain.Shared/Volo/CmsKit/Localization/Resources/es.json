@@ -22,6 +22,8 @@
     "CmsKit:Comments:0001": "La entidad {EntityType} no es comentable.",
     "CmsKit:Media:0001": "'{Name}' no es un nombre de medio válido.",
     "CmsKit:Media:0002": "La entidad no puede tener medios.",
+    "CmsKit:Menu:0001": "Un menú puede tener como máximo {MaxDepth} niveles.",
+    "CmsKit:Menu:0002": "Un elemento de menú no se puede mover debajo de sí mismo ni de uno de sus elementos secundarios.",
     "CmsKit:Page:0001": "La URL proporcionada ({Slug}) ya existe. Intente con una URL diferente.",
     "CmsKit:Rating:0001": "La entidad {EntityType} no se puede calificar.",
     "CmsKit:Reaction:0001": "La entidad {EntityType} no puede tener reacciones.",

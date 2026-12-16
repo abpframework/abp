@@ -24,6 +24,8 @@
     "CmsKit:Comments:0001": "The entity {EntityType} is not commentable.",
     "CmsKit:Media:0001": "'{Name}' is not a valid media name.",
     "CmsKit:Media:0002": "The entity can't have media.",
+    "CmsKit:Menu:0001": "A menu can have at most {MaxDepth} levels.",
+    "CmsKit:Menu:0002": "A menu item can't be moved under itself or one of its children.",
     "CmsKit:Page:0001": "The given url ({Slug}) already exists. Please try with different url.",
     "CmsKit:Rating:0001": "The entity {EntityType} can't be rated.",
     "CmsKit:Reaction:0001": "The entity {EntityType} can't have reactions.",
