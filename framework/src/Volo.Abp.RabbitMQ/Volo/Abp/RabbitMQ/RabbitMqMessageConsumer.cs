@@ -37,6 +37,10 @@ public class RabbitMqMessageConsumer : IRabbitMqMessageConsumer, ITransientDepen
 
     protected SemaphoreSlim Semaphore = new SemaphoreSlim(1, 1);
 
+    private readonly TaskCompletionSource<bool> _callbackRegistered = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    private readonly TaskCompletionSource<bool> _disposing = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+
     public RabbitMqMessageConsumer(
         IConnectionPool connectionPool,
         AbpAsyncTimer timer,
@@ -128,6 +132,7 @@ public class RabbitMqMessageConsumer : IRabbitMqMessageConsumer, ITransientDepen
     public virtual void OnMessageReceived(Func<IChannel, BasicDeliverEventArgs, Task> callback)
     {
         Callbacks.Add(callback);
+        _callbackRegistered.TrySetResult(true);
     }
 
     protected virtual async Task Timer_Elapsed(AbpAsyncTimer timer)
@@ -168,6 +173,16 @@ public class RabbitMqMessageConsumer : IRabbitMqMessageConsumer, ITransientDepen
             if (Queue.PrefetchCount.HasValue)
             {
                 await Channel.BasicQosAsync(0, Queue.PrefetchCount.Value, false);
+            }
+
+            // Bind the queue before waiting, so messages published in the meantime are routed to it.
+            await TrySendQueueBindCommandsAsync();
+
+            // Messages received before a callback is registered would be acknowledged without being handled.
+            await Task.WhenAny(_callbackRegistered.Task, _disposing.Task);
+            if (_disposing.Task.IsCompleted)
+            {
+                return;
             }
 
             var consumer = new AsyncEventingBasicConsumer(Channel);
@@ -259,6 +274,8 @@ public class RabbitMqMessageConsumer : IRabbitMqMessageConsumer, ITransientDepen
 
     public virtual void Dispose()
     {
+        // Release a timer tick that is waiting for a callback, otherwise Timer.Stop() would wait for it forever.
+        _disposing.TrySetResult(true);
         Timer.Stop();
         DisposeChannel();
     }
