@@ -31,7 +31,7 @@ public static class ExtensibleObjectValidator
         [NotNull] IHasExtraProperties extensibleObject,
         ValidationContext? objectValidationContext = null)
     {
-        return GetValidationErrors(
+        return !GetValidationErrors(
             extensibleObject,
             objectValidationContext
         ).Any();
@@ -43,7 +43,7 @@ public static class ExtensibleObjectValidator
         object? value,
         ValidationContext? objectValidationContext = null)
     {
-        return GetValidationErrors(
+        return !GetValidationErrors(
             extensibleObject,
             propertyName,
             value,
