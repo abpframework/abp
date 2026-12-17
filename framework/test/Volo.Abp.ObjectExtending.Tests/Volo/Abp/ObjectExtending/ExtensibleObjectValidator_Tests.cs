@@ -136,6 +136,46 @@ public class ExtensibleObjectValidator_Tests
     }
 
     [Fact]
+    public void IsValid_Should_Return_True_For_Valid_Object()
+    {
+        ExtensibleObjectValidator
+            .IsValid(
+                new ExtensiblePersonObject()
+                    .SetProperty("Name", "John", validate: false)
+                    .SetProperty("Age", 42, validate: false)
+            ).ShouldBeTrue();
+    }
+
+    [Fact]
+    public void IsValid_Should_Return_False_For_Invalid_Object()
+    {
+        ExtensibleObjectValidator
+            .IsValid(
+                new ExtensiblePersonObject()
+            ).ShouldBeFalse(); // Name & Age missing
+
+        ExtensibleObjectValidator
+            .IsValid(
+                new ExtensiblePersonObject()
+                    .SetProperty("Name", "BadValue", validate: false)
+                    .SetProperty("Age", 42, validate: false)
+            ).ShouldBeFalse(); // Object-level validator
+    }
+
+    [Fact]
+    public void IsValid_Should_Check_A_Single_Property_Value()
+    {
+        var person = new ExtensiblePersonObject();
+
+        ExtensibleObjectValidator.IsValid(person, "Name", "John").ShouldBeTrue();
+        ExtensibleObjectValidator.IsValid(person, "Name", "x").ShouldBeFalse(); // Too short
+        ExtensibleObjectValidator.IsValid(person, "Name", null).ShouldBeFalse(); // Required
+        ExtensibleObjectValidator.IsValid(person, "Age", 42).ShouldBeTrue();
+        ExtensibleObjectValidator.IsValid(person, "Age", 100).ShouldBeFalse(); // Out of range
+        ExtensibleObjectValidator.IsValid(person, "UndefinedProperty", "any").ShouldBeTrue(); // Not an extension property
+    }
+
+    [Fact]
     public void Should_Check_Validation_On_SetProperty()
     {
         Assert.Throws<AbpValidationException>(() =>
