@@ -1,6 +1,6 @@
 # MudBlazor vs Blazorise: Choosing a Blazor UI Library for Your ABP Application
 
-ABP's Blazor UI supports two component libraries: Blazorise and MudBlazor. Both can build a complete ABP application, but they are not equally simple to work with, or to license. This article compares them side by side to help you choose one for your next ABP Blazor project.
+ABP's Blazor UI supports two component libraries: Blazorise and MudBlazor. Blazorise is a paid commercial library, while MudBlazor is free and open source under the MIT license. Both can build a complete ABP application, but they are not equally simple to work with, or to license. This article compares them side by side to help you choose one for your next ABP Blazor project.
 
 ## Overview
 
