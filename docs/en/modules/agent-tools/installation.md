@@ -79,6 +79,18 @@ Notes on the layers:
 
 The `DbMigrator` needs `AbpOpenIddictAgentToolsModule` because the OpenIddict scope and the MCP clients are created by data seed contributors of that module.
 
+These data seed contributors need the MCP URL too, and the `DbMigrator` of the startup templates has no `App:SelfUrl`. Add it to the `appsettings.json` of the `DbMigrator`, and of any other process that runs the data seed, with the public URL of the host that serves the MCP endpoint, so that `App:SelfUrl` + `/mcp` is the MCP URL that clients use:
+
+```json
+{
+  "App": {
+    "SelfUrl": "https://localhost:44300"
+  }
+}
+```
+
+Alternatively, set `AbpAgentToolsOpenIddictOptions.McpResource` to the MCP URL in the module of the `DbMigrator`. Use the same MCP URL as in the host that runs the OpenIddict server. Without the MCP URL the data seed only logs warnings: the `AgentTools` scope is not created, so MCP clients cannot request it, and the resource permission of existing applications is not synchronized. The web host still starts and warns that the scope is missing. To repair an existing installation, set the URL and run the `DbMigrator` (or the data seed) again. See [Scope Seed](../../framework/infrastructure/artificial-intelligence/agent-tools/openiddict.md#scope-seed).
+
 ## Database
 
 The tool policy is stored in one table (EF Core) or collection (MongoDB) named `AgentToolsPolicies`. The connection string name is `AgentTools`; when it is not configured, ABP uses the `Default` connection string.
