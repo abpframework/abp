@@ -112,12 +112,16 @@ Configure<AbpStringEncryptionOptions>(opts =>
 {
     opts.DefaultPassPhrase = "MyStrongPassPhrase";
     opts.DefaultSalt = Encoding.UTF8.GetBytes("MyStrongSalt");
-    opts.InitVectorBytes = Encoding.UTF8.GetBytes("My16ByteInitVect");
-    opts.Keysize = 256;
+    opts.Format = StringEncryptionFormat.V2;
+    opts.KdfIterations = 100_000;
 });
 ```
 
 - **DefaultPassPhrase**: Default password to encrypt/decrypt texts. It's recommended to set to another value for security. Default value: `gsKnGZ041HLL4IM8`
+
+- **Format**: The format used to encrypt new values. See the [Encryption Formats](#encryption-formats) section. Default value: `StringEncryptionFormat.V1`
+
+- **KdfIterations**: The PBKDF2-HMAC-SHA256 iteration count used to derive the keys of the `V2` format. It must be between `100,000` and `600,000`. The count is stored in each encrypted value, so changing it doesn't break the existing values. Derived keys are cached per pass phrase and salt, so the cost is paid once per key, not on every operation. Default value: `100,000`
 
 - **DefaultSalt**: A value which is used as salt while  encrypting/decrypting.
 
@@ -130,3 +134,26 @@ Configure<AbpStringEncryptionOptions>(opts =>
 - **Keysize:** The AES key size in bits. Use a key size supported by AES: `128`, `192`, or `256`.
 
   Default value: `256`
+
+> `InitVectorBytes` and `Keysize` are only used by the `V1` format. The `V2` format always uses AES-256 with a random initialization vector for each value.
+
+All options can also be set in the `StringEncryption` section of the configuration (e.g. `appsettings.json`):
+
+```json
+"StringEncryption": {
+  "DefaultPassPhrase": "MyStrongPassPhrase",
+  "Format": "V2",
+  "KdfIterations": 100000
+}
+```
+
+## Encryption Formats
+
+`IStringEncryptionService` supports two formats. The `Decrypt` method detects the format of the given text, so values encrypted in either format can always be decrypted, regardless of the `Format` option. The `Format` option only determines how **new** values are encrypted.
+
+- **V1** (default): The original format. AES-CBC with a fixed initialization vector and a key derived by PBKDF2-HMAC-SHA1 with 1,000 iterations. The same plain text always produces the same encrypted text and the encrypted text isn't integrity protected. It is kept as the default for backward compatibility.
+- **V2**: AES-256-CBC with a random initialization vector for each value, authenticated with HMAC-SHA256 (encrypt-then-MAC), using keys derived by PBKDF2-HMAC-SHA256 with `KdfIterations` iterations. Encrypting the same plain text twice produces different encrypted texts, and a modified encrypted text (or a wrong pass phrase/salt) is rejected with a `CryptographicException`. Encrypted texts start with the `ABPv2:` prefix and are around 80 characters longer than the `V1` ones. This format isn't supported on .NET Standard 2.0.
+
+It is recommended to use the `V2` format. However, a `V2` encrypted value can only be decrypted by applications using an ABP version that supports it. So, before setting the `Format` option to `V2`, make sure that **all applications that decrypt the same values** are upgraded. For example, in a microservice solution, the [encrypted settings](settings.md) are stored in a shared database and read by all services.
+
+Existing values are not re-encrypted automatically. They are converted to the `V2` format when they are saved again (for example, when an encrypted setting is updated).

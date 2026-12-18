@@ -56,6 +56,24 @@ public class AbpSecurityModule : AbpModule
             {
                 options.DefaultSalt = Encoding.ASCII.GetBytes(defaultSalt!);
             }
+
+            var format = configuration["StringEncryption:Format"];
+            if (!format.IsNullOrWhiteSpace())
+            {
+                if (Enum.TryParse<StringEncryptionFormat>(format, ignoreCase: true, out var formatValue))
+                {
+                    options.Format = formatValue;
+                }
+            }
+
+            var kdfIterations = configuration["StringEncryption:KdfIterations"];
+            if (!kdfIterations.IsNullOrWhiteSpace())
+            {
+                if (int.TryParse(kdfIterations, out var kdfIterationsValue))
+                {
+                    options.KdfIterations = kdfIterationsValue;
+                }
+            }
         });
     }
 
