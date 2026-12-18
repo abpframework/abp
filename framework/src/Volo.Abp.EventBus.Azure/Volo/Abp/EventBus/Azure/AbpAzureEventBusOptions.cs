@@ -13,8 +13,9 @@ public class AbpAzureEventBusOptions
     public bool IsServiceBusDisabled { get; set; }
 
     /// <summary>
-    /// Additional topics to subscribe to and publish to.
-    /// When empty, only the single topic in <see cref="TopicName"/> is used (today's behaviour).
+    /// Additional topics to subscribe to, besides <see cref="TopicName"/>.
+    /// <see cref="AzureEventBusTopicOptions.SubscriberName"/> and <see cref="AzureEventBusTopicOptions.ConnectionName"/>
+    /// fall back to <see cref="SubscriberName"/> and <see cref="ConnectionName"/> when not set.
     /// </summary>
     public List<AzureEventBusTopicOptions> Topics { get; set; } = new();
 
@@ -29,7 +30,7 @@ public class AzureEventBusTopicOptions
 {
     public string TopicName { get; set; } = default!;
 
-    public string SubscriberName { get; set; } = default!;
+    public string? SubscriberName { get; set; }
 
     public string? ConnectionName { get; set; }
 }
