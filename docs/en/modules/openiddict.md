@@ -576,6 +576,16 @@ error-description = 1*NQSCHAR
 NQSCHAR = %x20-21 / %x23-5B / %x5D-7E
 ```
 
+If a new password is rejected while changing the password with the `password` grant type, the `error_description` is always in English and the response contains the ASP.NET Core Identity error codes in the `passwordErrorCodes` array. You can use the `Volo.Abp.Identity:{code}` keys of the `AbpIdentity` localization resource to show localized messages on the client side:
+
+```json
+{
+  "error": "invalid_grant",
+  "error_description": "Passwords must be at least 6 characters., Passwords must have at least one digit ('0'-'9').",
+  "passwordErrorCodes": ["PasswordTooShort", "PasswordRequiresDigit"]
+}
+```
+
 ## Demo projects
 
 In the module's `app` directory there are six projects(including `angular`)
