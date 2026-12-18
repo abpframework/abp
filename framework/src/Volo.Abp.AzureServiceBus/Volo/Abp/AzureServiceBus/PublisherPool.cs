@@ -15,12 +15,12 @@ public class PublisherPool : IPublisherPool, ISingletonDependency
 
     private bool _isDisposed;
     private readonly IConnectionPool _connectionPool;
-    private readonly ConcurrentDictionary<string, Lazy<ServiceBusSender>> _publishers;
+    private readonly ConcurrentDictionary<(string ConnectionName, string TopicName), Lazy<ServiceBusSender>> _publishers;
 
     public PublisherPool(IConnectionPool connectionPool)
     {
         _connectionPool = connectionPool;
-        _publishers = new ConcurrentDictionary<string, Lazy<ServiceBusSender>>();
+        _publishers = new ConcurrentDictionary<(string ConnectionName, string TopicName), Lazy<ServiceBusSender>>();
         Logger = new NullLogger<PublisherPool>();
     }
 
@@ -30,7 +30,7 @@ public class PublisherPool : IPublisherPool, ISingletonDependency
         await admin.SetupTopicAsync(topicName);
 
         return _publishers.GetOrAdd(
-            topicName, new Lazy<ServiceBusSender>(() =>
+            (connectionName ?? AzureServiceBusConnections.DefaultConnectionName, topicName), new Lazy<ServiceBusSender>(() =>
             {
                 var client = _connectionPool.GetClient(connectionName);
                 return client.CreateSender(topicName);
