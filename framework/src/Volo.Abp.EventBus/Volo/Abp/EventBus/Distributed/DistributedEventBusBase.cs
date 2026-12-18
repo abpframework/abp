@@ -153,14 +153,14 @@ public abstract class DistributedEventBusBase : EventBusBase, IDistributedEventB
             if (outboxConfig.Selector == null || outboxConfig.Selector(eventType))
             {
                 var eventOutbox = (IEventOutbox)unitOfWork.ServiceProvider.GetRequiredService(outboxConfig.ImplementationType);
-                (var eventName, eventData) = ResolveEventForPublishing(eventType, eventData);
+                var (eventName, resolvedEventData) = ResolveEventForPublishing(eventType, eventData);
 
-                await OnAddToOutboxAsync(eventName, eventType, eventData);
+                await OnAddToOutboxAsync(eventName, eventType, resolvedEventData);
 
                 var outgoingEventInfo = new OutgoingEventInfo(
                     GuidGenerator.Create(),
                     eventName,
-                    Serialize(eventData),
+                    Serialize(resolvedEventData),
                     Clock.Now
                 );
 
