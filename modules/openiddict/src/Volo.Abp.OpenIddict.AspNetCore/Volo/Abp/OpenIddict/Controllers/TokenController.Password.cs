@@ -14,6 +14,7 @@ using OpenIddict.Server.AspNetCore;
 using Volo.Abp.DependencyInjection;
 using Volo.Abp.Identity;
 using Volo.Abp.Identity.Settings;
+using Volo.Abp.Localization;
 using Volo.Abp.MultiTenancy;
 using Volo.Abp.Security.Claims;
 using Volo.Abp.Settings;
@@ -375,7 +376,11 @@ public partial class TokenController
                 IdentityResult changePasswordResult;
                 try
                 {
-                    changePasswordResult = await UserManager.ChangePasswordAsync(user, currentPassword, newPassword);
+                    // The OAuth 2.0 specification restricts the charset of the error_description parameter.
+                    using (CultureHelper.Use("en"))
+                    {
+                        changePasswordResult = await UserManager.ChangePasswordAsync(user, currentPassword, newPassword);
+                    }
                 }
                 catch (AbpIdentityResultException exception)
                 {
@@ -414,8 +419,16 @@ public partial class TokenController
                 {
                     Logger.LogInformation("ChangePassword failed for username: {username}, reason: {changePasswordResult}", request.Username, changePasswordResult.Errors.Select(x => x.Description).JoinAsString(", "));
 
-                    return await RollbackAndCreateInvalidGrantResultAsync(
+                    var result = await RollbackAndCreateInvalidGrantResultAsync(
                         changePasswordResult.Errors.Select(x => x.Description).JoinAsString(", "));
+
+                    var errorCodes = changePasswordResult.Errors.Select(x => x.Code).Where(x => !x.IsNullOrWhiteSpace()).ToArray();
+                    if (errorCodes.Any() && result is ForbidResult { Properties: not null } forbidResult)
+                    {
+                        forbidResult.Properties.SetParameter("passwordErrorCodes", errorCodes);
+                    }
+
+                    return result;
                 }
             }
             else
