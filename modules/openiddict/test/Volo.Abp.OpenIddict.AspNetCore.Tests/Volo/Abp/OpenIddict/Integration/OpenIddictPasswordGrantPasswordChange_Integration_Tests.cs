@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Text.Json;
@@ -118,6 +119,40 @@ public class OpenIddictPasswordGrantPasswordChange_Integration_Tests : OpenIddic
         {
             settingValueProvider.Clear();
         }
+    }
+
+    [Theory]
+    [InlineData("1q2w", "Passwords must be at least 6 characters., Passwords must have at least one non alphanumeric character., Passwords must have at least one uppercase ('A'-'Z').", new[] { "PasswordTooShort", "PasswordRequiresNonAlphanumeric", "PasswordRequiresUpper" })]
+    [InlineData("1q2w3e*", "Passwords must have at least one uppercase ('A'-'Z').", new[] { "PasswordRequiresUpper" })]
+    public async Task Rejected_New_Password_Should_Return_English_Description_And_Error_Codes(
+        string newPassword,
+        string expectedErrorDescription,
+        string[] expectedErrorCodes)
+    {
+        Client.DefaultRequestHeaders.Add("Accept-Language", "tr");
+        await ConfigurePasswordChangeUserAsync(
+            twoFactorEnabled: false,
+            shouldChangePasswordOnNextLogin: true);
+
+        var challenge = await RequestPasswordTokenAsync();
+        var changePasswordToken = await AssertPasswordChangeChallengeAsync(
+            challenge,
+            "ShouldChangePasswordOnNextLogin");
+
+        var response = await RequestPasswordTokenAsync(new Dictionary<string, string>
+        {
+            ["NewPassword"] = newPassword,
+            ["ChangePasswordToken"] = changePasswordToken
+        });
+
+        await AssertInvalidGrantAsync(response);
+        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        document.RootElement.GetProperty("error_description").GetString().ShouldBe(expectedErrorDescription);
+        document.RootElement.GetProperty("passwordErrorCodes").EnumerateArray()
+            .Select(x => x.GetString())
+            .ShouldBe(expectedErrorCodes);
+
+        (await GetPasswordStateAsync()).OldPasswordIsValid.ShouldBeTrue();
     }
 
     [Theory]
