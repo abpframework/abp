@@ -9,6 +9,7 @@
 
     <ItemGroup>
         <PackageReference Include="Duende.IdentityModel" />
+        <PackageReference Include="Microsoft.Bcl.Cryptography" />
         <PackageReference Include="Microsoft.IdentityModel.JsonWebTokens" />
         <ProjectReference Include="..\..\..\..\framework\src\Volo.Abp.AspNetCore.Mvc.Contracts\Volo.Abp.AspNetCore.Mvc.Contracts.csproj" />
     </ItemGroup>
