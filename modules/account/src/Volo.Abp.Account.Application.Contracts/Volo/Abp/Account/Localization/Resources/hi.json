@@ -47,6 +47,8 @@
     "Description:Abp.Account.IsSelfRegistrationEnabled": "उपयोगकर्ता चाहे तो स्वयं या अपने द्वारा खाता पंजीकृत कर सकता है।",
     "DisplayName:Abp.Account.EnableLocalLogin": "एक स्थानीय खाते के साथ प्रमाणीकरण",
     "Description:Abp.Account.EnableLocalLogin": "इंगित करता है कि सर्वर उपयोगकर्ताओं को स्थानीय खाते से प्रमाणित करने की अनुमति देगा।",
+    "DisplayName:Abp.Account.RequirePasswordToChangeEmail": "ईमेल बदलने के लिए वर्तमान पासवर्ड आवश्यक करें",
+    "Description:Abp.Account.RequirePasswordToChangeEmail": "उपयोगकर्ताओं को अपना ईमेल पता बदलने के लिए अपना वर्तमान पासवर्ड दर्ज करना होगा। जिन उपयोगकर्ताओं के पास पासवर्ड नहीं है, उनसे यह नहीं पूछा जाता।",
     "LoggedOutTitle": "साइन आउट",
     "LoggedOutText": "आपको साइन आउट कर दिया गया है और जल्द ही आपको पुनः निर्देशित किया जाएगा।",
     "ReturnToText": "{0} पर पुनर्निर्देशित करने के लिए यहां क्लिक करें",

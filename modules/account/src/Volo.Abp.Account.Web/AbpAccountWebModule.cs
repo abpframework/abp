@@ -4,6 +4,7 @@ using Volo.Abp.Account.Localization;
 using Volo.Abp.Account.Web.Pages.Account;
 using Volo.Abp.Account.Web.Pages.Account.Components.ProfileManagementGroup.PersonalInfo;
 using Volo.Abp.Account.Web.ProfileManagement;
+using Volo.Abp.AspNetCore.Auditing;
 using Volo.Abp.AspNetCore.Mvc.Localization;
 using Volo.Abp.AspNetCore.Mvc.UI.Bundling;
 using Volo.Abp.AspNetCore.Mvc.UI.Theme.Shared;
@@ -51,6 +52,11 @@ public class AbpAccountWebModule : AbpModule
 
     public override void ConfigureServices(ServiceConfigurationContext context)
     {
+        Configure<AbpAspNetCoreAuditingUrlOptions>(options =>
+        {
+            options.ExcludedQueryParameters.Add("resetToken");
+        });
+
         Configure<AbpVirtualFileSystemOptions>(options =>
         {
             options.FileSets.AddEmbedded<AbpAccountWebModule>();

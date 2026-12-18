@@ -47,6 +47,8 @@
     "Description:Abp.Account.IsSelfRegistrationEnabled": "Позволяет новым пользователям регистрироваться самостоятельно.",
     "DisplayName:Abp.Account.EnableLocalLogin": "Вход с помощью локальной учетной записи приложения",
     "Description:Abp.Account.EnableLocalLogin": "Указывает на то, разрешено ли пользователям входить с помощью локальной учетной записи приложения.",
+    "DisplayName:Abp.Account.RequirePasswordToChangeEmail": "Требовать текущий пароль для смены электронной почты",
+    "Description:Abp.Account.RequirePasswordToChangeEmail": "Пользователи должны ввести текущий пароль, чтобы изменить адрес электронной почты. У пользователей без пароля он не запрашивается.",
     "LoggedOutTitle": "Вышли",
     "LoggedOutText": "Вы вышли из системы и скоро будете перенаправлены.",
     "ReturnToText": "Щелкните здесь, чтобы вернуться в приложение",

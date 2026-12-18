@@ -60,6 +60,9 @@ public class OpenIddictTokenIntegrationTestModule : AbpModule
             builder.AddEphemeralEncryptionKey();
             builder.AddEphemeralSigningKey();
             builder.UseAspNetCore().DisableTransportSecurityRequirement();
+
+            // Any reuse of a redeemed refresh token is a replay, so the tests don't have to wait for the leeway.
+            builder.SetRefreshTokenReuseLeeway(TimeSpan.Zero);
         });
     }
 
@@ -138,6 +141,7 @@ public class OpenIddictTokenIntegrationTestModule : AbpModule
         });
 
         app.UseAuthentication();
+        app.UseMultiTenancy();
         app.UseUnitOfWork();
         app.UseAuthorization();
         app.UseConfiguredEndpoints();
@@ -170,7 +174,9 @@ public class OpenIddictTokenIntegrationTestModule : AbpModule
                 {
                     OpenIddictConstants.Permissions.Endpoints.Token,
                     OpenIddictConstants.Permissions.GrantTypes.ClientCredentials,
-                    OpenIddictConstants.Permissions.GrantTypes.Password
+                    OpenIddictConstants.Permissions.GrantTypes.Password,
+                    OpenIddictConstants.Permissions.GrantTypes.RefreshToken,
+                    OpenIddictConstants.Permissions.Prefixes.Scope + OpenIddictConstants.Scopes.OfflineAccess
                 }
             });
         }

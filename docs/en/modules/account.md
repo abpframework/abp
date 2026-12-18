@@ -53,7 +53,7 @@ New users receive every Identity role marked as `Default`.
 
 ![account-module-manage-account](../images/account-module-manage-account.png)
 
-`IdentitySettingNames.User.IsUserNameUpdateEnabled` and `IdentitySettingNames.User.IsEmailUpdateEnabled` control whether the profile application service accepts changes to those fields. Both settings are `true` by default. External users can't change a local password; the built-in MVC profile page omits the password group for them and the application service rejects a password change.
+`IdentitySettingNames.User.IsUserNameUpdateEnabled` and `IdentitySettingNames.User.IsEmailUpdateEnabled` control whether the profile application service accepts changes to those fields. Both settings are `true` by default. When `AccountSettingNames.RequirePasswordToChangeEmail` is `true` (the default), a user with a password must also enter the current password to change the email address. External users can't change a local password; the built-in MVC profile page omits the password group for them and the application service rejects a password change.
 
 ### Login and Registration Settings
 

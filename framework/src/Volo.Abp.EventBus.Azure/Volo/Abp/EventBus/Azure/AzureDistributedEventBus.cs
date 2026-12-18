@@ -69,19 +69,21 @@ public class AzureDistributedEventBus : DistributedEventBusBase, ISingletonDepen
 
     public void Initialize()
     {
-        Consumers = GetTopicOptions().Select(topicOptions =>
-        {
-            var consumer = MessageConsumerFactory.CreateMessageConsumer(
+        Consumers = GetTopicOptions()
+            .Select(topicOptions => MessageConsumerFactory.CreateMessageConsumer(
                 topicOptions.TopicName,
                 topicOptions.SubscriberName,
-                topicOptions.ConnectionName);
-
-            consumer.OnMessageReceived(ProcessEventAsync);
-            return consumer;
-        }).ToList();
+                topicOptions.ConnectionName))
+            .ToList();
 
         Consumer = Consumers[0];
         SubscribeHandlers(AbpDistributedEventBusOptions.Handlers);
+
+        // The consumers start processing once a callback is registered, so register it after the handlers are subscribed.
+        foreach (var consumer in Consumers)
+        {
+            consumer.OnMessageReceived(ProcessEventAsync);
+        }
     }
 
     /// <summary>

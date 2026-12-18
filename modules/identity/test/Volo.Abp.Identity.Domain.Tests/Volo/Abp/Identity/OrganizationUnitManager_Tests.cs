@@ -52,6 +52,21 @@ public class OrganizationUnitManager_Tests : AbpIdentityDomainTestBase
     }
 
     [Fact]
+    public async Task Create_Twice_In_The_Same_Unit_Of_Work()
+    {
+        using (var uow = _unitOfWorkManager.Begin())
+        {
+            await _organizationUnitManager.CreateAsync(new OrganizationUnit(_guidGenerator.Create(), "Root 1"));
+            await _organizationUnitManager.CreateAsync(new OrganizationUnit(_guidGenerator.Create(), "Root 2"));
+            await uow.CompleteAsync();
+        }
+
+        var root1 = await _organizationUnitRepository.GetAsync("Root 1");
+        var root2 = await _organizationUnitRepository.GetAsync("Root 2");
+        root2.Code.ShouldBe(OrganizationUnit.CalculateNextCode(root1.Code));
+    }
+
+    [Fact]
     public async Task UpdateAsync()
     {
         var ou = await _organizationUnitRepository.GetAsync("OU111");

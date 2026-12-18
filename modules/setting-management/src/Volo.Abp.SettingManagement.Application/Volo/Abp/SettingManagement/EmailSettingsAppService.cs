@@ -3,6 +3,7 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Logging;
 using Volo.Abp.Emailing;
+using Volo.Abp.Emailing.Smtp;
 using Volo.Abp.MultiTenancy;
 using Volo.Abp.Features;
 
@@ -42,6 +43,11 @@ public class EmailSettingsAppService : SettingManagementAppServiceBase, IEmailSe
             settingsDto.SmtpHost = await SettingManager.GetOrNullForTenantAsync(EmailSettingNames.Smtp.Host, CurrentTenant.GetId(), false);
             settingsDto.SmtpUserName = await SettingManager.GetOrNullForTenantAsync(EmailSettingNames.Smtp.UserName, CurrentTenant.GetId(), false);
             settingsDto.SmtpDomain = await SettingManager.GetOrNullForTenantAsync(EmailSettingNames.Smtp.Domain, CurrentTenant.GetId(), false);
+
+            if (await HasOwnSmtpServerAsync())
+            {
+                settingsDto.SmtpUseDefaultCredentials = false;
+            }
         }
 
         return settingsDto;
@@ -53,12 +59,16 @@ public class EmailSettingsAppService : SettingManagementAppServiceBase, IEmailSe
 
         await SettingManager.SetForTenantOrGlobalAsync(CurrentTenant.Id, EmailSettingNames.Smtp.Host, input.SmtpHost);
         await SettingManager.SetForTenantOrGlobalAsync(CurrentTenant.Id, EmailSettingNames.Smtp.Port, input.SmtpPort.ToString());
-        await SettingManager.SetForTenantOrGlobalAsync(CurrentTenant.Id, EmailSettingNames.Smtp.UserName, input.SmtpUserName);
+
+        // Keep the tenant's credentials even when they equal the host's, they are read only from the tenant.
+        var forceToSet = CurrentTenant.Id.HasValue && await HasOwnSmtpServerAsync();
+
+        await SettingManager.SetForTenantOrGlobalAsync(CurrentTenant.Id, EmailSettingNames.Smtp.UserName, input.SmtpUserName, forceToSet);
         if (!input.SmtpPassword.IsNullOrWhiteSpace())
         {
-            await SettingManager.SetForTenantOrGlobalAsync(CurrentTenant.Id, EmailSettingNames.Smtp.Password, input.SmtpPassword);
+            await SettingManager.SetForTenantOrGlobalAsync(CurrentTenant.Id, EmailSettingNames.Smtp.Password, input.SmtpPassword, forceToSet);
         }
-        await SettingManager.SetForTenantOrGlobalAsync(CurrentTenant.Id, EmailSettingNames.Smtp.Domain, input.SmtpDomain);
+        await SettingManager.SetForTenantOrGlobalAsync(CurrentTenant.Id, EmailSettingNames.Smtp.Domain, input.SmtpDomain, forceToSet);
         await SettingManager.SetForTenantOrGlobalAsync(CurrentTenant.Id, EmailSettingNames.Smtp.EnableSsl, input.SmtpEnableSsl.ToString());
         await SettingManager.SetForTenantOrGlobalAsync(CurrentTenant.Id, EmailSettingNames.Smtp.UseDefaultCredentials, input.SmtpUseDefaultCredentials.ToString().ToLowerInvariant());
         await SettingManager.SetForTenantOrGlobalAsync(CurrentTenant.Id, EmailSettingNames.DefaultFromAddress, input.DefaultFromAddress);
@@ -79,6 +89,12 @@ public class EmailSettingsAppService : SettingManagementAppServiceBase, IEmailSe
             Logger.LogError("Error sending test email: " + e);
             throw new UserFriendlyException(L["MailSendingFailed"]);
         }
+    }
+
+    protected virtual async Task<bool> HasOwnSmtpServerAsync()
+    {
+        return !(await SettingManager.GetOrNullForCurrentTenantAsync(EmailSettingNames.Smtp.Host, fallback: false)).IsNullOrEmpty() ||
+               !(await SettingManager.GetOrNullForCurrentTenantAsync(EmailSettingNames.Smtp.Port, fallback: false)).IsNullOrEmpty();
     }
 
     protected virtual async Task CheckFeatureAsync()

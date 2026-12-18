@@ -44,6 +44,8 @@
     "Description:Abp.Account.IsSelfRegistrationEnabled": "Om en bruger kan registrere kontoen selv.",
     "DisplayName:Abp.Account.EnableLocalLogin": "Godkende med en lokal konto",
     "Description:Abp.Account.EnableLocalLogin": "Indikerer om serveren vil tillade brugere at logge ind med lokal konto.",
+    "DisplayName:Abp.Account.RequirePasswordToChangeEmail": "Kræv den nuværende adgangskode for at ændre e-mailen",
+    "Description:Abp.Account.RequirePasswordToChangeEmail": "Brugere skal indtaste deres nuværende adgangskode for at ændre deres e-mailadresse. Brugere uden adgangskode bliver ikke bedt om den.",
     "LoggedOutTitle": "Logget ud",
     "LoggedOutText": "Du er blevet logget ud og vil blive videresendt snarest.",
     "ReturnToText": "Klik her for at returnere til applikationen",

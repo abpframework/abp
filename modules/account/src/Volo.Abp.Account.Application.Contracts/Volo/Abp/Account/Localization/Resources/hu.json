@@ -47,6 +47,8 @@
     "Description:Abp.Account.IsSelfRegistrationEnabled": "A felhasználó saját maga regisztrálhatja-e a fiókot.",
     "DisplayName:Abp.Account.EnableLocalLogin": "Hitelesítés helyi fiókkal",
     "Description:Abp.Account.EnableLocalLogin": "Jelzi, hogy a szerver engedélyezi-e a felhasználóknak a hitelesítést egy helyi fiókkal.",
+    "DisplayName:Abp.Account.RequirePasswordToChangeEmail": "Jelenlegi jelszó megkövetelése az e-mail módosításához",
+    "Description:Abp.Account.RequirePasswordToChangeEmail": "A felhasználóknak meg kell adniuk jelenlegi jelszavukat az e-mail-címük módosításához. A jelszó nélküli felhasználóktól ezt nem kérjük.",
     "LoggedOutTitle": "Kijelentkezett",
     "LoggedOutText": "Kijelentkeztünk, és hamarosan átirányítjuk.",
     "ReturnToText": "Kattintson ide az alkalmazáshoz való visszatéréshez",

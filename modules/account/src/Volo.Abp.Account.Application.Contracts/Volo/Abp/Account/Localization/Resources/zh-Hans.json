@@ -47,6 +47,8 @@
     "Description:Abp.Account.IsSelfRegistrationEnabled": "用户是否可以自己注册账户。",
     "DisplayName:Abp.Account.EnableLocalLogin": "使用本地账户进行身份验证",
     "Description:Abp.Account.EnableLocalLogin": "表示服务器是否允许用户使用本地账户进行身份验证。",
+    "DisplayName:Abp.Account.RequirePasswordToChangeEmail": "修改邮箱时需要当前密码",
+    "Description:Abp.Account.RequirePasswordToChangeEmail": "用户修改邮箱地址时必须输入当前密码。没有密码的用户不需要输入。",
     "LoggedOutTitle": "注销",
     "LoggedOutText": "您已注销，很快将重新定向。",
     "ReturnToText": "单击此处返回应用",

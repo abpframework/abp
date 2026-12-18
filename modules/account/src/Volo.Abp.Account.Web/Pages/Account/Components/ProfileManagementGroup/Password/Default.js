@@ -45,6 +45,10 @@
             }
 
             volo.abp.account.profile.changePassword(input).then(function (result) {
+                if ($('#ChangePasswordForm #CurrentPassword').length === 0) {
+                    location.reload();
+                    return;
+                }
                 abp.message.success(l('PasswordChanged'));
                 abp.event.trigger('passwordChanged');
                 $('#ChangePasswordForm').trigger("reset");

@@ -47,6 +47,8 @@
     "Description:Abp.Account.IsSelfRegistrationEnabled": "Người dùng có thể đăng ký tài khoản của mình hay không.",
     "DisplayName:Abp.Account.EnableLocalLogin": "Xác thực bằng tài khoản cục bộ",
     "Description:Abp.Account.EnableLocalLogin": "Cho biết máy chủ có cho phép người dùng xác thực bằng tài khoản cục bộ hay không.",
+    "DisplayName:Abp.Account.RequirePasswordToChangeEmail": "Yêu cầu mật khẩu hiện tại để thay đổi email",
+    "Description:Abp.Account.RequirePasswordToChangeEmail": "Người dùng phải nhập mật khẩu hiện tại để thay đổi địa chỉ email. Người dùng không có mật khẩu sẽ không bị yêu cầu.",
     "LoggedOutTitle": "Đã đăng xuất",
     "LoggedOutText": "Bạn đã đăng xuất và bạn sẽ sớm được chuyển hướng.",
     "ReturnToText": "Nhấn vào đây để quay lại ứng dụng",

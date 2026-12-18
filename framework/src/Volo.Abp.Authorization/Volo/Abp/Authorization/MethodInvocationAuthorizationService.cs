@@ -51,11 +51,14 @@ public class MethodInvocationAuthorizationService : IMethodInvocationAuthorizati
             .GetCustomAttributes(true)
             .OfType<IAuthorizeData>();
 
-        if (methodInfo.IsPublic && methodInfo.DeclaringType != null)
+        // Explicit interface implementations are non-public but still part of the service contract.
+        // Use the type the method was obtained from, so a derived service's policy also covers inherited methods.
+        var classType = methodInfo.ReflectedType ?? methodInfo.DeclaringType;
+        if ((methodInfo.IsPublic || (methodInfo.IsPrivate && methodInfo.IsVirtual && methodInfo.IsFinal)) && classType != null)
         {
             attributes = attributes
                 .Union(
-                    methodInfo.DeclaringType
+                    classType
                         .GetCustomAttributes(true)
                         .OfType<IAuthorizeData>()
                 );

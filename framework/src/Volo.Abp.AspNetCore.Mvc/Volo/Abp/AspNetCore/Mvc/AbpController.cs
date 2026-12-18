@@ -114,7 +114,7 @@ public abstract class AbpController : Controller, IAvoidDuplicateCrossCuttingCon
     {
         returnUrl = await NormalizeReturnUrlAsync(returnUrl);
 
-        if (!returnUrlHash.IsNullOrWhiteSpace())
+        if (!returnUrlHash.IsNullOrWhiteSpace() && returnUrlHash.StartsWith('#'))
         {
             returnUrl = returnUrl + returnUrlHash;
         }

@@ -494,6 +494,54 @@ public class IdentityUserManager : UserManager<IdentityUser>, IDomainService
         return result;
     }
 
+    public override async Task<IdentityResult> ChangeEmailAsync(IdentityUser user, string newEmail, string token)
+    {
+        Check.NotNull(user, nameof(user));
+
+        // The base method changes these before it validates the user. Put them back when it fails,
+        // so a unit of work that saves the user later does not save a half changed email.
+        var email = user.Email;
+        var normalizedEmail = user.NormalizedEmail;
+        var emailConfirmed = user.EmailConfirmed;
+        var securityStamp = user.SecurityStamp;
+
+        IdentityResult result;
+        try
+        {
+            result = await base.ChangeEmailAsync(user, newEmail, token);
+        }
+        catch
+        {
+            RestoreEmail();
+            throw;
+        }
+
+        if (!result.Succeeded)
+        {
+            RestoreEmail();
+        }
+        else if (!string.IsNullOrEmpty(email) && !email.Equals(user.Email, StringComparison.OrdinalIgnoreCase))
+        {
+            await DistributedEventBus.PublishAsync(
+                new IdentityUserEmailChangedEto
+                {
+                    Id = user.Id,
+                    TenantId = user.TenantId,
+                    Email = user.Email,
+                    OldEmail = email
+                });
+        }
+
+        return result;
+
+        void RestoreEmail()
+        {
+            user.SetEmailWithoutValidation(email, normalizedEmail);
+            user.SetEmailConfirmed(emailConfirmed);
+            user.SecurityStamp = securityStamp;
+        }
+    }
+
     public async override Task<IdentityResult> SetUserNameAsync(IdentityUser user, string userName)
     {
         var oldUserName = user.UserName;
@@ -523,14 +571,43 @@ public class IdentityUserManager : UserManager<IdentityUser>, IDomainService
 
         result.CheckErrors();
 
+        await PublishPasswordChangedEventAsync(user);
+
+        return result;
+    }
+
+    public override async Task<IdentityResult> AddPasswordAsync(IdentityUser user, string password)
+    {
+        var result = await base.AddPasswordAsync(user, password);
+
+        if (result.Succeeded)
+        {
+            await PublishPasswordChangedEventAsync(user);
+        }
+
+        return result;
+    }
+
+    public override async Task<IdentityResult> ResetPasswordAsync(IdentityUser user, string token, string newPassword)
+    {
+        var result = await base.ResetPasswordAsync(user, token, newPassword);
+
+        if (result.Succeeded)
+        {
+            await PublishPasswordChangedEventAsync(user);
+        }
+
+        return result;
+    }
+
+    protected virtual async Task PublishPasswordChangedEventAsync(IdentityUser user)
+    {
         await DistributedEventBus.PublishAsync(new IdentityUserPasswordChangedEto
         {
             Id = user.Id,
             TenantId = user.TenantId,
-            Email =  user.Email,
+            Email = user.Email,
         });
-
-        return result;
     }
 
     public virtual async Task UpdateRoleAsync(Guid sourceRoleId, Guid? targetRoleId)

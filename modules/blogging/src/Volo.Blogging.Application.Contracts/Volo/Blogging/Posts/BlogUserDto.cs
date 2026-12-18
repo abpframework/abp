@@ -21,6 +21,8 @@ namespace Volo.Blogging.Posts
         public string PhoneNumber { get; set; }
 
         public bool PhoneNumberConfirmed { get; set; }
+
+        public string EmailHash { get; set; }
         
         public string WebSite { get; set; }
 

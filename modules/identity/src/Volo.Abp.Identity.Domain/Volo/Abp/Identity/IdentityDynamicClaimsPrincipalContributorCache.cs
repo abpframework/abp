@@ -47,19 +47,19 @@ public class IdentityDynamicClaimsPrincipalContributorCache : ITransientDependen
     {
         Logger.LogDebug($"Get dynamic claims cache for user: {userId}");
 
-        if (AbpClaimsPrincipalFactoryOptions.Value.DynamicClaims.IsNullOrEmpty())
-        {
-            var emptyCacheItem = new AbpDynamicClaimCacheItem();
-            await DynamicClaimCache.SetAsync(AbpDynamicClaimCacheItem.CalculateCacheKey(userId, tenantId), emptyCacheItem, new DistributedCacheEntryOptions
-            {
-                AbsoluteExpirationRelativeToNow = CacheOptions.Value.CacheAbsoluteExpiration
-            });
-
-            return emptyCacheItem;
-        }
-
         using (CurrentTenant.Change(tenantId))
         {
+            if (AbpClaimsPrincipalFactoryOptions.Value.DynamicClaims.IsNullOrEmpty())
+            {
+                var emptyCacheItem = new AbpDynamicClaimCacheItem();
+                await DynamicClaimCache.SetAsync(AbpDynamicClaimCacheItem.CalculateCacheKey(userId, tenantId), emptyCacheItem, new DistributedCacheEntryOptions
+                {
+                    AbsoluteExpirationRelativeToNow = CacheOptions.Value.CacheAbsoluteExpiration
+                });
+
+                return emptyCacheItem;
+            }
+
             return await DynamicClaimCache.GetOrAddAsync(AbpDynamicClaimCacheItem.CalculateCacheKey(userId, tenantId), async () =>
             {
                 Logger.LogDebug($"Filling dynamic claims cache for user: {userId}");
@@ -105,7 +105,12 @@ public class IdentityDynamicClaimsPrincipalContributorCache : ITransientDependen
     public virtual async Task ClearAsync(Guid userId, Guid? tenantId = null)
     {
         Logger.LogDebug($"Remove dynamic claims cache for user: {userId}");
-        await DynamicClaimCache.RemoveAsync(AbpDynamicClaimCacheItem.CalculateCacheKey(userId, tenantId));
+
+        // The cache key is tenant scoped, so remove it in the tenant that GetAsync and RefreshAsync write it in.
+        using (CurrentTenant.Change(tenantId))
+        {
+            await DynamicClaimCache.RemoveAsync(AbpDynamicClaimCacheItem.CalculateCacheKey(userId, tenantId));
+        }
     }
 
     protected virtual async Task<AbpDynamicClaimCacheItem> CreateCacheItemAsync(Guid userId)

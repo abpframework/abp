@@ -1,7 +1,10 @@
-﻿using System.Linq;
+﻿using System;
+using System.Linq;
 using System.Threading.Tasks;
 using Shouldly;
+using Volo.Abp.Data;
 using Volo.Abp.Modularity;
+using Volo.Abp.MultiTenancy;
 using Xunit;
 
 namespace Volo.CmsKit.Comments;
@@ -74,5 +77,46 @@ public abstract class CommentRepository_Tests<TStartupModule> : CmsKitTestBase<T
         list.Any(x =>
                 x.Comment.Id == _cmsKitTestData.CommentWithChildId || x.Comment.RepliedCommentId == _cmsKitTestData.CommentWithChildId)
             .ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task DeleteByEntityTypeAndIdAsync_Should_Only_Delete_The_Comments_Of_The_Current_Tenant()
+    {
+        var currentTenant = GetRequiredService<ICurrentTenant>();
+        var dataFilter = GetRequiredService<IDataFilter>();
+        var tenantA = Guid.NewGuid();
+        var tenantB = Guid.NewGuid();
+        var entityId = Guid.NewGuid().ToString();
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            using (currentTenant.Change(tenantA))
+            {
+                await _commentRepository.InsertAsync(new Comment(Guid.NewGuid(), "TenantTest", entityId, "A", null, Guid.NewGuid(), tenantId: tenantA));
+            }
+
+            using (currentTenant.Change(tenantB))
+            {
+                await _commentRepository.InsertAsync(new Comment(Guid.NewGuid(), "TenantTest", entityId, "B", null, Guid.NewGuid(), tenantId: tenantB));
+            }
+        });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            using (currentTenant.Change(tenantA))
+            {
+                await _commentRepository.DeleteByEntityTypeAndIdAsync("TenantTest", entityId);
+            }
+        });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            using (dataFilter.Disable<IMultiTenant>())
+            {
+                var remaining = (await _commentRepository.GetListAsync(includeDetails: false)).Where(x => x.EntityId == entityId).ToList();
+                remaining.Count.ShouldBe(1);
+                remaining[0].TenantId.ShouldBe(tenantB);
+            }
+        });
     }
 }

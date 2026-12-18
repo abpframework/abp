@@ -28,7 +28,7 @@ public class IdentityClaimTypeManager : DomainService
             throw new BusinessException(IdentityErrorCodes.ClaimNameExist).WithData("0", claimType.Name);
         }
 
-        return await IdentityClaimTypeRepository.InsertAsync(claimType);
+        return await IdentityClaimTypeRepository.InsertAsync(claimType, true);
     }
 
     public virtual async Task<IdentityClaimType> UpdateAsync(IdentityClaimType claimType)

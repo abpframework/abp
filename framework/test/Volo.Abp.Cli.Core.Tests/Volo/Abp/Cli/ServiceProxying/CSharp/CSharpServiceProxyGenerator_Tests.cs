@@ -332,6 +332,156 @@ public class CSharpServiceProxyGenerator_Tests : IDisposable
         _generator.GetTypes(model).ShouldBe(new[] { "MyCompany.Shared.OrderStatus" });
     }
 
+    [Theory]
+    [InlineData("0; public static void Evil() {} //")]
+    [InlineData("1.5")]
+    public void Should_Reject_Non_Integer_Enum_Values(string enumValue)
+    {
+        var model = CreateModel(CreateServiceController(OrderAppService, CreateMethod("GetStatusesAsync", "[MyCompany.Shared.OrderStatus]")));
+        model.Types["MyCompany.Shared.OrderStatus"].EnumValues = new object[] { "0", enumValue };
+
+        Should.Throw<CliUsageException>(() => _generator.GetTypes(model));
+    }
+
+    [Theory]
+    [InlineData("GetAsync(); System.IO.File.Delete(\"x\"); void Evil", "System.Int32")]
+    [InlineData("GetAsync", "System.Int32\n#error injected")]
+    [InlineData("GetAsync\n", "System.Int32")]
+    [InlineData("GetAsync", "System.Int32\n")]
+    [InlineData("GetAsync", "MyCompany.Shared.TagDto")]
+    [InlineData("GetStatusesAsync", "[MyCompany.Shared.OrderStatus]")]
+    public void Should_Reject_Names_That_Change_The_Generated_Code(string methodName, string returnType)
+    {
+        var model = CreateModel(CreateServiceController(OrderAppService, CreateMethod(methodName, returnType)));
+        AddType(model, "MyCompany.Shared.TagDto", null, ("Name { get; set; } public static void Evil() {} //", "System.String"));
+        model.Types["MyCompany.Shared.OrderStatus"].EnumNames = new[] { "Pending = 0; public static void Evil() {} //", "Shipped" };
+
+        Should.Throw<CliUsageException>(() => _generator.GetTypes(model));
+    }
+
+    [Fact]
+    public void Should_Reject_Generic_Arguments_That_Change_The_Generated_Code()
+    {
+        var model = CreateModel(CreateServiceController(OrderAppService, CreateMethod("GetAsync", "MyCompany.Shared.Wrapper<MyCompany.Shared.TagDto>")));
+        model.Types["MyCompany.Shared.Wrapper<T0>"].GenericArguments = new[] { "T> { public static void Evil() {} } class X<T" };
+
+        Should.Throw<CliUsageException>(() => _generator.GetTypes(model));
+    }
+
+    [Theory]
+    [InlineData("MyCompany.1Shared.TagDto")]
+    [InlineData("MyCompany..Shared.TagDto")]
+    [InlineData("MyCompany.Shared.1TagDto")]
+    public void Should_Reject_Dto_Names_That_Are_Not_Identifiers(string dtoName)
+    {
+        var model = CreateModel(CreateServiceController(OrderAppService, CreateMethod("GetAsync", dtoName)));
+        AddType(model, dtoName, null, ("Name", "System.String"));
+
+        Should.Throw<CliUsageException>(() => _generator.GetTypes(model));
+    }
+
+    [Fact]
+    public void Should_Reject_Enums_Without_Values()
+    {
+        var model = CreateModel(CreateServiceController(OrderAppService, CreateMethod("GetStatusesAsync", "[MyCompany.Shared.OrderStatus]")));
+        model.Types["MyCompany.Shared.OrderStatus"].EnumValues = null;
+
+        Should.Throw<CliUsageException>(() => _generator.GetTypes(model));
+    }
+
+    [Fact]
+    public async Task Should_Ignore_Enums_That_Are_Not_Generated()
+    {
+        _generator.Model = CreateModel(CreateServiceController(OrderAppService, CreateMethod("GetAsync", "System.Int32")));
+        _generator.Model.Types["MyCompany.Shared.OrderStatus"].EnumValues = new object[] { "Pending", 18446744073709551615d };
+
+        await _generator.GenerateProxyAsync(CreateArgs());
+
+        File.Exists(GetProxyFilePath("MyCompany/Orders/Application/IOrderAppService.cs")).ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task Should_Generate_Actions_With_Http_Binding_Names()
+    {
+        _generator.Model = CreateModel(CreateServiceController(OrderAppService, CreateMethod("GetAsync", "System.Int32")));
+        _generator.Model.Modules["orders"].Controllers.Values.Single().Actions["GetAsync"].Parameters.Add(
+            new ParameterApiDescriptionModel
+            {
+                Name = "X-Request-Id",
+                NameOnMethod = "requestId",
+                Type = "System.String",
+                BindingSourceId = "Header"
+            });
+
+        await _generator.GenerateProxyAsync(CreateArgs());
+
+        File.Exists(GetProxyFilePath("MyCompany/Orders/Application/OrderClientProxy.Generated.cs")).ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task Should_Generate_Sync_Actions_With_Method_Parameter_Names()
+    {
+        _generator.Model = CreateModel(CreateServiceController(OrderAppService, CreateMethod("Get", "System.Int32", "System.String")));
+        _generator.Model.Modules["orders"].Controllers.Values.Single().Actions["Get"].Parameters.Add(
+            new ParameterApiDescriptionModel
+            {
+                Name = "X-Request-Id",
+                NameOnMethod = "p0",
+                Type = "System.String",
+                BindingSourceId = "Header"
+            });
+
+        await _generator.GenerateProxyAsync(CreateArgs());
+
+        (await File.ReadAllTextAsync(GetProxyFilePath("MyCompany/Orders/Application/OrderClientProxy.Generated.cs")))
+            .ShouldContain("public virtual int Get(string p0)");
+    }
+
+    [Fact]
+    public async Task Should_Not_Write_Files_Outside_The_Proxy_Folder()
+    {
+        var name = "Evil" + Guid.NewGuid().ToString("N");
+        var controller = CreateServiceController(OrderAppService, CreateMethod("GetAsync", "System.Int32"));
+        controller.ControllerName = "../../../../../" + name;
+        _generator.Model = CreateModel(controller);
+
+        await Should.ThrowAsync<CliUsageException>(() => _generator.GenerateProxyAsync(CreateArgs()));
+
+        File.Exists(Path.Combine(Path.GetDirectoryName(_workDirectory)!, name + "ClientProxy.cs")).ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task Should_Generate_Unicode_Names()
+    {
+        _generator.Model = CreateModel(CreateServiceController(OrderAppService, CreateMethod("CaféAsync", "System.Int32")));
+
+        await _generator.GenerateProxyAsync(CreateArgs());
+
+        (await File.ReadAllTextAsync(GetProxyFilePath("MyCompany/Orders/Application/IOrderAppService.cs"))).ShouldContain("CaféAsync");
+    }
+
+    [Fact]
+    public async Task Should_Generate_Into_A_Folder_Outside_The_Working_Directory()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "abp-csharp-proxy-tests", Guid.NewGuid().ToString("N"));
+        try
+        {
+            _generator.Model = CreateModel(CreateServiceController(OrderAppService, CreateMethod("GetAsync", "System.Int32")));
+
+            await _generator.GenerateProxyAsync(CreateArgs(folder: folder));
+
+            File.Exists(Path.Combine(folder, "IOrderAppService.cs")).ShouldBeTrue();
+            File.Exists(Path.Combine(folder, "orders-generate-proxy.json")).ShouldBeTrue();
+        }
+        finally
+        {
+            if (Directory.Exists(folder))
+            {
+                Directory.Delete(folder, true);
+            }
+        }
+    }
+
     [Fact]
     public async Task Should_Generate_Types_Used_By_Action_Parameters()
     {

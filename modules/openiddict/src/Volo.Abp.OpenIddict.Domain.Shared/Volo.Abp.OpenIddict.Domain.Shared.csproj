@@ -15,6 +15,7 @@
 
   <ItemGroup>
     <PackageReference Include="OpenIddict.Abstractions" />
+    <PackageReference Include="Microsoft.Bcl.Cryptography" />
     <PackageReference Include="Microsoft.Extensions.FileProviders.Embedded" />
   </ItemGroup>
 

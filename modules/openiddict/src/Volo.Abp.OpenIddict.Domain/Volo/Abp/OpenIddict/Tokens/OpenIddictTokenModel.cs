@@ -1,11 +1,12 @@
 ﻿using System;
+using Volo.Abp.Domain.Entities;
 using Volo.Abp.MultiTenancy;
 using Volo.Abp.ObjectExtending;
 
 namespace Volo.Abp.OpenIddict.Tokens;
 
 [Serializable, IgnoreMultiTenancy]
-public class OpenIddictTokenModel : ExtensibleObject
+public class OpenIddictTokenModel : ExtensibleObject, IHasConcurrencyStamp
 {
     public Guid Id { get; set; }
 
@@ -69,4 +70,9 @@ public class OpenIddictTokenModel : ExtensibleObject
     /// Gets or sets the type of the current token.
     /// </summary>
     public virtual string Type { get; set; }
+
+    /// <summary>
+    /// Gets or sets the concurrency stamp of the current token.
+    /// </summary>
+    public virtual string ConcurrencyStamp { get; set; }
 }

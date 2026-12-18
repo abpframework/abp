@@ -3,7 +3,10 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
+using NSubstitute;
+using Volo.CmsKit.Comments;
 using Volo.Abp.Guids;
 using Volo.Abp.Users;
 using Volo.CmsKit.Tags;
@@ -29,6 +32,20 @@ public class BlogPostManager_Tests : CmsKitDomainTestBase
         blogRepository = GetRequiredService<IBlogRepository>();
         cmsKitTestData = GetRequiredService<CmsKitTestData>();
         userRepository = GetRequiredService<ICmsUserRepository>();
+    }
+
+    [Fact]
+    public async Task DeleteAsync_Should_Delete_The_Comments_Before_The_Blog_Post()
+    {
+        var blogPost = await blogPostRepository.GetAsync(cmsKitTestData.BlogPost_1_Id);
+        var blogPosts = Substitute.For<IBlogPostRepository>();
+        blogPosts.FindAsync(blogPost.Id, Arg.Any<bool>(), Arg.Any<CancellationToken>()).Returns(blogPost);
+        var comments = Substitute.For<ICommentRepository>();
+        comments.DeleteByEntityTypeAndIdAsync(default, default, default).ReturnsForAnyArgs(Task.FromException(new Exception("Failed")));
+        var manager = new BlogPostManager(blogPosts, blogRepository, GetRequiredService<IDefaultBlogFeatureProvider>(), comments);
+
+        await Should.ThrowAsync<Exception>(() => manager.DeleteAsync(blogPost.Id));
+        await blogPosts.DidNotReceiveWithAnyArgs().DeleteAsync(default(BlogPost), default, default);
     }
 
     [Fact]

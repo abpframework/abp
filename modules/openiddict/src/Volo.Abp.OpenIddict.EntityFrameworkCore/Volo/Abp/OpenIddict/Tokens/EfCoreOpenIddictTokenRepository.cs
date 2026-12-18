@@ -113,15 +113,18 @@ public class EfCoreOpenIddictTokenRepository : EfCoreRepository<IOpenIddictDbCon
             .WhereIf(!status.IsNullOrWhiteSpace(), x => x.Status == status)
             .WhereIf(!type.IsNullOrWhiteSpace(), x => x.Type == type);
 
-        return await query.ExecuteUpdateAsync(entity => entity.SetProperty(
-            authorization => authorization.Status, OpenIddictConstants.Statuses.Revoked), cancellationToken);
+        return await query.ExecuteUpdateAsync(entity => entity
+                .SetProperty(authorization => authorization.Status, OpenIddictConstants.Statuses.Revoked)
+                .SetProperty(authorization => authorization.ConcurrencyStamp, Guid.NewGuid().ToString("N")), cancellationToken);
     }
 
     public virtual async ValueTask<long> RevokeByAuthorizationIdAsync(Guid id, CancellationToken cancellationToken)
     {
         return await (from token in await GetQueryableAsync() where token.AuthorizationId == id select token)
             .ExecuteUpdateAsync(
-                entity => entity.SetProperty(token => token.Status, OpenIddictConstants.Statuses.Revoked),
+                entity => entity
+                    .SetProperty(token => token.Status, OpenIddictConstants.Statuses.Revoked)
+                    .SetProperty(token => token.ConcurrencyStamp, Guid.NewGuid().ToString("N")),
                 GetCancellationToken(cancellationToken));
     }
 
@@ -129,15 +132,17 @@ public class EfCoreOpenIddictTokenRepository : EfCoreRepository<IOpenIddictDbCon
     {
         return await (from token in await GetQueryableAsync()
             where token.ApplicationId == applicationId
-            select token).ExecuteUpdateAsync(entity => entity.SetProperty(
-            token => token.Status, OpenIddictConstants.Statuses.Revoked), cancellationToken);
+            select token).ExecuteUpdateAsync(entity => entity
+                .SetProperty(token => token.Status, OpenIddictConstants.Statuses.Revoked)
+                .SetProperty(token => token.ConcurrencyStamp, Guid.NewGuid().ToString("N")), cancellationToken);
     }
 
     public virtual async ValueTask<long> RevokeBySubjectAsync(string subject, CancellationToken cancellationToken)
     {
         return await (from token in await GetQueryableAsync()
             where token.Subject == subject
-            select token).ExecuteUpdateAsync(entity => entity.SetProperty(
-            token => token.Status, OpenIddictConstants.Statuses.Revoked), cancellationToken);
+            select token).ExecuteUpdateAsync(entity => entity
+                .SetProperty(token => token.Status, OpenIddictConstants.Statuses.Revoked)
+                .SetProperty(token => token.ConcurrencyStamp, Guid.NewGuid().ToString("N")), cancellationToken);
     }
 }

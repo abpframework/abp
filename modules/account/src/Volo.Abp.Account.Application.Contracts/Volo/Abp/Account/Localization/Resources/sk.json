@@ -47,6 +47,8 @@
     "Description:Abp.Account.IsSelfRegistrationEnabled": "Či si používateľ môže účet zaregistrovať sám.",
     "DisplayName:Abp.Account.EnableLocalLogin": "Overenie pomocou lokálneho konta",
     "Description:Abp.Account.EnableLocalLogin": "Označuje, či server umožní používateľom autentifikáciu pomocou lokálneho účtu.",
+    "DisplayName:Abp.Account.RequirePasswordToChangeEmail": "Vyžadovať aktuálne heslo na zmenu e-mailu",
+    "Description:Abp.Account.RequirePasswordToChangeEmail": "Používatelia musia na zmenu e-mailovej adresy zadať svoje aktuálne heslo. Používatelia bez hesla oň nie sú žiadaní.",
     "LoggedOutTitle": "Odhlásený",
     "LoggedOutText": "Boli ste odhlásený a čoskoro budete presmerovaný.",
     "ReturnToText": "Kliknite sem pre presmerovanie na {0}",

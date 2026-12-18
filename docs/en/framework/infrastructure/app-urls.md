@@ -138,7 +138,7 @@ A single subdomain-style template like the ones above therefore works for **both
 
 `AppUrlOptions.RedirectAllowedUrls` is a list of URL entries used by `IAppUrlProvider.IsRedirectAllowedUrlAsync(url)` to decide whether a redirect target is allowed. A URL is allowed when it satisfies **either** of:
 
-* **Prefix match**: the URL string **starts with** a configured entry (case-insensitive).
+* **Prefix match**: the URL string **starts with** a configured entry (case-insensitive). If the entry is only a scheme and host (like `https://my-app.com`), the URL must continue with `/`, `?` or `#` after it, or end there.
 * **Subdomain match**: the URL and the entry have the **same scheme** and **port**, and the URL's host **ends with** `.{entry-host}`.
 
 **Example: Register allowed redirect URLs (including a wildcard)**
@@ -153,8 +153,8 @@ Configure<AppUrlOptions>(options =>
 });
 ```
 
-* A **plain entry** like `https://my-app.com` allows any URL that starts with that prefix, plus any subdomain of `my-app.com`.
-* A **wildcard entry** like `https://*.my-app.com` allows any subdomain of `my-app.com`; the `*.` is stripped before the subdomain check.
+* A **plain entry** like `https://my-app.com` allows any URL on that site (including the explicit default port, like `https://my-app.com:443/path`), plus any subdomain of `my-app.com`.
+* A **wildcard entry** like `https://*.my-app.com` allows any subdomain of `my-app.com` and the root URL `https://my-app.com`; the `*.` is stripped before the subdomain check.
 * Entries also go through **tenant placeholder substitution**, so `https://{0}.my-app.com` is resolved to the current tenant's URL first (e.g. `https://acme.my-app.com`) and then compared. Use the wildcard form when you need to allow *any* tenant subdomain regardless of the current tenant.
 
 ## See Also

@@ -331,6 +331,8 @@ PreConfigure<AbpOpenIddictAspNetCoreOptions>(options =>
 - `UseDefaultScopesForPassword(default: false)`: When set to `true`, the token response for the `password` grant automatically grants the scopes configured on the client application when the client does not explicitly request any scope. If the configured scopes include `openid`/`profile`/`email`/`roles`, the corresponding `id_token` and claim destinations are affected as well.
 - `UseDefaultScopesForTokenExchange(default: false)`: When set to `true`, the token response for the `urn:ietf:params:oauth:grant-type:token-exchange` grant automatically grants the scopes configured on the client application when the client does not explicitly request any scope. If the configured scopes include `openid`/`profile`/`email`/`roles`, the corresponding `id_token` and claim destinations are affected as well.
 
+These options apply only to requests to the token endpoint. Authorization endpoint requests keep the scopes approved for them.
+
 Example to enable the default-scope fallback for the `client_credentials` grant:
 
 ```csharp

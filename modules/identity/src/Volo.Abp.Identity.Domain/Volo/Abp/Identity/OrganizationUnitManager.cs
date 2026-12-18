@@ -45,7 +45,7 @@ public class OrganizationUnitManager : DomainService
 
         organizationUnit.Code = await GetNextChildCodeAsync(organizationUnit.ParentId);
         await ValidateOrganizationUnitAsync(organizationUnit);
-        await OrganizationUnitRepository.InsertAsync(organizationUnit);
+        await OrganizationUnitRepository.InsertAsync(organizationUnit, true);
     }
 
     /// <summary>

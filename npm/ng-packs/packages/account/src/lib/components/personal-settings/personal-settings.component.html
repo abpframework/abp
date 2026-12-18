@@ -2,6 +2,21 @@
   <form [formGroup]="form" (ngSubmit)="submit()" [validateOnSubmit]="true" class="abp-md-form">
     <abp-extensible-form [selectedRecord]="selected" />
 
+    @if (isCurrentPasswordRequired()) {
+      <div class="mb-3">
+        <label class="form-label" for="current-password-to-change-email">{{
+          'AbpAccount::DisplayName:CurrentPassword' | abpLocalization
+        }}</label>
+        <input
+          type="password"
+          id="current-password-to-change-email"
+          class="form-control"
+          formControlName="currentPassword"
+          autocomplete="current-password"
+        />
+      </div>
+    }
+
     <abp-button
       buttonType="submit"
       iconClass="fa fa-check"

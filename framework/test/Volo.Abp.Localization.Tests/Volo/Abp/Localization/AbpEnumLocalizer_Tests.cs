@@ -39,6 +39,16 @@ public class AbpEnumLocalizer_Tests : AbpIntegratedTest<AbpLocalizationTestModul
     }
 
     [Fact]
+    public void GetString_With_Other_Integral_Types_Test()
+    {
+        using (CultureHelper.Use("en"))
+        {
+            _enumLocalizer.GetString(typeof(BookType), 1L).ShouldBe("Adventure with value 1");
+            _enumLocalizer.GetString(typeof(BookType), (byte)0).ShouldBe("Undefined with value 0");
+        }
+    }
+
+    [Fact]
     public void GetString_With_Undefined_Value_Test()
     {
         using (CultureHelper.Use("en"))

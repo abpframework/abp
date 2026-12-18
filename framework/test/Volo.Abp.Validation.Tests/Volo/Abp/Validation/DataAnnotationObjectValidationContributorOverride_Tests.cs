@@ -157,3 +157,45 @@ public class DataAnnotationObjectValidationContributorWalkOverride_Tests
         }
     }
 }
+
+public class SynchronousWalkInput
+{
+    [Required]
+    public string? Name { get; set; }
+}
+
+public class DataAnnotationObjectValidationContributorSynchronousWalk_Tests
+    : DataAnnotationObjectValidationContributorOverride_TestBase<DataAnnotationObjectValidationContributorSynchronousWalk_Tests.TestModule>
+{
+    [Fact]
+    public async Task Should_Validate_The_Items_After_A_Null_Item()
+    {
+        var errors = await ObjectValidator.GetErrorsAsync(new List<SynchronousWalkInput?> { null, new SynchronousWalkInput() });
+
+        errors.ShouldHaveSingleItem().ErrorMessage.ShouldBe("The Name field is required.");
+    }
+
+    /* Overriding only the synchronous walk makes the base class use it on .NET 11 too. */
+    [DisableConventionalRegistration]
+    public class SynchronousWalkContributor : DataAnnotationObjectValidationContributor
+    {
+        public SynchronousWalkContributor(IOptions<AbpValidationOptions> options, IServiceProvider serviceProvider)
+            : base(options, serviceProvider)
+        {
+        }
+
+        protected override void ValidateObjectRecursively(List<ValidationResult> errors, object? validatingObject, int currentDepth)
+        {
+            base.ValidateObjectRecursively(errors, validatingObject, currentDepth);
+        }
+    }
+
+    [DependsOn(typeof(AbpValidationModule), typeof(AbpAutofacModule))]
+    public class TestModule : AbpModule
+    {
+        public override void ConfigureServices(ServiceConfigurationContext context)
+        {
+            UseContributor<SynchronousWalkContributor>(context);
+        }
+    }
+}

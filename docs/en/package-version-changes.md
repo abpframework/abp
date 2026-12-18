@@ -7,6 +7,60 @@
 
 # Package Version Changes
 
+## 11.0.2
+
+> This version has not been released yet.
+
+| Package | Old Version | New Version | PR |
+|---------|-------------|-------------|-----|
+| Microsoft.Bcl.AsyncInterfaces | 11.0.0 | 11.0.1 | #26672 |
+| Microsoft.Extensions.Configuration.UserSecrets | 11.0.0 | 11.0.1 | #26672 |
+| Microsoft.Extensions.FileProviders.Physical | 11.0.0 | 11.0.1 | #26672 |
+| Microsoft.Extensions.FileSystemGlobbing | 11.0.0 | 11.0.1 | #26672 |
+| MongoDB.Driver | 3.14.1 | 3.14.2 | #26672 |
+| OpenIddict.Abstractions | 7.10.0 | 7.10.1 | #26595 |
+| OpenIddict.Core | 7.10.0 | 7.10.1 | #26595 |
+| OpenIddict.Server.AspNetCore | 7.10.0 | 7.10.1 | #26595 |
+| OpenIddict.Validation.AspNetCore | 7.10.0 | 7.10.1 | #26595 |
+| OpenIddict.Validation.ServerIntegration | 7.10.0 | 7.10.1 | #26595 |
+| System.Security.Cryptography.Pkcs | 11.0.0 | 11.0.1 | #26672 |
+| System.Security.Cryptography.Xml | 11.0.0 | 11.0.1 | #26672 |
+| System.Text.Encodings.Web | 11.0.0 | 11.0.1 | #26672 |
+| System.Text.Json | 11.0.0 | 11.0.1 | #26672 |
+
+**Added:**
+
+| Package | Version | PR |
+|---------|---------|-----|
+| Microsoft.Bcl.Cryptography | 11.0.1 | #26672 |
+
+## 11.1.0
+
+> This version has not been released yet.
+
+| Package | Old Version | New Version | PR |
+|---------|-------------|-------------|-----|
+| ModelContextProtocol | 0.5.0-preview.1 | 1.1.0 | #26564 |
+
+**Added:**
+
+| Package | Version | PR |
+|---------|---------|-----|
+| Microsoft.Extensions.AI.Abstractions | 10.3.0 | #26564 |
+| ModelContextProtocol.AspNetCore | 1.1.0 | #26564 |
+
+## 11.0.1
+
+| Package | Old Version | New Version | PR |
+|---------|-------------|-------------|-----|
+| MongoDB.Driver | 3.14.0 | 3.14.1 | #26538 |
+| Npgsql.EntityFrameworkCore.PostgreSQL | 11.0.0-rc.3 | 11.0.0 | #26540 |
+| OpenIddict.Abstractions | 7.9.0 | 7.10.0 | #26572 |
+| OpenIddict.Core | 7.9.0 | 7.10.0 | #26572 |
+| OpenIddict.Server.AspNetCore | 7.9.0 | 7.10.0 | #26572 |
+| OpenIddict.Validation.AspNetCore | 7.9.0 | 7.10.0 | #26572 |
+| OpenIddict.Validation.ServerIntegration | 7.9.0 | 7.10.0 | #26572 |
+
 ## 11.0.0-rc.2
 
 | Package | Old Version | New Version | PR |
@@ -25,8 +79,19 @@
 
 ## 10.7.2
 
+> This version has not been released yet.
+
 | Package | Old Version | New Version | PR |
 |---------|-------------|-------------|-----|
+| Microsoft.IdentityModel.JsonWebTokens | 8.19.2 | 8.23.0 | #26606 |
+| Microsoft.IdentityModel.Protocols.OpenIdConnect | 8.19.2 | 8.23.0 | #26606 |
+| Microsoft.IdentityModel.Tokens | 8.19.2 | 8.23.0 | #26606 |
+| OpenIddict.Abstractions | 7.7.0 | 7.10.1 | #26606 |
+| OpenIddict.Core | 7.7.0 | 7.10.1 | #26606 |
+| OpenIddict.Server.AspNetCore | 7.7.0 | 7.10.1 | #26606 |
+| OpenIddict.Validation.AspNetCore | 7.7.0 | 7.10.1 | #26606 |
+| OpenIddict.Validation.ServerIntegration | 7.7.0 | 7.10.1 | #26606 |
+| System.IdentityModel.Tokens.Jwt | 8.19.2 | 8.23.0 | #26606 |
 | System.Security.Cryptography.Xml | 10.0.10 | 10.0.14 | #26412 |
 
 **Added:**

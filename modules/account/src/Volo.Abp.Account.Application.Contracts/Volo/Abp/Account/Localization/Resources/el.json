@@ -45,6 +45,8 @@
     "Description:Abp.Account.IsSelfRegistrationEnabled": "Εάν ένας χρήστης μπορεί να εγγράψει τον λογαριασμό μόνος του.",
     "DisplayName:Abp.Account.EnableLocalLogin": "Έλεγχος ταυτότητας με τοπικό λογαριασμό",
     "Description:Abp.Account.EnableLocalLogin": "Υποδεικνύει εάν ο διακομιστής θα επιτρέψει στους χρήστες τον έλεγχο ταυτότητας με έναν τοπικό λογαριασμό.",
+    "DisplayName:Abp.Account.RequirePasswordToChangeEmail": "Απαίτηση του τρέχοντος κωδικού πρόσβασης για αλλαγή του email",
+    "Description:Abp.Account.RequirePasswordToChangeEmail": "Οι χρήστες πρέπει να εισάγουν τον τρέχοντα κωδικό πρόσβασής τους για να αλλάξουν τη διεύθυνση email τους. Δεν ζητείται από χρήστες χωρίς κωδικό πρόσβασης.",
     "LoggedOutTitle": "Αποσυνδέθηκατε",
     "LoggedOutText": "Έχετε αποσυνδεθεί και θα ανακατευθυνθείτε σύντομα.",
     "ReturnToText": "Κάντε κλικ εδώ για να επιστρέψετε στην εφαρμογή",

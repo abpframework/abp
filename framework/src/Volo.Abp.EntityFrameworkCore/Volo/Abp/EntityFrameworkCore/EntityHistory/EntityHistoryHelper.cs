@@ -228,7 +228,7 @@ public class EntityHistoryHelper : IEntityHistoryHelper, ITransientDependency
         {
             var propertyInfo = navigationEntry.Metadata.PropertyInfo;
             if (propertyInfo != null &&
-                propertyInfo.IsDefined(typeof(DisableAuditingAttribute), true))
+                Attribute.IsDefined(propertyInfo, typeof(DisableAuditingAttribute), true))
             {
                 continue;
             }
@@ -271,7 +271,7 @@ public class EntityHistoryHelper : IEntityHistoryHelper, ITransientDependency
         string? parentPath)
     {
         var complexPropertyInfo = complexPropertyEntry.Metadata.PropertyInfo;
-        if (complexPropertyInfo != null && complexPropertyInfo.IsDefined(typeof(DisableAuditingAttribute), true))
+        if (complexPropertyInfo != null && Attribute.IsDefined(complexPropertyInfo, typeof(DisableAuditingAttribute), true))
         {
             return;
         }
@@ -432,8 +432,9 @@ public class EntityHistoryHelper : IEntityHistoryHelper, ITransientDependency
             return false;
         }
 
+        // Attribute.IsDefined also finds the attributes of an overridden base property; PropertyInfo.IsDefined does not.
         var propertyInfo = propertyEntry.Metadata.PropertyInfo;
-        if (propertyInfo != null && propertyInfo.IsDefined(typeof(DisableAuditingAttribute), true))
+        if (propertyInfo != null && Attribute.IsDefined(propertyInfo, typeof(DisableAuditingAttribute), true))
         {
             return false;
         }
@@ -441,7 +442,7 @@ public class EntityHistoryHelper : IEntityHistoryHelper, ITransientDependency
         var entityType = propertyEntry.EntityEntry.Entity.GetType();
         if (entityType.IsDefined(typeof(DisableAuditingAttribute), true))
         {
-            if (propertyInfo == null || !propertyInfo.IsDefined(typeof(AuditedAttribute), true))
+            if (propertyInfo == null || !Attribute.IsDefined(propertyInfo, typeof(AuditedAttribute), true))
             {
                 return false;
             }

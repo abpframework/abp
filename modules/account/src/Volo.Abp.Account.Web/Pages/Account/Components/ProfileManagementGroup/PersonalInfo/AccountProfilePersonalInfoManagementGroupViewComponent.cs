@@ -56,5 +56,7 @@ public class AccountProfilePersonalInfoManagementGroupViewComponent : AbpViewCom
         public string PhoneNumber { get; set; }
 
         [HiddenInput] public string ConcurrencyStamp { get; set; }
+
+        public bool HasPassword { get; set; }
     }
 }

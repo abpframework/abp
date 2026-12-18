@@ -1,11 +1,12 @@
 ﻿using System;
+using Volo.Abp.Domain.Entities;
 using Volo.Abp.MultiTenancy;
 using Volo.Abp.ObjectExtending;
 
 namespace Volo.Abp.OpenIddict.Authorizations;
 
 [Serializable, IgnoreMultiTenancy]
-public class OpenIddictAuthorizationModel : ExtensibleObject
+public class OpenIddictAuthorizationModel : ExtensibleObject, IHasConcurrencyStamp
 {
     public Guid Id { get; set; }
 
@@ -45,4 +46,9 @@ public class OpenIddictAuthorizationModel : ExtensibleObject
     /// Gets or sets the type of the current authorization.
     /// </summary>
     public virtual string Type { get; set; }
+
+    /// <summary>
+    /// Gets or sets the concurrency stamp of the current authorization.
+    /// </summary>
+    public virtual string ConcurrencyStamp { get; set; }
 }

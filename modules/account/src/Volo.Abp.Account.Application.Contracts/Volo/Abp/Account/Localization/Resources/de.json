@@ -47,6 +47,8 @@
     "Description:Abp.Account.IsSelfRegistrationEnabled": "Gibt an, ob ein Benutzer das Benutzerkonto selbst registrieren kann.",
     "DisplayName:Abp.Account.EnableLocalLogin": "Authentifizieren Sie sich mit einem lokalen Benutzerkonto",
     "Description:Abp.Account.EnableLocalLogin": "Gibt an, ob der Server Benutzern die Authentifizierung mit einem lokalen Konto ermöglicht.",
+    "DisplayName:Abp.Account.RequirePasswordToChangeEmail": "Aktuelles Passwort zum Ändern der E-Mail verlangen",
+    "Description:Abp.Account.RequirePasswordToChangeEmail": "Benutzer müssen ihr aktuelles Passwort eingeben, um ihre E-Mail-Adresse zu ändern. Benutzer ohne Passwort werden nicht danach gefragt.",
     "LoggedOutTitle": "Abgemeldet",
     "LoggedOutText": "Sie wurden abgemeldet und werden bald weitergeleitet.",
     "ReturnToText": "Klicken Sie hier, um zur Anwendung zurückzukehren",

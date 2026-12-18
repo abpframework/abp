@@ -45,6 +45,8 @@
     "Description:Abp.Account.IsSelfRegistrationEnabled": "آیا کاربر می تواند حساب خود را ثبت کند یا نه.",
     "DisplayName:Abp.Account.EnableLocalLogin": "تأیید اعتبار با یک حساب محلی",
     "Description:Abp.Account.EnableLocalLogin": "نشان می دهد که آیا سرور به کاربران اجازه می دهد با یک حساب محلی احراز هویت کنند.",
+    "DisplayName:Abp.Account.RequirePasswordToChangeEmail": "درخواست رمز عبور فعلی برای تغییر ایمیل",
+    "Description:Abp.Account.RequirePasswordToChangeEmail": "کاربران باید برای تغییر آدرس ایمیل خود رمز عبور فعلی را وارد کنند. از کاربرانی که رمز عبور ندارند خواسته نمی‌شود.",
     "LoggedOutTitle": "خارج شده",
     "LoggedOutText": "شما از سیستم خارج شده اید و به زودی هدایت می شوید.",
     "ReturnToText": "برای بازگشت به برنامه اینجا را کلیک کنید",
