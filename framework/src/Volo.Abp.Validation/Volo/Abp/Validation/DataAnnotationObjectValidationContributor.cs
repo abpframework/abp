@@ -62,8 +62,14 @@ public class DataAnnotationObjectValidationContributor : IObjectValidationContri
             {
                 foreach (var item in enumerable)
                 {
+                    //Skip null items, but keep validating the items after them
+                    if (item == null)
+                    {
+                        continue;
+                    }
+
                     //Do not recursively validate for primitive objects
-                    if (item == null || TypeHelper.IsPrimitiveExtended(item.GetType()))
+                    if (TypeHelper.IsPrimitiveExtended(item.GetType()))
                     {
                         break;
                     }
@@ -187,8 +193,14 @@ public class DataAnnotationObjectValidationContributor : IObjectValidationContri
             {
                 foreach (var item in enumerable)
                 {
+                    //Skip null items, but keep validating the items after them
+                    if (item == null)
+                    {
+                        continue;
+                    }
+
                     //Do not recursively validate for primitive objects
-                    if (item == null || TypeHelper.IsPrimitiveExtended(item.GetType()))
+                    if (TypeHelper.IsPrimitiveExtended(item.GetType()))
                     {
                         break;
                     }
