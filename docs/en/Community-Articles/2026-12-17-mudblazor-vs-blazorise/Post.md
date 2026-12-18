@@ -72,18 +72,10 @@ abp new MyApp -u blazor-server --blazor-ui-library blazorise
 
 MudBlazor gives ABP Blazor applications a complete, free and actively developed component library, supported across ABP's themes, modules and tooling. To start, create a solution with `abp new MyApp -u blazor-server --blazor-ui-library mudblazor`.
 
-Finally, a note for ABP customers: the licensing agreement between Volosoft and Blazorise concludes at the end of 2026.
+Finally, a note for ABP customers: the licensing agreement between Volosoft and Blazorise concludes at the end of 2026. Blazorise explains the details in [Changes to Blazorise Licensing for ABP Customers](https://blazorise.com/blog/blazorise-licensing-for-abp-customers).
 
 Blazorise licenses obtained through ABP remain valid until their current expiration date, with updates, patch releases and technical support from Blazorise until then; no action is required. If you have an eligible ABP commercial subscription and have not claimed your Blazorise license yet, you can request it through the Blazorise support system until December 31, 2026.
 
 From January 1, 2027, no new Blazorise licenses or renewals are issued through ABP, and renewing your ABP subscription does not extend your Blazorise license. After expiration, you can keep using the last Blazorise version covered by your license, including in production. For further updates, patch releases or technical support, you need a license directly from Blazorise; see their [pricing page](https://blazorise.com/pricing).
 
 This change does not affect ABP's support for Blazor. We would like to thank the Blazorise team for their valuable collaboration over the years.
-
-## References
-
-- [MudBlazor documentation](https://mudblazor.com/) and [GitHub repository](https://github.com/MudBlazor/MudBlazor)
-- [Blazorise documentation](https://blazorise.com/docs), [GitHub repository](https://github.com/Megabit/Blazorise), [pricing](https://blazorise.com/pricing) and [license](https://blazorise.com/license)
-- [ABP Blazor UI](https://abp.io/docs/11.1/framework/ui/blazor/overall)
-- [ABP UI themes: Blazor UI library](https://abp.io/docs/11.1/ui-themes)
-- [ABP CLI](https://abp.io/docs/11.1/cli)
