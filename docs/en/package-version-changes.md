@@ -13,11 +13,26 @@
 
 | Package | Old Version | New Version | PR |
 |---------|-------------|-------------|-----|
+| Microsoft.Bcl.AsyncInterfaces | 11.0.0 | 11.0.1 | #26672 |
+| Microsoft.Extensions.Configuration.UserSecrets | 11.0.0 | 11.0.1 | #26672 |
+| Microsoft.Extensions.FileProviders.Physical | 11.0.0 | 11.0.1 | #26672 |
+| Microsoft.Extensions.FileSystemGlobbing | 11.0.0 | 11.0.1 | #26672 |
+| MongoDB.Driver | 3.14.1 | 3.14.2 | #26672 |
 | OpenIddict.Abstractions | 7.10.0 | 7.10.1 | #26595 |
 | OpenIddict.Core | 7.10.0 | 7.10.1 | #26595 |
 | OpenIddict.Server.AspNetCore | 7.10.0 | 7.10.1 | #26595 |
 | OpenIddict.Validation.AspNetCore | 7.10.0 | 7.10.1 | #26595 |
 | OpenIddict.Validation.ServerIntegration | 7.10.0 | 7.10.1 | #26595 |
+| System.Security.Cryptography.Pkcs | 11.0.0 | 11.0.1 | #26672 |
+| System.Security.Cryptography.Xml | 11.0.0 | 11.0.1 | #26672 |
+| System.Text.Encodings.Web | 11.0.0 | 11.0.1 | #26672 |
+| System.Text.Json | 11.0.0 | 11.0.1 | #26672 |
+
+**Added:**
+
+| Package | Version | PR |
+|---------|---------|-----|
+| Microsoft.Bcl.Cryptography | 11.0.1 | #26672 |
 
 ## 11.0.1
 
