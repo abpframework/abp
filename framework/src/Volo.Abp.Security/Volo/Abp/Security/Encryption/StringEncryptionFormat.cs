@@ -2,7 +2,7 @@ namespace Volo.Abp.Security.Encryption;
 
 /// <summary>
 /// The format used by <see cref="IStringEncryptionService"/> to encrypt new values.
-/// Decryption always detects the format of the given text, so values encrypted in either format can be decrypted.
+/// Decryption detects the format of the given text. See <see cref="AbpStringEncryptionOptions.AllowV1Decryption"/>.
 /// </summary>
 public enum StringEncryptionFormat
 {

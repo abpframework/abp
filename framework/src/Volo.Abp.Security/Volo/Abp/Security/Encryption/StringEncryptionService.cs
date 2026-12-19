@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Buffers.Binary;
 using System.Collections.Concurrent;
 using System.IO;
 using System.Security.Cryptography;
@@ -53,9 +54,12 @@ public class StringEncryptionService : IStringEncryptionService, ITransientDepen
         passPhrase ??= Options.DefaultPassPhrase;
         salt ??= Options.DefaultSalt;
 
-        return Options.Format == StringEncryptionFormat.V2
-            ? EncryptV2(plainText, passPhrase, salt)
-            : EncryptV1(plainText, passPhrase, salt);
+        return Options.Format switch
+        {
+            StringEncryptionFormat.V1 => EncryptV1(plainText, passPhrase, salt),
+            StringEncryptionFormat.V2 => EncryptV2(plainText, passPhrase, salt),
+            _ => throw new AbpException($"Unknown {nameof(StringEncryptionFormat)}: {Options.Format}!")
+        };
     }
 
     public virtual string? Decrypt(string? cipherText, string? passPhrase = null, byte[]? salt = null)
@@ -68,9 +72,19 @@ public class StringEncryptionService : IStringEncryptionService, ITransientDepen
         passPhrase ??= Options.DefaultPassPhrase;
         salt ??= Options.DefaultSalt;
 
-        return cipherText!.StartsWith(V2Prefix, StringComparison.Ordinal)
-            ? DecryptV2(cipherText, passPhrase, salt)
-            : DecryptV1(cipherText, passPhrase, salt);
+        if (cipherText!.StartsWith(V2Prefix, StringComparison.Ordinal))
+        {
+            return DecryptV2(cipherText, passPhrase, salt);
+        }
+
+        if (Options.Format == StringEncryptionFormat.V2 && !Options.AllowV1Decryption)
+        {
+            throw new CryptographicException(
+                $"The encrypted text is not in the {nameof(StringEncryptionFormat.V2)} format and " +
+                $"{nameof(AbpStringEncryptionOptions)}.{nameof(AbpStringEncryptionOptions.AllowV1Decryption)} is disabled!");
+        }
+
+        return DecryptV1(cipherText, passPhrase, salt);
     }
 
     protected virtual string EncryptV1(string plainText, string passPhrase, byte[] salt)
@@ -134,7 +148,8 @@ public class StringEncryptionService : IStringEncryptionService, ITransientDepen
                 $"must be between {V2MinKdfIterations} and {V2MaxKdfIterations}!");
         }
 
-        var keys = GetV2Keys(passPhrase, salt, kdfIterations);
+        var keys = GetV2Keys(passPhrase, salt, kdfIterations, out var cacheKey);
+        CacheV2Keys(cacheKey, keys);
 
         var iv = new byte[V2IvSize];
         using (var random = RandomNumberGenerator.Create())
@@ -154,7 +169,7 @@ public class StringEncryptionService : IStringEncryptionService, ITransientDepen
 
         var payload = new byte[V2HeaderSize + cipherTextBytes.Length + V2TagSize];
         payload[0] = V2Version;
-        WriteInt32BigEndian(payload, 1, kdfIterations);
+        BinaryPrimitives.WriteInt32BigEndian(payload.AsSpan(1), kdfIterations);
         Buffer.BlockCopy(iv, 0, payload, 5, V2IvSize);
         Buffer.BlockCopy(cipherTextBytes, 0, payload, V2HeaderSize, cipherTextBytes.Length);
 
@@ -174,7 +189,15 @@ public class StringEncryptionService : IStringEncryptionService, ITransientDepen
 #if NETSTANDARD2_0
         throw new PlatformNotSupportedException($"The {nameof(StringEncryptionFormat.V2)} string encryption format is not supported on .NET Standard 2.0!");
 #else
-        var payload = Convert.FromBase64String(cipherText.Substring(V2Prefix.Length));
+        byte[] payload;
+        try
+        {
+            payload = Convert.FromBase64String(cipherText.Substring(V2Prefix.Length));
+        }
+        catch (FormatException ex)
+        {
+            throw new CryptographicException("The encrypted text is not in a valid format!", ex);
+        }
 
         var cipherTextLength = payload.Length - V2HeaderSize - V2TagSize;
         if (cipherTextLength < AesBlockSize || cipherTextLength % AesBlockSize != 0 || payload[0] != V2Version)
@@ -184,13 +207,19 @@ public class StringEncryptionService : IStringEncryptionService, ITransientDepen
 
         // The iteration count is read before the tag can be verified, so it is bounded
         // to prevent a tampered value from forcing an arbitrarily expensive key derivation.
-        var kdfIterations = ReadInt32BigEndian(payload, 1);
+        var kdfIterations = BinaryPrimitives.ReadInt32BigEndian(payload.AsSpan(1));
         if (kdfIterations < V2MinKdfIterations || kdfIterations > V2MaxKdfIterations)
         {
             throw new CryptographicException("The encrypted text is not in a valid format!");
         }
 
-        var keys = GetV2Keys(passPhrase, salt, kdfIterations);
+        var keys = GetV2Keys(passPhrase, salt, kdfIterations, out var cacheKey);
+        if (kdfIterations == Options.KdfIterations)
+        {
+            // Bounded to a single count, so it is safe to cache before the verification.
+            // It avoids deriving the keys again for each value that can't be verified (e.g. after the pass phrase is changed).
+            CacheV2Keys(cacheKey, keys);
+        }
 
         var authenticatedLength = V2HeaderSize + cipherTextLength;
         using (var hmac = new HMACSHA256(keys.AuthenticationKey))
@@ -201,6 +230,10 @@ public class StringEncryptionService : IStringEncryptionService, ITransientDepen
                 throw new CryptographicException("The encrypted text could not be verified! It was modified or a wrong pass phrase/salt was used.");
             }
         }
+
+        // Keys derived with another iteration count are cached only after the tag is verified,
+        // so tampered values can't fill the cache and evict the keys in use.
+        CacheV2Keys(cacheKey, keys);
 
         var iv = new byte[V2IvSize];
         Buffer.BlockCopy(payload, 5, iv, 0, V2IvSize);
@@ -215,37 +248,40 @@ public class StringEncryptionService : IStringEncryptionService, ITransientDepen
     }
 
 #if !NETSTANDARD2_0
-    private static V2Keys GetV2Keys(string passPhrase, byte[] salt, int kdfIterations)
+    private static V2Keys GetV2Keys(string passPhrase, byte[] salt, int kdfIterations, out string cacheKey)
     {
         var passPhraseBytes = GetPassPhraseBytes(passPhrase);
         try
         {
             // The cache key doesn't hold the pass phrase itself
-            string cacheKey;
             using (var sha256 = SHA256.Create())
             {
                 cacheKey = kdfIterations + ":" + Convert.ToBase64String(salt) + ":" + Convert.ToBase64String(sha256.ComputeHash(passPhraseBytes));
             }
 
-            if (V2KeyCache.TryGetValue(cacheKey, out var keys))
-            {
-                return keys;
-            }
-
-            keys = DeriveV2Keys(passPhraseBytes, salt, kdfIterations);
-
-            if (V2KeyCache.Count >= MaxV2KeyCacheSize)
-            {
-                V2KeyCache.Clear();
-            }
-
-            V2KeyCache[cacheKey] = keys;
-            return keys;
+            return V2KeyCache.TryGetValue(cacheKey, out var keys)
+                ? keys
+                : DeriveV2Keys(passPhraseBytes, salt, kdfIterations);
         }
         finally
         {
             CryptographicOperations.ZeroMemory(passPhraseBytes);
         }
+    }
+
+    private static void CacheV2Keys(string cacheKey, V2Keys keys)
+    {
+        if (V2KeyCache.ContainsKey(cacheKey))
+        {
+            return;
+        }
+
+        if (V2KeyCache.Count >= MaxV2KeyCacheSize)
+        {
+            V2KeyCache.Clear();
+        }
+
+        V2KeyCache[cacheKey] = keys;
     }
 
     private static V2Keys DeriveV2Keys(byte[] passPhraseBytes, byte[] salt, int kdfIterations)
@@ -294,19 +330,6 @@ public class StringEncryptionService : IStringEncryptionService, ITransientDepen
         {
             throw new AbpException("The string encryption pass phrase contains invalid characters (unpaired surrogates)!", ex);
         }
-    }
-
-    private static void WriteInt32BigEndian(byte[] buffer, int offset, int value)
-    {
-        buffer[offset] = (byte)(value >> 24);
-        buffer[offset + 1] = (byte)(value >> 16);
-        buffer[offset + 2] = (byte)(value >> 8);
-        buffer[offset + 3] = (byte)value;
-    }
-
-    private static int ReadInt32BigEndian(byte[] buffer, int offset)
-    {
-        return (buffer[offset] << 24) | (buffer[offset + 1] << 16) | (buffer[offset + 2] << 8) | buffer[offset + 3];
     }
 #endif
 

@@ -60,19 +60,35 @@ public class AbpSecurityModule : AbpModule
             var format = configuration["StringEncryption:Format"];
             if (!format.IsNullOrWhiteSpace())
             {
-                if (Enum.TryParse<StringEncryptionFormat>(format, ignoreCase: true, out var formatValue))
+                if (!Enum.TryParse<StringEncryptionFormat>(format, ignoreCase: true, out var formatValue) ||
+                    !Enum.IsDefined(typeof(StringEncryptionFormat), formatValue))
                 {
-                    options.Format = formatValue;
+                    throw new AbpException($"Invalid StringEncryption:Format configuration value: {format}. It must be one of: {string.Join(", ", Enum.GetNames(typeof(StringEncryptionFormat)))}!");
                 }
+
+                options.Format = formatValue;
             }
 
             var kdfIterations = configuration["StringEncryption:KdfIterations"];
             if (!kdfIterations.IsNullOrWhiteSpace())
             {
-                if (int.TryParse(kdfIterations, out var kdfIterationsValue))
+                if (!int.TryParse(kdfIterations, out var kdfIterationsValue))
                 {
-                    options.KdfIterations = kdfIterationsValue;
+                    throw new AbpException($"Invalid StringEncryption:KdfIterations configuration value: {kdfIterations}. It must be an integer!");
                 }
+
+                options.KdfIterations = kdfIterationsValue;
+            }
+
+            var allowV1Decryption = configuration["StringEncryption:AllowV1Decryption"];
+            if (!allowV1Decryption.IsNullOrWhiteSpace())
+            {
+                if (!bool.TryParse(allowV1Decryption, out var allowV1DecryptionValue))
+                {
+                    throw new AbpException($"Invalid StringEncryption:AllowV1Decryption configuration value: {allowV1Decryption}. It must be true or false!");
+                }
+
+                options.AllowV1Decryption = allowV1DecryptionValue;
             }
         });
     }
