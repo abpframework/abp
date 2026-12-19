@@ -198,7 +198,7 @@ export class MyPageRenderStrategy implements PageRenderStrategy {
   }
 
   onContextUpdate?(change?: SimpleChange) {
-    // this method will be called everytime context is updated within the directive
+    // this method will be called every time context is updated within the directive
   }
 }
 
