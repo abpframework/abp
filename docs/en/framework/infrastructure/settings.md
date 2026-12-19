@@ -185,9 +185,9 @@ public class MyService
         _encryptionService = encryptionService;
     }
 
-    public void EncryptValue(string plainText)
+    public void EncryptValue(SettingDefinition settingDefinition, string plainText)
     {
-        var ciphertext = _encryptionService.Encrypt(plainText);
+        var ciphertext = _encryptionService.Encrypt(settingDefinition, plainText);
     }
 }
 ````
