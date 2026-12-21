@@ -46,6 +46,8 @@ public class ResetPasswordModel : AccountPageModel
 
     public bool InvalidToken { get; set; }
 
+    public bool PasswordResetNotAllowed { get; set; }
+
     public virtual async Task<IActionResult> OnGetAsync()
     {
         ValidateModel();
@@ -85,6 +87,12 @@ public class ResetPasswordModel : AccountPageModel
             }
 
             throw;
+        }
+        catch (BusinessException e) when (e.Code == IdentityErrorCodes.ExternalUserPasswordChange)
+        {
+            Alerts.Warning(GetLocalizeExceptionMessage(e));
+            PasswordResetNotAllowed = true;
+            return Page();
         }
         catch (AbpValidationException e)
         {
