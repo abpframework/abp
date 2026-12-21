@@ -1,4 +1,5 @@
-﻿using Volo.Abp.Security.Claims;
+﻿using System.Collections.Generic;
+using Volo.Abp.Security.Claims;
 
 namespace Volo.Abp.OpenIddict;
 
@@ -54,4 +55,15 @@ public class AbpOpenIddictAspNetCoreOptions
     /// Default: false.
     /// </summary>
     public bool UseDefaultScopesForTokenExchange { get; set; }
+
+    /// <summary>
+    /// The token request parameters that are kept out of the OpenIddict request log.
+    /// </summary>
+    public HashSet<string> SensitiveTokenRequestParameters { get; } = new()
+    {
+        "NewPassword",
+        "ChangePasswordToken",
+        "RecoveryCode",
+        "TwoFactorCode"
+    };
 }
