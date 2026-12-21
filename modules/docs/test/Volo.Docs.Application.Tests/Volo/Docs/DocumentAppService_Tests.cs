@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Net.Http;
 using System.Text.Json;
 using System.Threading.Tasks;
@@ -38,6 +39,46 @@ namespace Volo.Docs
                 }
             });
             services.AddSingleton(search);
+        }
+
+        [Fact]
+        public async Task Should_Get_Urls()
+        {
+            var testData = GetRequiredService<DocsTestData>();
+            var projectRepository = GetRequiredService<IProjectRepository>();
+            var documentRepository = GetRequiredService<IDocumentRepository>();
+            var repositoryManager = GetRequiredService<IGithubRepositoryManager>();
+            repositoryManager.GetFileRawStringContentAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>()).Returns(call =>
+                call.ArgAt<string>(0).Contains("/rel-8.1/")
+                    ? Task.FromResult("{\"items\":[{\"text\":\"CLI\",\"path\":\"CLI.md\",\"items\":[{\"text\":\"New\",\"path\":\"CLI-New.md\"}]}]}")
+                    : Task.FromException<string>(new HttpRequestException("Not found")));
+
+            using (var uow = GetRequiredService<IUnitOfWorkManager>().Begin())
+            {
+                var project = await projectRepository.GetAsync(testData.ProjectId);
+                project.SetProperty("GithubVersionProviderSource", GithubVersionProviderSource.Branches);
+                project.SetProperty("VersionBranchPrefix", "rel-");
+                await projectRepository.UpdateAsync(project);
+                foreach (var version in new[] { "rel-8.1", "rel-0.1" })
+                {
+                    foreach (var name in new[] { "CLI.md", "CLI-New.md", "Modules.md" })
+                    {
+                        await documentRepository.InsertAsync(new Document(Guid.NewGuid(), project.Id, name, version, "en", name, "content", "md",
+                            "editLink", "rootUrl", "rawRootUrl", "", DateTime.Now, DateTime.Now, DateTime.Now));
+                    }
+                }
+                await uow.CompleteAsync();
+            }
+
+            var documentAppService = GetRequiredService<IDocumentAppService>();
+
+            var expected = new[] { "en/abp/8.1/CLI", "en/abp/8.1/CLI-New" };
+            (await documentAppService.GetUrlsAsync("/docs/")).ShouldBe(expected.Select(x => "/docs/" + x), ignoreOrder: true);
+            (await documentAppService.GetUrlsAsync("/other/")).ShouldBe(expected.Select(x => "/other/" + x), ignoreOrder: true);
+
+            await repositoryManager.Received(1).GetFileRawStringContentAsync(Arg.Is<string>(x => x.Contains("/rel-8.1/")), Arg.Any<string>(), Arg.Any<string>());
+            await repositoryManager.Received(1).GetFileRawStringContentAsync(Arg.Is<string>(x => x.Contains("/rel-0.1/")), Arg.Any<string>(), Arg.Any<string>());
+            await repositoryManager.DidNotReceive().GetFileRawStringContentAsync(Arg.Is<string>(x => x.Contains("rel-rel-")), Arg.Any<string>(), Arg.Any<string>());
         }
 
         [Theory]
