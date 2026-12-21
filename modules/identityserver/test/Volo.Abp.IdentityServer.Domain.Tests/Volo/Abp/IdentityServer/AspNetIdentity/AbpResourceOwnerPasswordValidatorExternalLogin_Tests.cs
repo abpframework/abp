@@ -24,9 +24,30 @@ public class AbpResourceOwnerPasswordValidatorExternalLogin_Tests : AbpResourceO
     }
 
     [Fact]
-    public async Task External_Login_Should_Authenticate()
+    public async Task External_Login_Should_Not_Authenticate_A_User_That_Is_Not_Linked_To_The_Provider()
     {
         await CreateUserAsync(twoFactorEnabled: false);
+        var context = CreateContext(password: TestExternalLoginProvider.Password);
+
+        await ValidateAsync(context);
+
+        context.Result.IsError.ShouldBeTrue();
+        context.Result.Subject.ShouldBeNull();
+    }
+
+    private Task CreateLinkedUserAsync(
+        bool twoFactorEnabled,
+        bool shouldChangePasswordOnNextLogin = false,
+        bool addFailedAccess = false,
+        DateTimeOffset? lastPasswordChangeTime = null)
+    {
+        return CreateUserAsync(twoFactorEnabled, shouldChangePasswordOnNextLogin, addFailedAccess, lastPasswordChangeTime, TestExternalLoginProvider.Name);
+    }
+
+    [Fact]
+    public async Task External_Login_Should_Authenticate()
+    {
+        await CreateLinkedUserAsync(twoFactorEnabled: false);
         var context = CreateContext(password: TestExternalLoginProvider.Password);
 
         await ValidateAsync(context);
@@ -38,7 +59,7 @@ public class AbpResourceOwnerPasswordValidatorExternalLogin_Tests : AbpResourceO
     [Fact]
     public async Task External_Login_With_TwoFactor_Should_Require_Code_Before_Authenticating()
     {
-        await CreateUserAsync(twoFactorEnabled: true);
+        await CreateLinkedUserAsync(twoFactorEnabled: true);
         var challengeContext = CreateContext(password: TestExternalLoginProvider.Password);
 
         await ValidateAsync(challengeContext);
@@ -61,7 +82,7 @@ public class AbpResourceOwnerPasswordValidatorExternalLogin_Tests : AbpResourceO
     [Fact]
     public async Task External_Login_Should_Not_Authenticate_Inactive_User()
     {
-        await CreateUserAsync(twoFactorEnabled: false);
+        await CreateLinkedUserAsync(twoFactorEnabled: false);
         await UpdateUserAsync(async (userManager, user) =>
         {
             user.SetIsActive(false);
@@ -79,7 +100,7 @@ public class AbpResourceOwnerPasswordValidatorExternalLogin_Tests : AbpResourceO
     [Fact]
     public async Task External_Login_Should_Not_Authenticate_Locked_Out_User()
     {
-        await CreateUserAsync(twoFactorEnabled: false);
+        await CreateLinkedUserAsync(twoFactorEnabled: false);
         await UpdateUserAsync(async (userManager, user) =>
         {
             (await userManager.SetLockoutEndDateAsync(user, DateTimeOffset.UtcNow.AddHours(1))).CheckErrors();
@@ -100,7 +121,7 @@ public class AbpResourceOwnerPasswordValidatorExternalLogin_Tests : AbpResourceO
             IdentitySettingNames.SignIn.RequireConfirmedEmail,
             true.ToString());
 
-        await CreateUserAsync(twoFactorEnabled: false);
+        await CreateLinkedUserAsync(twoFactorEnabled: false);
         await UpdateUserAsync(async (userManager, user) =>
         {
             user.SetEmailConfirmed(false);
@@ -118,7 +139,7 @@ public class AbpResourceOwnerPasswordValidatorExternalLogin_Tests : AbpResourceO
     [Fact]
     public async Task External_Login_Should_Not_Authenticate_User_That_Should_Change_Password()
     {
-        await CreateUserAsync(twoFactorEnabled: false, shouldChangePasswordOnNextLogin: true);
+        await CreateLinkedUserAsync(twoFactorEnabled: false, shouldChangePasswordOnNextLogin: true);
         var context = CreateContext(password: TestExternalLoginProvider.Password);
 
         await ValidateAsync(context);
@@ -129,7 +150,7 @@ public class AbpResourceOwnerPasswordValidatorExternalLogin_Tests : AbpResourceO
     [Fact]
     public async Task External_Login_Should_Not_Change_Password_Of_User_That_Should_Change_Password()
     {
-        await CreateUserAsync(twoFactorEnabled: false, shouldChangePasswordOnNextLogin: true);
+        await CreateLinkedUserAsync(twoFactorEnabled: false, shouldChangePasswordOnNextLogin: true);
         string changePasswordToken = null;
         await UpdateUserAsync(async (userManager, user) =>
         {
@@ -169,7 +190,7 @@ public class AbpResourceOwnerPasswordValidatorExternalLogin_Tests : AbpResourceO
             IdentitySettingNames.Password.PasswordChangePeriodDays,
             1.ToString());
 
-        await CreateUserAsync(
+        await CreateLinkedUserAsync(
             twoFactorEnabled: false,
             lastPasswordChangeTime: DateTimeOffset.UtcNow.AddDays(-2));
         var context = CreateContext(password: TestExternalLoginProvider.Password);
@@ -182,7 +203,7 @@ public class AbpResourceOwnerPasswordValidatorExternalLogin_Tests : AbpResourceO
     [Fact]
     public async Task Disabled_External_Login_Provider_Should_Not_Be_Used()
     {
-        await CreateUserAsync(twoFactorEnabled: false);
+        await CreateLinkedUserAsync(twoFactorEnabled: false);
         var context = CreateContext(password: "neither-local-nor-external-1q2w3E*");
 
         await ValidateAsync(context);

@@ -440,6 +440,11 @@ public class IdentityUserManager : UserManager<IdentityUser>, IDomainService
         return await UpdateUserAsync(user);
     }
 
+    public virtual async Task<bool> IsLinkedToExternalLoginProviderAsync(IdentityUser user, string providerName)
+    {
+        return (await GetLoginsAsync(user)).Any(x => x.LoginProvider == providerName);
+    }
+
     public virtual async Task<bool> ShouldPeriodicallyChangePasswordAsync(IdentityUser user)
     {
         Check.NotNull(user, nameof(user));
@@ -831,6 +836,47 @@ public class IdentityUserManager : UserManager<IdentityUser>, IDomainService
                 }
             }
         }
+    }
+
+    /// <summary>
+    /// Like <see cref="FindSharedUserByNameAsync(string)"/>, but prefers the user record that is linked to the given login provider,
+    /// since a shared user can belong to several tenants and be linked to the provider in only one of them.
+    /// </summary>
+    [UnitOfWork]
+    public virtual async Task<IdentityUser> FindSharedUserByNameAsync(string userName, string loginProvider)
+    {
+        if (!IsUserSharingEnabled())
+        {
+            return await FindSharedUserByNameAsync(userName);
+        }
+
+        List<Guid?> tenantIds;
+        using (CurrentTenant.Change(null))
+        {
+            using (DataFilter.Disable<IMultiTenant>())
+            {
+                var hostUsers = await UserRepository.GetUsersByNormalizedUserNameAsync(NormalizeName(userName), cancellationToken: CancellationToken);
+                tenantIds = hostUsers.Where(x => x.TenantId != Guid.Empty).OrderBy(x => x.TenantId != null).Select(x => x.TenantId).Distinct().ToList();
+            }
+        }
+
+        // The logins are checked in the tenant of each user, since a tenant can use a separate database.
+        foreach (var tenantId in tenantIds)
+        {
+            using (DataFilter.Enable<IMultiTenant>())
+            {
+                using (CurrentTenant.Change(tenantId))
+                {
+                    var user = await base.FindByNameAsync(userName);
+                    if (user != null && await IsLinkedToExternalLoginProviderAsync(user, loginProvider))
+                    {
+                        return user;
+                    }
+                }
+            }
+        }
+
+        return await FindSharedUserByNameAsync(userName);
     }
 
     public virtual async Task<IdentityUser> FindSharedUserByLoginAsync(string loginProvider, string providerKey)

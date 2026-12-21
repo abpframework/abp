@@ -136,7 +136,8 @@ public class LoginModel : AccountPageModel
 
         if (result.IsNotAllowed)
         {
-            var notAllowedUser = await UserManager.FindSharedUserByNameAsync(LoginInput.UserNameOrEmailAddress) ??
+            var notAllowedUser = (SignInManager as AbpSignInManager)?.ExternalLoginProviderUser ??
+                                 await UserManager.FindSharedUserByNameAsync(LoginInput.UserNameOrEmailAddress) ??
                                  await UserManager.FindSharedUserByEmailAsync(LoginInput.UserNameOrEmailAddress);
             if (notAllowedUser != null)
             {
@@ -185,7 +186,8 @@ public class LoginModel : AccountPageModel
         }
 
         //TODO: Find a way of getting user's id from the logged in user and do not query it again like that!
-        var user = await UserManager.FindSharedUserByNameAsync(LoginInput.UserNameOrEmailAddress) ??
+        var user = (SignInManager as AbpSignInManager)?.ExternalLoginProviderUser ??
+                   await UserManager.FindSharedUserByNameAsync(LoginInput.UserNameOrEmailAddress) ??
                    await UserManager.FindSharedUserByEmailAsync(LoginInput.UserNameOrEmailAddress);
 
         Debug.Assert(user != null, nameof(user) + " != null");
@@ -268,13 +270,13 @@ public class LoginModel : AccountPageModel
         if (result.IsLockedOut)
         {
             Logger.LogWarning($"External login callback error: user is locked out!");
-            throw new UserFriendlyException("Cannot proceed because user is locked out!");
+            return await ShowExternalLoginErrorAsync(L["UserLockedOutMessage"]);
         }
 
         if (result.IsNotAllowed)
         {
             Logger.LogWarning($"External login callback error: user is not allowed!");
-            throw new UserFriendlyException("Cannot proceed because user is not allowed!");
+            return await ShowExternalLoginErrorAsync(L["LoginIsNotAllowed"]);
         }
 
         IdentityUser user;
@@ -325,15 +327,22 @@ public class LoginModel : AccountPageModel
             if (signInCheckResult.IsLockedOut)
             {
                 Logger.LogWarning($"External login callback error: user is locked out!");
-                throw new UserFriendlyException("Cannot proceed because user is locked out!");
+                return await ShowExternalLoginErrorAsync(L["UserLockedOutMessage"]);
             }
 
             Logger.LogWarning($"External login callback error: user is not allowed!");
-            throw new UserFriendlyException("Cannot proceed because user is not allowed!");
+            return await ShowExternalLoginErrorAsync(L["LoginIsNotAllowed"]);
         }
 
         if (await UserManager.FindByLoginAsync(loginInfo.LoginProvider, loginInfo.ProviderKey) == null)
         {
+            if (!AccountOptions.LinkExternalLoginsToUnconfirmedUsersByEmail && !user.EmailConfirmed && await UserManager.HasPasswordAsync(user))
+            {
+                await SaveExternalLoginSecurityLogAsync(IdentitySecurityLogActionConsts.LoginNotAllowed, user);
+                Logger.LogWarning($"External login callback error: the email address of the user is not confirmed!");
+                return await ShowExternalLoginErrorAsync(L["LoginIsNotAllowed"]);
+            }
+
             CheckIdentityErrors(await UserManager.AddLoginAsync(user, loginInfo));
         }
 
@@ -345,6 +354,15 @@ public class LoginModel : AccountPageModel
         await IdentityDynamicClaimsPrincipalContributorCache.ClearAsync(user.Id, user.TenantId);
 
         return await RedirectSafelyAsync(returnUrl, returnUrlHash);
+    }
+
+    protected virtual async Task<IActionResult> ShowExternalLoginErrorAsync(string message)
+    {
+        Alerts.Danger(message);
+        LoginInput ??= new LoginInputModel();
+        ExternalProviders = await GetExternalProviders();
+        EnableLocalLogin = await SettingProvider.IsTrueAsync(AccountSettingNames.EnableLocalLogin);
+        return Page();
     }
 
     protected virtual async Task SaveExternalLoginSecurityLogAsync(string action, IdentityUser user)

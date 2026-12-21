@@ -58,16 +58,41 @@ public partial class TokenController
                         if (await externalLoginProvider.IsEnabledAsync() &&
                             await externalLoginProvider.TryAuthenticateAsync(request.Username, request.Password))
                         {
-                            user = await UserManager.FindSharedUserByNameAsync(request.Username);
+                            user = await UserManager.FindSharedUserByNameAsync(request.Username, externalLoginProviderInfo.Name);
                             if (user == null)
                             {
-                                user = await externalLoginProvider.CreateUserAsync(request.Username, externalLoginProviderInfo.Name);
+                                user = externalLoginProvider is IExternalLoginProviderWithPassword externalLoginProviderWithPassword
+                                    ? await externalLoginProviderWithPassword.CreateUserAsync(request.Username, externalLoginProviderInfo.Name, request.Password)
+                                    : await externalLoginProvider.CreateUserAsync(request.Username, externalLoginProviderInfo.Name);
                             }
                             else
                             {
                                 using (CurrentTenant.Change(user.TenantId))
                                 {
-                                    await externalLoginProvider.UpdateUserAsync(user, externalLoginProviderInfo.Name);
+                                    if (!await UserManager.IsLinkedToExternalLoginProviderAsync(user, externalLoginProviderInfo.Name) &&
+                                        !AbpIdentityOptions.Value.AllowExternalLoginProvidersToLinkExistingUsers)
+                                    {
+                                        user = null;
+                                        continue;
+                                    }
+                                }
+
+                                // The provider runs with the settings that authenticated the user, not the settings of the tenant of the user.
+                                try
+                                {
+                                    if (externalLoginProvider is IExternalLoginProviderWithPassword externalLoginProviderWithPassword)
+                                    {
+                                        await externalLoginProviderWithPassword.UpdateUserAsync(user, externalLoginProviderInfo.Name, request.Password);
+                                    }
+                                    else
+                                    {
+                                        await externalLoginProvider.UpdateUserAsync(user, externalLoginProviderInfo.Name);
+                                    }
+                                }
+                                catch (ExternalLoginProviderKeyChangedException)
+                                {
+                                    user = null;
+                                    continue;
                                 }
                             }
 

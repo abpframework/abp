@@ -78,7 +78,8 @@ public class AccountController : AbpControllerBase
 
         if (signInResult.Succeeded)
         {
-            var user = await UserManager.FindSharedUserByNameAsync(login.UserNameOrEmailAddress);
+            var user = (SignInManager as AbpSignInManager)?.ExternalLoginProviderUser ??
+                       await UserManager.FindSharedUserByNameAsync(login.UserNameOrEmailAddress);
             if (user != null)
             {
                 // Clear the dynamic claims cache. A shared user's cache entry belongs to the user's tenant.

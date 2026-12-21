@@ -26,6 +26,24 @@ public abstract class ExternalLoginProviderWithPasswordBase : ExternalLoginProvi
     {
         CanObtainUserInfoWithoutPassword = canObtainUserInfoWithoutPassword;
     }
+
+    public ExternalLoginProviderWithPasswordBase(
+        IGuidGenerator guidGenerator,
+        ICurrentTenant currentTenant,
+        IdentityUserManager userManager,
+        IIdentityUserRepository identityUserRepository,
+        IOptions<IdentityOptions> identityOptions,
+        IOptions<AbpIdentityOptions> abpIdentityOptions,
+        bool canObtainUserInfoWithoutPassword = false) :
+        base(guidGenerator,
+            currentTenant,
+            userManager,
+            identityUserRepository,
+            identityOptions,
+            abpIdentityOptions)
+    {
+        CanObtainUserInfoWithoutPassword = canObtainUserInfoWithoutPassword;
+    }
     
     public async Task<IdentityUser> CreateUserAsync(string userName, string providerName, string plainPassword)
     {
