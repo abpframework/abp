@@ -19,7 +19,7 @@
     "CmsKit:0003": "{0} ögesi etiketlenebilir değil.",
     "CmsKit:Blog:0001": "Verilen bilgi ({Slug}) zaten var!",
     "CmsKit:BlogPost:0001": "Aynı url etiketi zaten mevcut.",
-    "CmsKit:Comments:0001": "{0} ögesi yorumlanabilir değil.",
+    "CmsKit:Comments:0001": "{EntityType} ögesi yorumlanabilir değil.",
     "CmsKit:Media:0001": "'{Name}' geçerli bir medya adı değil.",
     "CmsKit:Media:0002": "Bu öge için medya eklenemez.",
     "CmsKit:Menu:0001": "Bir menü en fazla {MaxDepth} seviyeye sahip olabilir.",

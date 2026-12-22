@@ -51,7 +51,7 @@
     "Description:Abp.Account.RequirePasswordToChangeEmail": "Gli utenti devono inserire la password attuale per modificare il proprio indirizzo email. Non viene richiesta agli utenti senza password.",
     "LoggedOutTitle": "Disconnesso",
     "LoggedOutText": "Sei stato disconnesso e verrai reindirizzato a momenti.",
-    "ReturnToText": "Fai clic qui per essere reindirizzato a {0}",
+    "ReturnToText": "Fai clic qui per tornare all'applicazione",
     "OrLoginWith": "Oppure accedi con:",
     "ForgotPassword": "Password dimenticata?",
     "SendPasswordResetLink_Information": "Un link per reimpostare la password verrà inviato alla tua e-mail. Se non ricevi l'e-mail entro pochi minuti, riprova.",

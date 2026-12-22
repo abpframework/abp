@@ -51,7 +51,7 @@
     "Description:Abp.Account.RequirePasswordToChangeEmail": "Používatelia musia na zmenu e-mailovej adresy zadať svoje aktuálne heslo. Používatelia bez hesla oň nie sú žiadaní.",
     "LoggedOutTitle": "Odhlásený",
     "LoggedOutText": "Boli ste odhlásený a čoskoro budete presmerovaný.",
-    "ReturnToText": "Kliknite sem pre presmerovanie na {0}",
+    "ReturnToText": "Kliknite sem pre návrat do aplikácie",
     "OrLoginWith": "Alebo sa prihláste pomocou:",
     "ForgotPassword": "Zabudli ste heslo?",
     "SendPasswordResetLink_Information": "Na váš email vám bude odoslaný odkaz na obnovenie hesla. Ak do niekoľkých minút nedostanete email, skúste to znova.",
