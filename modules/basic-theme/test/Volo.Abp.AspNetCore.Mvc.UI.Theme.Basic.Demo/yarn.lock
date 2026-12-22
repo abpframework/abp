@@ -2,204 +2,210 @@
 # yarn lockfile v1
 
 
-"@abp/aspnetcore.mvc.ui.theme.basic@~10.7.0":
-  version "10.7.0"
-  resolved "https://registry.yarnpkg.com/@abp/aspnetcore.mvc.ui.theme.basic/-/aspnetcore.mvc.ui.theme.basic-10.7.0.tgz#ac723a332a139d4f86602f941f8788173862b611"
-  integrity sha512-EXVL7lwEx5QYnVzWcHGd76jgg7Ub3nbmq++nXwxwF9OpQ3jWfjChmkyenPR14i52VPpNnmWAmtWmX6pvB+fxXg==
+"@abp/aspnetcore.mvc.ui.theme.basic@~11.0.1":
+  version "11.0.1"
+  resolved "https://registry.yarnpkg.com/@abp/aspnetcore.mvc.ui.theme.basic/-/aspnetcore.mvc.ui.theme.basic-11.0.1.tgz#70aae52befaaada216d55966e87be771182a1a13"
+  integrity sha512-WtZvGUCrzMxB1igdl/zKqcP9PUwysNM7wmyktbqmgRDfU2/9iVAAT4tMhHz4BkfSf0cxU3B5EFQGfTHX43t/2w==
   dependencies:
-    "@abp/aspnetcore.mvc.ui.theme.shared" "~10.7.0"
+    "@abp/aspnetcore.mvc.ui.theme.shared" "~11.0.1"
 
-"@abp/aspnetcore.mvc.ui.theme.shared@~10.7.0":
-  version "10.7.0"
-  resolved "https://registry.yarnpkg.com/@abp/aspnetcore.mvc.ui.theme.shared/-/aspnetcore.mvc.ui.theme.shared-10.7.0.tgz#149ea412cdacf734584dc720d4489fb49186259f"
-  integrity sha512-bw8l3BbCL6cDnHdAyhaavMWNIpTi6TpzKHmVaZ8On1Qm9mtCtZSY2kzOY018biXYfiSB8RF1OqEdVCwm06s3Pw==
+"@abp/aspnetcore.mvc.ui.theme.shared@~11.0.1":
+  version "11.0.1"
+  resolved "https://registry.yarnpkg.com/@abp/aspnetcore.mvc.ui.theme.shared/-/aspnetcore.mvc.ui.theme.shared-11.0.1.tgz#96b06358b8cb82b05fa9e5521ebac4581d1d4b83"
+  integrity sha512-LOG8dlfu3yqlJKbKFzYz/pQ3Mmce5Gd/mAP9WzY1Po/ab37MTAuegYTA71sY3unZkwtE85QoSEKAlzJrEvRhjQ==
   dependencies:
-    "@abp/aspnetcore.mvc.ui" "~10.7.0"
-    "@abp/bootstrap" "~10.7.0"
-    "@abp/bootstrap-datepicker" "~10.7.0"
-    "@abp/bootstrap-daterangepicker" "~10.7.0"
-    "@abp/datatables.net-bs5" "~10.7.0"
-    "@abp/font-awesome" "~10.7.0"
-    "@abp/jquery-validation-unobtrusive" "~10.7.0"
-    "@abp/lodash" "~10.7.0"
-    "@abp/luxon" "~10.7.0"
-    "@abp/malihu-custom-scrollbar-plugin" "~10.7.0"
-    "@abp/moment" "~10.7.0"
-    "@abp/select2" "~10.7.0"
-    "@abp/sweetalert2" "~10.7.0"
-    "@abp/timeago" "~10.7.0"
+    "@abp/aspnetcore.mvc.ui" "~11.0.1"
+    "@abp/bootstrap" "~11.0.1"
+    "@abp/bootstrap-datepicker" "~11.0.1"
+    "@abp/bootstrap-daterangepicker" "~11.0.1"
+    "@abp/datatables.net-bs5" "~11.0.1"
+    "@abp/font-awesome" "~11.0.1"
+    "@abp/jquery-validation-unobtrusive" "~11.0.1"
+    "@abp/lodash" "~11.0.1"
+    "@abp/luxon" "~11.0.1"
+    "@abp/moment" "~11.0.1"
+    "@abp/select2" "~11.0.1"
+    "@abp/sweetalert2" "~11.0.1"
+    "@abp/timeago" "~11.0.1"
 
-"@abp/aspnetcore.mvc.ui@~10.7.0":
-  version "10.7.0"
-  resolved "https://registry.yarnpkg.com/@abp/aspnetcore.mvc.ui/-/aspnetcore.mvc.ui-10.7.0.tgz#9419dcb4a91bc9084037c83c0a1c148bed87a60e"
-  integrity sha512-9n3OVVlAkXi/VrW1deSQDoCrnpWcYt1mIp7pZjb8aPYWF/J14Oanp/O87je3bRbnRKy153h1cg8SnESY4T7IqQ==
+"@abp/aspnetcore.mvc.ui@~11.0.1":
+  version "11.0.1"
+  resolved "https://registry.yarnpkg.com/@abp/aspnetcore.mvc.ui/-/aspnetcore.mvc.ui-11.0.1.tgz#5693a0f6333acadeb21f35ce04c019f0fcacb59a"
+  integrity sha512-kb80TJZ0qJOeJvOgbK9LtWGYxOTBFddTxf519lwDBNuS36BhBtIOgfXsMTlbWnPvpIylMp4ayQNtSOMOReHPgA==
   dependencies:
     ansi-colors "^4.1.3"
 
-"@abp/bootstrap-datepicker@~10.7.0":
-  version "10.7.0"
-  resolved "https://registry.yarnpkg.com/@abp/bootstrap-datepicker/-/bootstrap-datepicker-10.7.0.tgz#30e86e059f65616155f2687f814a459623803fe9"
-  integrity sha512-Ctoq6CG8yRBQfTE24vaqXjC/glvyogEP8KB86nd82KDfIqtULyxdyjnAOYT4ms1CmhKLptPxDwVPO8xN7ihtrA==
+"@abp/bootstrap-datepicker@~11.0.1":
+  version "11.0.1"
+  resolved "https://registry.yarnpkg.com/@abp/bootstrap-datepicker/-/bootstrap-datepicker-11.0.1.tgz#41550c86e46f91afde9e0e3df17c16f7cd0c6b48"
+  integrity sha512-0ZT+Ntdn0U6RB3fnUexztpOEddV4pNj3O+Kpza8DGJBld/g0neunBsN4DGj/CD/VGnIxF61IhbPbptQjAktYxg==
   dependencies:
-    bootstrap-datepicker "^1.10.1"
+    bootstrap-datepicker "1.10.1"
+    jquery "~4.0.0"
 
-"@abp/bootstrap-daterangepicker@~10.7.0":
-  version "10.7.0"
-  resolved "https://registry.yarnpkg.com/@abp/bootstrap-daterangepicker/-/bootstrap-daterangepicker-10.7.0.tgz#2e6e1d04ac70a94cd758a5331149d71f2aca1d1f"
-  integrity sha512-FyoSjEmT2j/eZ/krFfXUPMZhZU6J1GzLIaGDUs540YINE+qXKuKJ4H1mSjQVbqBtsaju+BPNZKw9PRMsgcbFFA==
+"@abp/bootstrap-daterangepicker@~11.0.1":
+  version "11.0.1"
+  resolved "https://registry.yarnpkg.com/@abp/bootstrap-daterangepicker/-/bootstrap-daterangepicker-11.0.1.tgz#9b34272664a34046238f1d7abce4fc14a5e49395"
+  integrity sha512-sCtUMmJRhLqZScrqXXQnQ0dAvBvw70T2chcGJQ4yq/sxwuYNkyQ49GKJk+zugzt3o1xLF7mFwpo3q4jwSDuYjQ==
   dependencies:
-    "@abp/moment" "~10.7.0"
-    bootstrap-daterangepicker "^3.1.0"
+    "@abp/moment" "~11.0.1"
+    jquery "~4.0.0"
+    moment "^2.30.1"
 
-"@abp/bootstrap@~10.7.0":
-  version "10.7.0"
-  resolved "https://registry.yarnpkg.com/@abp/bootstrap/-/bootstrap-10.7.0.tgz#4800d92445e7ac80fe4d4a258c0e8869e40fa39b"
-  integrity sha512-WtccwSPCRbOU/m/6I/8bEGHHDPDg1hdbFbzLZ9XBZJbYdCaNBDoHw87ZMORCRvK/hfpjosKApFQt872zoCIQyQ==
+"@abp/bootstrap@~11.0.1":
+  version "11.0.1"
+  resolved "https://registry.yarnpkg.com/@abp/bootstrap/-/bootstrap-11.0.1.tgz#44c1b112679fc0b5e2c7236edb0f9f6d33884a73"
+  integrity sha512-I6FOanr+zv45ZOpT3baMKPgkd+9g4AIG7agjPVrOgcj+1fD6sfn9ofzyNZRHTaVXKz/lrVdJRci7371GrNFwtg==
   dependencies:
-    "@abp/core" "~10.7.0"
-    "@abp/popper.js" "~10.7.0"
+    "@abp/core" "~11.0.1"
+    "@abp/popper.js" "~11.0.1"
     bootstrap "^5.3.8"
 
-"@abp/clipboard@~10.7.0":
-  version "10.7.0"
-  resolved "https://registry.yarnpkg.com/@abp/clipboard/-/clipboard-10.7.0.tgz#f02343614afd7c33bd9ed42fa58ad135ebff6d09"
-  integrity sha512-f+DH5XrKqJLelB46YAjQf4jmejrsv8jXiROGbmf4FESdfqcMJnHMnf51SUeCdoivG4oSlJw/rHse6sSTCk3dRg==
+"@abp/clipboard@~11.1.0-rc.1":
+  version "11.1.0-rc.1"
+  resolved "https://registry.yarnpkg.com/@abp/clipboard/-/clipboard-11.1.0-rc.1.tgz#cf7d1e6dcace252416883be1ed3dc70419405602"
+  integrity sha512-o/HpGAEo04dW2u9iFZIHNnL7NQQunk3p3Z7ooFTEmWXs0pfRW3cXoJA8m1yRK/xVGgw3bUOLJRxryanP0jYvgQ==
   dependencies:
-    "@abp/core" "~10.7.0"
+    "@abp/core" "~11.1.0-rc.1"
     clipboard "^2.0.11"
 
-"@abp/core@~10.7.0":
-  version "10.7.0"
-  resolved "https://registry.yarnpkg.com/@abp/core/-/core-10.7.0.tgz#28175603232257d9eecb2270877bfbc54ac38753"
-  integrity sha512-P5xwpSEbpn55lRIWEFqLBtY+zZUOGEpjg+TffNSsMXVn66rluWo8kRBk0ugL0ElAyOtz5CczS3/CMoopqtufAQ==
+"@abp/core@~11.0.1":
+  version "11.0.1"
+  resolved "https://registry.yarnpkg.com/@abp/core/-/core-11.0.1.tgz#6a3df5d9a8233a398dd44baf514ea1acafb7529d"
+  integrity sha512-U40o8m8n5DQQXp55rikx2l2xW35/sdOW1jqqD1u0aWmqlhZLjzNp+GE8VOmT4On/hAq4Sv+lrYvcJ64fKm0kvg==
   dependencies:
-    "@abp/utils" "~10.7.0"
+    "@abp/utils" "~11.0.1"
 
-"@abp/datatables.net-bs5@~10.7.0":
-  version "10.7.0"
-  resolved "https://registry.yarnpkg.com/@abp/datatables.net-bs5/-/datatables.net-bs5-10.7.0.tgz#6fab92646719e79ec643ba16854b2646e150adfb"
-  integrity sha512-BjGGBGqKkTD6xORZIg279qnYfUBW7Zids80lMjLj+acydlnba0XkhEYotwEt4VKPbssuuVd54b1yeFRdvmnv4Q==
+"@abp/core@~11.1.0-rc.1":
+  version "11.1.0-rc.1"
+  resolved "https://registry.yarnpkg.com/@abp/core/-/core-11.1.0-rc.1.tgz#bc943d2871ec1bf325cc1e3443bf0bc9825c0f77"
+  integrity sha512-04k/YtkK8k05D+KVrj8OPh5NEjEJnY0gO4azKJFogLaeF01Eyl+oo7+4WI67sBYgxJlXzYl0W85fHmd81RHj7w==
   dependencies:
-    "@abp/datatables.net" "~10.7.0"
+    "@abp/utils" "~11.1.0-rc.1"
+
+"@abp/datatables.net-bs5@~11.0.1":
+  version "11.0.1"
+  resolved "https://registry.yarnpkg.com/@abp/datatables.net-bs5/-/datatables.net-bs5-11.0.1.tgz#16dfb610f4d93dae27a9cbfc55e799bb9b3cd9ad"
+  integrity sha512-g/YYmQFajAzqsE9Vls9lI4DbRXW/qKTDq8kUl0tQZ8m9Qc1hDEFSv0+gRQa0R5kibGhp48ddJdIMfhEBwGNRnw==
+  dependencies:
+    "@abp/datatables.net" "~11.0.1"
     datatables.net-bs5 "^2.3.4"
 
-"@abp/datatables.net@~10.7.0":
-  version "10.7.0"
-  resolved "https://registry.yarnpkg.com/@abp/datatables.net/-/datatables.net-10.7.0.tgz#3badd6bd4d6629136c92e1c629125049bef3d932"
-  integrity sha512-4qb87zdxyCLKJuIuiLVLjhy0Zc5fSl3rEbWTRtnvE+W8KbvQ+60SsfB4eDWolx5HY65R9kwfvNeucxfAdpYwWQ==
+"@abp/datatables.net@~11.0.1":
+  version "11.0.1"
+  resolved "https://registry.yarnpkg.com/@abp/datatables.net/-/datatables.net-11.0.1.tgz#bca813a7103a0ebd0e48c3f053a6786f46a6aca2"
+  integrity sha512-9IEtWjXDyp+n/viPrFrMtxjuPLD5a5teF7/CkgEzQkt0hBOVhrZdUfNMqn4yJNjSJDSoPsp67FOEgYiIJwC/ew==
   dependencies:
-    "@abp/jquery" "~10.7.0"
+    "@abp/jquery" "~11.0.1"
     datatables.net "^2.3.4"
 
-"@abp/font-awesome@~10.7.0":
-  version "10.7.0"
-  resolved "https://registry.yarnpkg.com/@abp/font-awesome/-/font-awesome-10.7.0.tgz#237c880cd4c798063fb8ff1520959988e5fee7f1"
-  integrity sha512-Z8XKjGZNdNVLF0NZo3L3zpLMhkGmgcMNu9i2AqcBkUmNe4t4hpBYPh2yLruCxWS5MD4ii+hhmKrtcJgy80n/jQ==
+"@abp/font-awesome@~11.0.1":
+  version "11.0.1"
+  resolved "https://registry.yarnpkg.com/@abp/font-awesome/-/font-awesome-11.0.1.tgz#da0e4ccfd7f446b550f207ac7a004b7b4a29c06e"
+  integrity sha512-N0KMB+9XK5AleZyeScW537aEcQG4C6BtzGRrkEO5zkDzqtu/eIufR2M0CjKM9YFzB8iS1aQIqAPLTGvxCpnIQA==
   dependencies:
-    "@abp/core" "~10.7.0"
+    "@abp/core" "~11.0.1"
     "@fortawesome/fontawesome-free" "^7.0.1"
 
-"@abp/jquery-validation-unobtrusive@~10.7.0":
-  version "10.7.0"
-  resolved "https://registry.yarnpkg.com/@abp/jquery-validation-unobtrusive/-/jquery-validation-unobtrusive-10.7.0.tgz#4589145171d6765c53564d7e3fe8f314b1b514e4"
-  integrity sha512-3M+Y9UBs5eN3C1gZK1icNv7pdQ5KjPqc0ZgIYloWfUFIAzw260ozHLMf6hWVBmA/5CGuJPZP1gluhXYZn752qg==
+"@abp/jquery-validation-unobtrusive@~11.0.1":
+  version "11.0.1"
+  resolved "https://registry.yarnpkg.com/@abp/jquery-validation-unobtrusive/-/jquery-validation-unobtrusive-11.0.1.tgz#eb6eedbe1e42a10b99f920733e9c0576664975ff"
+  integrity sha512-YHgduwvMjS11fuewlYlh7AgmtZYeu97OlXgQUlv2oxrsQZrSRBUWQROPKFOLgdQVwrI9ytujVlo59Yc17t9+UQ==
   dependencies:
-    "@abp/jquery-validation" "~10.7.0"
-    jquery-validation-unobtrusive "^4.0.0"
-
-"@abp/jquery-validation@~10.7.0":
-  version "10.7.0"
-  resolved "https://registry.yarnpkg.com/@abp/jquery-validation/-/jquery-validation-10.7.0.tgz#546ba747c3e348c743863500c668466ef52dd530"
-  integrity sha512-rsG90Mc0BXFX6+gQE6/CrDF3WJJ94bC0FYDrtqB0vmwbCYqbNUiWPaahd/hqoZIEcN6DVYUvLrzjDkm209YwLQ==
-  dependencies:
-    "@abp/jquery" "~10.7.0"
+    "@abp/jquery-validation" "~11.0.1"
     jquery-validation "^1.22.1"
 
-"@abp/jquery@~10.7.0":
-  version "10.7.0"
-  resolved "https://registry.yarnpkg.com/@abp/jquery/-/jquery-10.7.0.tgz#fb1ac9a781854576ce3936f0b831577cc18e3315"
-  integrity sha512-/uxiU0CjhGPpwfuA9F92tqvhXFoqfC9EtPuCYcHKTrNQGQAaHkBPEmnUDEwnlmp1L19qYltdnf3flYYFU3hWZw==
+"@abp/jquery-validation@~11.0.1":
+  version "11.0.1"
+  resolved "https://registry.yarnpkg.com/@abp/jquery-validation/-/jquery-validation-11.0.1.tgz#49eb3a1e2c08df6e208fb035858ccbe7df80c293"
+  integrity sha512-AXywtaPyDetCUzxnLlkYWEFQp2HaT6BDRkqz2HYakSGiemujEYw3nnxokq+vSUueGdY8E/vsrdDQZ8ifUYNKYA==
   dependencies:
-    "@abp/core" "~10.7.0"
-    jquery "~4.0.0"
-    jquery-migrate "~4.0.2"
+    "@abp/jquery" "~11.0.1"
+    jquery-validation "^1.22.1"
 
-"@abp/lodash@~10.7.0":
-  version "10.7.0"
-  resolved "https://registry.yarnpkg.com/@abp/lodash/-/lodash-10.7.0.tgz#0ce78a868faf8440ab62361c7e8eee67d9d83128"
-  integrity sha512-C+TrZd3shP4NFske3kvzrf1y2f2VFK4uThIt1guwGGu2Duo+AG+zQBVA32w32QrUT72ayy+dqM+ET8nvdYh0tA==
+"@abp/jquery@~11.0.1":
+  version "11.0.1"
+  resolved "https://registry.yarnpkg.com/@abp/jquery/-/jquery-11.0.1.tgz#0636e18fc0c9850012e5e875c07baf9fde500f8e"
+  integrity sha512-/77hoF40gyOfv73qNJH2Sq7z+1782cRIdBPXkL3ZjheDe/T7jvg00L3PJy2VwBDGvAntpgKYXbS5iOXPN7sXpQ==
   dependencies:
-    "@abp/core" "~10.7.0"
+    "@abp/core" "~11.0.1"
+    jquery "~4.0.0"
+
+"@abp/lodash@~11.0.1":
+  version "11.0.1"
+  resolved "https://registry.yarnpkg.com/@abp/lodash/-/lodash-11.0.1.tgz#6674a0de14d0ae68037446e38f33f3501acebf4f"
+  integrity sha512-stVORT0dMSN5Lg8TGTl/BzhgHjSjmFFTTKwvz5rhp+zLMyQTEHHr+ilFPDp3EOzC1z8uUmQfMf5pBKh7wrEpNg==
+  dependencies:
+    "@abp/core" "~11.0.1"
     lodash "^4.18.1"
 
-"@abp/luxon@~10.7.0":
-  version "10.7.0"
-  resolved "https://registry.yarnpkg.com/@abp/luxon/-/luxon-10.7.0.tgz#be3257878484c9d2ec2731910e77039236dc856d"
-  integrity sha512-vmXX11iMyDshDXgUsOxFnksAbiMTMQ5sB3bZoQuNHQ7Ekxl9jg0ycJg8XmxobQdsx/osn0be+5FYTVEW6QCRTw==
+"@abp/luxon@~11.0.1":
+  version "11.0.1"
+  resolved "https://registry.yarnpkg.com/@abp/luxon/-/luxon-11.0.1.tgz#c57f54b3dde07b2dfdcbf4d19fd5696ac6413f79"
+  integrity sha512-xezp2qIaAmju+r6K3pJld7tZok+qnfzRiX/+rfWgn4WGdwxytdPgnX/pHm6X7pT0KV0Wrk8JkmpTRKnEEsN6hg==
   dependencies:
-    "@abp/core" "~10.7.0"
+    "@abp/core" "~11.0.1"
     luxon "^3.7.2"
 
-"@abp/malihu-custom-scrollbar-plugin@~10.7.0":
-  version "10.7.0"
-  resolved "https://registry.yarnpkg.com/@abp/malihu-custom-scrollbar-plugin/-/malihu-custom-scrollbar-plugin-10.7.0.tgz#57ef1555c49af881045f06f891e82a2628abeaf7"
-  integrity sha512-PVlOjXUKjZfCMcjNbnNoXvHYjuVQ6XlLQ2Uc0ECvSPLqpXfjCAvhsx1KQ0/zfTELxa3jFv1xcfIem8hAlBXDbw==
-  dependencies:
-    "@abp/core" "~10.7.0"
-    malihu-custom-scrollbar-plugin "^3.1.5"
-
-"@abp/moment@~10.7.0":
-  version "10.7.0"
-  resolved "https://registry.yarnpkg.com/@abp/moment/-/moment-10.7.0.tgz#2e80ac778a5da0d035325e99eb38669fcb82c9cd"
-  integrity sha512-j41QUXMLhlsQr+/+R4qaLHgV7kkd9PP4etvcboi9wnC5Rjk2PZcwo/I4501GTQjIHINGiSK6nZm20VLCMFp1yg==
+"@abp/moment@~11.0.1":
+  version "11.0.1"
+  resolved "https://registry.yarnpkg.com/@abp/moment/-/moment-11.0.1.tgz#1ffa56c2d985fc2a49a2b304ac37148f9514e031"
+  integrity sha512-fmdQnoUDzmPBQgTyZ3bcGSdV8CrI8DqQiIEqiYiTqaqw8/oTApNE/EHx16+2u737JPeP7hNZd9NVHxBksPlx6A==
   dependencies:
     moment "^2.30.1"
 
-"@abp/popper.js@~10.7.0":
-  version "10.7.0"
-  resolved "https://registry.yarnpkg.com/@abp/popper.js/-/popper.js-10.7.0.tgz#5f9b910ec09eaf2d7a835e1df8ef6b2cf3817f37"
-  integrity sha512-sy4v5AS3I7HtYhliA5S/Ke64uetrE+jBdb63FyYYyTZ1l7z4OM0MZuEu3FUyErbBNr660f3PQKiQVw6GS4vkZg==
+"@abp/popper.js@~11.0.1":
+  version "11.0.1"
+  resolved "https://registry.yarnpkg.com/@abp/popper.js/-/popper.js-11.0.1.tgz#ef434ebc70704ad65e830e0f8e45bdbacbdfb544"
+  integrity sha512-SOzhpfU7uGspM9Y865oiKliuFrFYhUXU4ApuPyfFcnoLl0soS/yYkJoJIEvaIgLVelTTd2m0pAG0jDY0crdiVA==
   dependencies:
-    "@abp/core" "~10.7.0"
+    "@abp/core" "~11.0.1"
     "@popperjs/core" "^2.11.8"
 
-"@abp/prismjs@~10.7.0":
-  version "10.7.0"
-  resolved "https://registry.yarnpkg.com/@abp/prismjs/-/prismjs-10.7.0.tgz#27655d65ebaa39c255c326d39a8652d7261bec15"
-  integrity sha512-6S0j1VCOWqRYZ1cHZpEG/qzGf1fkyTe9vdDbeeNQYHtYav/K/Jof+R2bKf76SXB7Ip58h5GJzk116aoG2yqniQ==
+"@abp/prismjs@~11.1.0-rc.1":
+  version "11.1.0-rc.1"
+  resolved "https://registry.yarnpkg.com/@abp/prismjs/-/prismjs-11.1.0-rc.1.tgz#c7b20e25d30f4ae10271599d3ca60a7a8bd72117"
+  integrity sha512-6bxxzMRq08ApuFzgn9zRu/0A/b3lUpW2w3wf0GM90Jdd6L+iB4SOY9L4y9MP+SSYuJ7phLZha00u7klxK601bA==
   dependencies:
-    "@abp/clipboard" "~10.7.0"
-    "@abp/core" "~10.7.0"
+    "@abp/clipboard" "~11.1.0-rc.1"
+    "@abp/core" "~11.1.0-rc.1"
     prismjs "^1.30.0"
 
-"@abp/select2@~10.7.0":
-  version "10.7.0"
-  resolved "https://registry.yarnpkg.com/@abp/select2/-/select2-10.7.0.tgz#46383121d3ce0229f043d4b93fe62cb8975f9e2c"
-  integrity sha512-jCjdYC8AS6gv7y2clHnxyUaHOGGSzocdV6GkncJqswjJ/iPomjiEUyxcVhIK+aCPSxjOf4Q2HD5kYvCfyE+vmw==
+"@abp/select2@~11.0.1":
+  version "11.0.1"
+  resolved "https://registry.yarnpkg.com/@abp/select2/-/select2-11.0.1.tgz#a90415c114e7a70fc59921c3f785475650a05f4e"
+  integrity sha512-bFp0X6ZZJ97LITxXZMQ/pGhUZeJhgf+FU5ghKlLrCrFnlUKidfkeCkiLWnLgC8NHuKkoCrLQZpmecbaaBWX90g==
   dependencies:
-    "@abp/core" "~10.7.0"
-    select2 "4.0.13"
+    "@abp/core" "~11.0.1"
+    select2 "4.2.0"
 
-"@abp/sweetalert2@~10.7.0":
-  version "10.7.0"
-  resolved "https://registry.yarnpkg.com/@abp/sweetalert2/-/sweetalert2-10.7.0.tgz#d050e6f5c770267c12e17e6c65b3de80bc4bcf08"
-  integrity sha512-Gh3DnBPBQJr3bBwtbN/zgk0qr+OcnK8Fw4GdhQlYe5OvrNSqo9lMzv5s4osAiK5rLVgNRGpbsSt3lLVJayPMtA==
+"@abp/sweetalert2@~11.0.1":
+  version "11.0.1"
+  resolved "https://registry.yarnpkg.com/@abp/sweetalert2/-/sweetalert2-11.0.1.tgz#4dce9105761688f766e7aa79225b3d605782b438"
+  integrity sha512-x9/djF/f47Cjfs20JG4J32NJ2SUaty7Sy3Kb9mi7RFgoUf/9cK3Upjcrba5SLdw4wTLwV2HY5A6dIpEfxa9U9Q==
   dependencies:
-    "@abp/core" "~10.7.0"
+    "@abp/core" "~11.0.1"
     sweetalert2 "^11.23.0"
 
-"@abp/timeago@~10.7.0":
-  version "10.7.0"
-  resolved "https://registry.yarnpkg.com/@abp/timeago/-/timeago-10.7.0.tgz#c015f0052940590f8dcda3b1573f55f2d8688996"
-  integrity sha512-Ju0nTvoaxP1/RchUaZNAs/H/hsAAH8gPv/2BPNt/G2LQxkJlonwZgfTSum10kjlP4ah5A/ARzmfwd7Iwm9wEpQ==
+"@abp/timeago@~11.0.1":
+  version "11.0.1"
+  resolved "https://registry.yarnpkg.com/@abp/timeago/-/timeago-11.0.1.tgz#81eaab9006f4813036d38f4995a1328b5840e39d"
+  integrity sha512-SL4OrlGJ6rn94lDWoIREgypxB6OaGZgYFpT3rQ6JRLlSqOJJ4x4wqgjmBCHZ4Cg4k355+A/sBKqsjhBFpokK9A==
   dependencies:
-    "@abp/jquery" "~10.7.0"
-    timeago "^1.6.7"
+    "@abp/jquery" "~11.0.1"
+    timeago.js "^4.0.2"
 
-"@abp/utils@~10.7.0":
-  version "10.7.0"
-  resolved "https://registry.yarnpkg.com/@abp/utils/-/utils-10.7.0.tgz#f32c9710a7573cb4558701aaa9407bfb50c4d675"
-  integrity sha512-MfgBsc/qBjX/6x4sFInKp/nItllyERuZQjzRNdtt8rvCqX8EyAbdjWfnv0ldrY2wYltLPqKr1QFWuEuDuMjvDw==
+"@abp/utils@~11.0.1":
+  version "11.0.1"
+  resolved "https://registry.yarnpkg.com/@abp/utils/-/utils-11.0.1.tgz#06017787ac99e2d34b2a22a8a720e5c76c4da5aa"
+  integrity sha512-RtsLV+r+8MHezcCciMafxwRvmQxg9xE+fV3RsZbkltN4W0APNtH0H8qF7WE3wL56qq1G5wPWVyx2WVtdHy2gcA==
+  dependencies:
+    just-compare "^2.3.0"
+
+"@abp/utils@~11.1.0-rc.1":
+  version "11.1.0-rc.1"
+  resolved "https://registry.yarnpkg.com/@abp/utils/-/utils-11.1.0-rc.1.tgz#8fd3dd315c88e0a3018f9ae52ae1384a5f78f848"
+  integrity sha512-2x66FKJsaRCwHvgqv1fiGIwqEdOoGt1wsGKMWfQMfN4WZO2J90ugPpB1hdetTkwdmp98SwXxW86HnKo2EAn+DA==
   dependencies:
     just-compare "^2.3.0"
 
@@ -218,20 +224,12 @@ ansi-colors@^4.1.3:
   resolved "https://registry.yarnpkg.com/ansi-colors/-/ansi-colors-4.1.3.tgz#37611340eb2243e70cc604cad35d63270d48781b"
   integrity sha512-/6w/C21Pm1A7aZitlI5Ni/2J6FFQN8i1Cvz3kHABAAbw93v/NlvKdVOqz7CCWz/3iv/JplRSEEZ83XION15ovw==
 
-bootstrap-datepicker@^1.10.1:
+bootstrap-datepicker@1.10.1:
   version "1.10.1"
   resolved "https://registry.yarnpkg.com/bootstrap-datepicker/-/bootstrap-datepicker-1.10.1.tgz#0a8bec42957ea1ce1272b91bcf2b53696629fb86"
   integrity sha512-GIe+fsLp9Hi30oW7L2v2Q9/a4+aojrIA2p4ZagtLuKw2lpfQgjJjM0L6vl/lYQydGXWUbpoKbEC/O5tzWIkEKQ==
   dependencies:
     jquery ">=3.4.0 <4.0.0"
-
-bootstrap-daterangepicker@^3.1.0:
-  version "3.1.0"
-  resolved "https://registry.yarnpkg.com/bootstrap-daterangepicker/-/bootstrap-daterangepicker-3.1.0.tgz#632e6fb2de4b6360c5c0a9d5f6adb9aace051fe8"
-  integrity sha512-oaQZx6ZBDo/dZNyXGVi2rx5GmFXThyQLAxdtIqjtLlYVaQUfQALl5JZMJJZzyDIX7blfy4ppZPAJ10g8Ma4d/g==
-  dependencies:
-    jquery ">=1.10"
-    moment "^2.9.0"
 
 bootstrap@^5.3.8:
   version "5.3.8"
@@ -274,40 +272,17 @@ good-listener@^1.2.2:
   dependencies:
     delegate "^3.1.2"
 
-jquery-migrate@~4.0.2:
-  version "4.0.2"
-  resolved "https://registry.yarnpkg.com/jquery-migrate/-/jquery-migrate-4.0.2.tgz#d296a64e05073017c54877462ac563f1927ee21f"
-  integrity sha512-J15ilpECoAsObLv2robklj0qf1qt9QCnZwwNcJAXkM7dIiOgcac2dqC3HgDtUF0fmRwKZa/ggTkxTj9S4Vk+HQ==
-
-jquery-mousewheel@>=3.0.6:
-  version "3.1.13"
-  resolved "https://registry.yarnpkg.com/jquery-mousewheel/-/jquery-mousewheel-3.1.13.tgz#06f0335f16e353a695e7206bf50503cb523a6ee5"
-  integrity sha512-GXhSjfOPyDemM005YCEHvzrEALhKDIswtxSHSR2e4K/suHVJKJxxRCGz3skPjNxjJjQa9AVSGGlYjv1M3VLIPg==
-
-jquery-validation-unobtrusive@^4.0.0:
-  version "4.0.0"
-  resolved "https://registry.yarnpkg.com/jquery-validation-unobtrusive/-/jquery-validation-unobtrusive-4.0.0.tgz#dfcf25a558496a2c883db6021d10f5398d15f99d"
-  integrity sha512-1ervYFFv6LX/rp7ktuLnMakHNG0piNRDyROI8Ir3hL1vPIwylAehB1AY3BPrYJnzW3WmwWryZq+Bz4sazZK9iQ==
-  dependencies:
-    jquery "^3.6.0"
-    jquery-validation ">=1.19"
-
-jquery-validation@>=1.19:
-  version "1.21.0"
-  resolved "https://registry.yarnpkg.com/jquery-validation/-/jquery-validation-1.21.0.tgz#78fc05ab76020912a246af3661b3f54a438bca93"
-  integrity sha512-xNot0rlUIgu7duMcQ5qb6MGkGL/Z1PQaRJQoZAURW9+a/2PGOUxY36o/WyNeP2T9R6jvWB8Z9lUVvvQWI/Zs5w==
-
 jquery-validation@^1.22.1:
   version "1.22.1"
   resolved "https://registry.yarnpkg.com/jquery-validation/-/jquery-validation-1.22.1.tgz#fc1ae3256110332c929245a44d69ee76fee0e481"
   integrity sha512-ePLXLWK7Rh5eR652YsuIu7YPeGlCXrsJUteVw5iZopiU17yaMd3FaDggs6yyNMl56p8TYVeDRmKGK3fPZrMeQw==
 
-jquery@>=1.10, "jquery@>=1.5.0 <4.0", jquery@>=1.7:
+jquery@>=1.7:
   version "3.6.4"
   resolved "https://registry.yarnpkg.com/jquery/-/jquery-3.6.4.tgz#ba065c188142100be4833699852bf7c24dc0252f"
   integrity sha512-v28EW9DWDFpzcD9O5iyJXg3R3+q+mET5JhnjJzQUZMHOv67bpSIHq81GEYpPNZHG+XXHsfSme3nxp/hndKEcsQ==
 
-"jquery@>=3.4.0 <4.0.0", jquery@^3.6.0:
+"jquery@>=3.4.0 <4.0.0":
   version "3.7.1"
   resolved "https://registry.yarnpkg.com/jquery/-/jquery-3.7.1.tgz#083ef98927c9a6a74d05a6af02806566d16274de"
   integrity sha512-m4avr8yL8kmFN8psrbFFFmB/If14iN5o9nw/NgnnM+kybDJpRsAynV2BsfpTYrTRysYUdADVD7CkUUizgkpLfg==
@@ -332,32 +307,20 @@ luxon@^3.7.2:
   resolved "https://registry.yarnpkg.com/luxon/-/luxon-3.7.2.tgz#d697e48f478553cca187a0f8436aff468e3ba0ba"
   integrity sha512-vtEhXh/gNjI9Yg1u4jX/0YVPMvxzHuGgCm6tC5kZyb08yjGWGnqAjGJvcXbqQR2P3MyMEFnRbpcdFS6PBcLqew==
 
-malihu-custom-scrollbar-plugin@^3.1.5:
-  version "3.1.5"
-  resolved "https://registry.yarnpkg.com/malihu-custom-scrollbar-plugin/-/malihu-custom-scrollbar-plugin-3.1.5.tgz#310cecc5e59415a1c29e9dfb5d2b6e01d66a29ef"
-  integrity sha512-lwW3LgI+CNDMPnP4ED2la6oYxWMkCXlnhex+s2wuOLhFDFGnGmQuTQVdRK9bvDLpxs10sGlfErVufJy9ztfgJQ==
-  dependencies:
-    jquery-mousewheel ">=3.0.6"
-
 moment@^2.30.1:
   version "2.30.1"
   resolved "https://registry.yarnpkg.com/moment/-/moment-2.30.1.tgz#f8c91c07b7a786e30c59926df530b4eac96974ae"
   integrity sha512-uEmtNhbDOrWPFS+hdjFCBfy9f2YoyzRpwcl+DqpC6taX21FzsTLQVbMV/W7PzNSX6x/bhC1zA3c2UQ5NzH6how==
-
-moment@^2.9.0:
-  version "2.29.4"
-  resolved "https://registry.yarnpkg.com/moment/-/moment-2.29.4.tgz#3dbe052889fe7c1b2ed966fcb3a77328964ef108"
-  integrity sha512-5LC9SOxjSc2HF6vO2CyuTDNivEdoz2IvyJJGj6X8DJ0eFyfszE0QiEd+iXmBvUP3WHxSjFH/vIsA0EN00cgr8w==
 
 prismjs@^1.30.0:
   version "1.30.0"
   resolved "https://registry.yarnpkg.com/prismjs/-/prismjs-1.30.0.tgz#d9709969d9d4e16403f6f348c63553b19f0975a9"
   integrity sha512-DEvV2ZF2r2/63V+tK8hQvrR2ZGn10srHbXviTlcv7Kpzw8jWiNTqbVgjO3IY8RxrrOUF8VPMQQFysYYYv0YZxw==
 
-select2@4.0.13:
-  version "4.0.13"
-  resolved "https://registry.yarnpkg.com/select2/-/select2-4.0.13.tgz#0dbe377df3f96167c4c1626033e924372d8ef44d"
-  integrity sha512-1JeB87s6oN/TDxQQYCvS5EFoQyvV6eYMZZ0AeA4tdFDYWN3BAGZ8npr17UBFddU0lgAt3H0yjX3X6/ekOj1yjw==
+select2@4.2.0:
+  version "4.2.0"
+  resolved "https://registry.yarnpkg.com/select2/-/select2-4.2.0.tgz#c98af11f99928ebb14caf9582d07a8f3c33d5e71"
+  integrity sha512-wptq1br36O1UHPyXR2QTyqzyCcLUhYy90c+iFNMaotP7raeVAsUQdbHObikYOwC+mHU1hoVFIJwJTagly115TQ==
 
 select@^1.1.2:
   version "1.1.2"
@@ -369,12 +332,10 @@ sweetalert2@^11.23.0:
   resolved "https://registry.yarnpkg.com/sweetalert2/-/sweetalert2-11.26.3.tgz#6e8188cf71818af34d62fe33a2465690cde9836d"
   integrity sha512-VU0hGw/WfI9h7Mh+SCsDlWgtxDwWZ6ccqS7QcO8zEeWnwplN1GptcLstq76OluUBSLUza6ldvKd3558OhjpJ9A==
 
-timeago@^1.6.7:
-  version "1.6.7"
-  resolved "https://registry.yarnpkg.com/timeago/-/timeago-1.6.7.tgz#afd467c29a911e697fc22a81888c7c3022783cb5"
-  integrity sha512-FikcjN98+ij0siKH4VO4dZ358PR3oDDq4Vdl1+sN9gWz1/+JXGr3uZbUShYH/hL7bMhcTpPbplJU5Tej4b4jbQ==
-  dependencies:
-    jquery ">=1.5.0 <4.0"
+timeago.js@^4.0.2:
+  version "4.0.2"
+  resolved "https://registry.yarnpkg.com/timeago.js/-/timeago.js-4.0.2.tgz#724e8c8833e3490676c7bb0a75f5daf20e558028"
+  integrity sha512-a7wPxPdVlQL7lqvitHGGRsofhdwtkoSXPGATFuSOA2i1ZNQEPLrGnj68vOp2sOJTCFAQVXPeNMX/GctBaO9L2w==
 
 tiny-emitter@^2.0.0:
   version "2.1.0"

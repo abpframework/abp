@@ -19,7 +19,12 @@ public abstract class RemoteDynamicClaimsPrincipalContributorCacheBase<TContribu
         Logger = NullLogger<TContributorCache>.Instance;
     }
 
-    public async Task<AbpDynamicClaimCacheItem> GetAsync(Guid userId, Guid? tenantId = null)
+    public Task<AbpDynamicClaimCacheItem> GetAsync(Guid userId, Guid? tenantId = null)
+    {
+        return GetAsync(userId, tenantId, () => RefreshAsync(userId, tenantId));
+    }
+
+    protected virtual async Task<AbpDynamicClaimCacheItem> GetAsync(Guid userId, Guid? tenantId, Func<Task> refresh)
     {
         Logger.LogDebug($"Get dynamic claims cache for user: {userId}");
         var dynamicClaims = await GetCacheAsync(userId, tenantId);
@@ -31,7 +36,7 @@ public abstract class RemoteDynamicClaimsPrincipalContributorCacheBase<TContribu
         Logger.LogDebug($"Refresh dynamic claims for user: {userId} from remote service.");
         try
         {
-            await RefreshAsync(userId, tenantId);
+            await refresh();
         }
         catch (Exception e)
         {
@@ -42,11 +47,38 @@ public abstract class RemoteDynamicClaimsPrincipalContributorCacheBase<TContribu
         dynamicClaims = await GetCacheAsync(userId, tenantId);
         if (dynamicClaims == null)
         {
+            // A concurrent clear (session revoke / claim invalidation) or another refresh can
+            // remove the item between the remote refill and this read. Retry once before failing.
+            Logger.LogDebug($"Dynamic claims cache for user: {userId} is still empty after refresh, retrying once.");
+            try
+            {
+                await refresh();
+            }
+            catch (Exception e)
+            {
+                Logger.LogWarning(e, $"Failed to refresh remote claims for user: {userId}");
+                throw;
+            }
+
+            dynamicClaims = await GetCacheAsync(userId, tenantId);
+        }
+
+        if (dynamicClaims == null)
+        {
             throw new AbpException($"Failed to get dynamic claims for user: {userId} from cache after refreshing, " +
                                    $"Ensure all applications use the same distributed cache and the same cache key prefix.");
         }
 
         return dynamicClaims;
+    }
+
+    /// <summary>
+    /// Whether the session was revoked (for example by a logout). The dynamic claims are cached per user,
+    /// so a cached user doesn't mean the session of the current token is still valid.
+    /// </summary>
+    public virtual Task<bool> IsSessionRevokedAsync(string sessionId)
+    {
+        return Task.FromResult(false);
     }
 
     protected abstract Task<AbpDynamicClaimCacheItem?> GetCacheAsync(Guid userId, Guid? tenantId = null);

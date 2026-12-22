@@ -1,7 +1,7 @@
 {
   "culture": "sv",
   "texts": {
-    "Volo.Abp.TenantManagement:DuplicateTenantName": "Hyresgästens namn finns redan: {Namn}",
+    "Volo.Abp.TenantManagement:DuplicateTenantName": "Hyresgästens namn finns redan: {Name}",
     "Menu:TenantManagement": "Förvaltning av hyresgäster",
     "Tenants": "Hyresgäster",
     "NewTenant": "Ny hyresgäst",

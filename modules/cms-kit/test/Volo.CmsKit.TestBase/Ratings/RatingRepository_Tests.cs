@@ -1,6 +1,9 @@
-﻿using System.Threading.Tasks;
+﻿using System;
+using System.Linq;
+using System.Threading.Tasks;
 using Shouldly;
 using Volo.Abp.Modularity;
+using Volo.Abp.MultiTenancy;
 using Xunit;
 
 namespace Volo.CmsKit.Ratings;
@@ -36,5 +39,46 @@ public abstract class RatingRepository_Tests<TStartupModule> : CmsKitTestBase<TS
             _cmsKitTestData.EntityId1);
 
         list.ShouldNotBeNull();
+    }
+
+    [Fact]
+    public async Task Should_Only_Count_The_Ratings_Of_The_Current_Tenant()
+    {
+        var currentTenant = GetRequiredService<ICurrentTenant>();
+        var tenantId = Guid.NewGuid();
+        var entityId = Guid.NewGuid().ToString();
+        var userId = Guid.NewGuid();
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            await _ratingRepository.InsertAsync(new Rating(Guid.NewGuid(), "TenantTest", entityId, 5, userId));
+
+            using (currentTenant.Change(tenantId))
+            {
+                await _ratingRepository.InsertAsync(new Rating(Guid.NewGuid(), "TenantTest", entityId, 1, userId, tenantId));
+                await _ratingRepository.InsertAsync(new Rating(Guid.NewGuid(), "TenantTest", entityId, 1, Guid.NewGuid(), tenantId));
+            }
+        });
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var hostCounts = await _ratingRepository.GetGroupedStarCountsAsync("TenantTest", entityId);
+            hostCounts.Single().StarCount.ShouldBe((short)5);
+            hostCounts.Single().Count.ShouldBe(1);
+            (await _ratingRepository.GetCurrentUserRatingAsync("TenantTest", entityId, userId)).StarCount.ShouldBe((short)5);
+
+            using (currentTenant.Change(tenantId))
+            {
+                var tenantCounts = await _ratingRepository.GetGroupedStarCountsAsync("TenantTest", entityId);
+                tenantCounts.Single().StarCount.ShouldBe((short)1);
+                tenantCounts.Single().Count.ShouldBe(2);
+                (await _ratingRepository.GetCurrentUserRatingAsync("TenantTest", entityId, userId)).StarCount.ShouldBe((short)1);
+            }
+
+            using (currentTenant.Change(Guid.NewGuid()))
+            {
+                (await _ratingRepository.GetGroupedStarCountsAsync("TenantTest", entityId)).ShouldBeEmpty();
+            }
+        });
     }
 }

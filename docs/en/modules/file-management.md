@@ -194,7 +194,9 @@ Use `FileManagementBlazorOptions` for the standard Blazor UI or `FileManagementB
 
 The module supports both module-wide permissions and resource permissions for individual directories and files. Users with a module-wide create, update, delete or view permission can perform that operation throughout File Management. A user without the corresponding module-wide permission can perform it when a matching resource permission is granted.
 
-Directory resource permissions are inherited by descendants. For example, `View` on a directory grants view access to its descendant directories and files, while `Add` grants creation in that directory and its descendants. File-level `View`, `Edit`, `Move` and `Delete` grants apply to the selected file. Creating an item at the root still requires the module-wide create permission because the root is not a directory resource.
+Directory resource permissions are inherited by descendants. For example, `View` on a directory grants view access to its descendant directories and files, while `Add` grants creation in that directory and its descendants. File-level `View`, `Edit`, `Move` and `Delete` grants apply to the selected file. Creating an item at the root still requires the module-wide create permission because the root is not a directory resource. Without the module-wide update permission, moving an item also requires `Add` on the target directory, and items can't be moved to the root. Without the module-wide create permission, overwriting an existing file also requires `Edit` on that file.
+
+Users without the module-wide view permissions only see the directories and files granted to them, plus the parent directories needed to reach them. The File Management menu item is only shown to users with a module-wide view permission. Other users can open the page by its URL.
 
 The `ManagePermissions` permissions show a **Permissions** action in the MVC, standard Blazor and Angular UIs. This action opens the Resource Permission Management UI for the selected directory or file. The MudBlazor UI does not currently provide this action. File sharing is controlled separately by `FileManagement.FileDescriptor.Share`; a resource permission does not grant sharing access.
 
@@ -209,7 +211,26 @@ Authenticated clients download a private file in two steps:
 1. Call `GET /api/file-management/file-descriptor/download/{id}/token`. This operation checks the module-wide or resource `View` permission.
 2. Navigate to `GET /api/file-management/file-descriptor/download/{id}?token=...`.
 
-The download endpoint is anonymous because the token is the credential. A token is bound to one file and tenant, expires after 60 seconds and can be reused during that interval. Do not log or expose it. Public shared files use the separate anonymous `GET /api/file-management/file-descriptor/share?shareToken=...` endpoint.
+The download endpoint accepts anonymous requests because the token is the credential. A token is bound to one file and tenant, expires after 60 seconds and can be reused during that interval by default. Do not log or expose it.
+
+`FileManagementDownloadOptions` provides two optional download restrictions. Both are disabled by default:
+
+- `UseSingleUseDownloadTokens`: Allows each token to be used only once.
+- `BindDownloadTokenToUser`: Restricts a token to the user who requested it. Download requests must carry that user's authentication.
+
+Configure these options in your application module:
+
+```csharp
+Configure<FileManagementDownloadOptions>(options =>
+{
+    options.UseSingleUseDownloadTokens = true;
+    options.BindDownloadTokenToUser = true;
+});
+```
+
+For multiple API instances, update all instances before enabling these options. Single-use tokens require a shared cache and [distributed lock provider](../framework/infrastructure/distributed-locking.md).
+
+Public shared files use the separate anonymous `GET /api/file-management/file-descriptor/share?shareToken=...` endpoint and are not affected by these options.
 
 ## Data Seed
 

@@ -35,10 +35,18 @@
     "NewExplanation": "Son iki hafta içinde oluşturuldu.",
     "UpdatedExplanation": "Son iki hafta içinde güncellendi.",
     "Volo.Docs.Domain:010002": "ShortName {ShortName} zaten var.",
+    "Volo.Docs.Domain:010003": "Aradığınız döküman bulunamadı!",
     "Preview": "ön izleme",
     "Search": "Arama",
     "SearchResults": "Arama Sonuçları",
+    "SearchInTheAllDocuments": "Tüm dokümanlarda ara",
+    "Next": "Sonraki",
+    "Previous": "Önceki",
+    "ProjectDeletionWarningMessage": "Proje silinecek.",
+    "Docs_Page_Title": "ABP Dokümantasyonu",
+    "Docs_Page_Description": "Geliştirme ve sorun giderme sırasında size yardımcı olacak kapsamlı kılavuzlara ve API referanslarına ABP Dokümantasyonu'ndan ulaşın.",
     "GoogleTranslate": "Google Çeviri",
-    "DownloadPDF": "PDF İndir"
+    "DownloadPDF": "PDF İndir",
+    "PdfFileGeneratedSuccessfully": "PDF dosyası başarıyla oluşturuldu."
   }
 }

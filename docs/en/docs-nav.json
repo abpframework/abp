@@ -341,6 +341,10 @@
                   "path": "studio/monitoring-applications.md"
                 },
                 {
+                  "text": "Model Context Protocol (MCP)",
+                  "path": "studio/model-context-protocol.md"
+                },
+                {
                   "text": "Working with Kubernetes",
                   "path": "studio/kubernetes.md"
                 },
@@ -381,6 +385,27 @@
                 {
                   "text": "Coding with AI Agent",
                   "path": "studio/coding-with-ai-agent.md"
+                }
+              ]
+            },
+            {
+              "text": "AI Testing",
+              "items": [
+                {
+                  "text": "Overview",
+                  "path": "studio/ai-testing.md"
+                },
+                {
+                  "text": "UI/UX Test",
+                  "path": "studio/ui-ux-test.md"
+                },
+                {
+                  "text": "Security Test",
+                  "path": "studio/security-test.md"
+                },
+                {
+                  "text": "Running the AI Tests from the CLI and on CI",
+                  "path": "studio/ai-testing-on-ci.md"
                 }
               ]
             },
@@ -609,6 +634,40 @@
                 {
                   "text": "Semantic Kernel",
                   "path": "framework/infrastructure/artificial-intelligence/microsoft-semantic-kernel.md"
+                },
+                {
+                  "text": "Agent Tools",
+                  "items": [
+                    {
+                      "text": "Overview",
+                      "path": "framework/infrastructure/artificial-intelligence/agent-tools/index.md",
+                      "isIndex": true
+                    },
+                    {
+                      "text": "Exposing Tools",
+                      "path": "framework/infrastructure/artificial-intelligence/agent-tools/exposing-tools.md"
+                    },
+                    {
+                      "text": "Using Tools from Your Own Chat Client",
+                      "path": "framework/infrastructure/artificial-intelligence/agent-tools/chat-clients.md"
+                    },
+                    {
+                      "text": "Tool Policy",
+                      "path": "framework/infrastructure/artificial-intelligence/agent-tools/policy.md"
+                    },
+                    {
+                      "text": "MCP Endpoint",
+                      "path": "framework/infrastructure/artificial-intelligence/agent-tools/mcp.md"
+                    },
+                    {
+                      "text": "OpenIddict Setup",
+                      "path": "framework/infrastructure/artificial-intelligence/agent-tools/openiddict.md"
+                    },
+                    {
+                      "text": "Security Notes and Known Limits",
+                      "path": "framework/infrastructure/artificial-intelligence/agent-tools/security.md"
+                    }
+                  ]
                 }
               ]
             },
@@ -716,6 +775,14 @@
                       "path": "framework/infrastructure/blob-storing/custom-provider.md"
                     }
                   ]
+                },
+                {
+                  "text": "Content Pipeline",
+                  "path": "framework/infrastructure/blob-storing/pipeline.md"
+                },
+                {
+                  "text": "Encryption",
+                  "path": "framework/infrastructure/blob-storing/encryption.md"
                 }
               ]
             },
@@ -2142,6 +2209,30 @@
           "path": "low-code/designer.md"
         },
         {
+          "text": "Data Modeling and Page Behavior",
+          "path": "low-code/data-modeling.md"
+        },
+        {
+          "text": "Data Import",
+          "path": "low-code/data-import.md"
+        },
+        {
+          "text": "Model History and Recovery",
+          "path": "low-code/model-history.md"
+        },
+        {
+          "text": "Deleted Objects",
+          "path": "low-code/deleted-objects.md"
+        },
+        {
+          "text": "Calculated and Rollup Properties",
+          "path": "low-code/formula-properties.md"
+        },
+        {
+          "text": "Low-Code Expression Language",
+          "path": "low-code/expression-language.md"
+        },
+        {
           "text": "React Runtime",
           "path": "low-code/react-runtime.md"
         },
@@ -2557,7 +2648,7 @@
               "path": "solution-templates/microservice/helm-charts-and-kubernetes.md"
             },
             {
-              "text": ".NET Aspire Integration",
+              "text": "Aspire Integration",
               "path": "solution-templates/microservice/aspire-integration.md"
             },
             {
@@ -2632,6 +2723,32 @@
             {
               "text": "Web Authentication API (WebAuthn) passkeys",
               "path": "modules/account/passkey.md"
+            }
+          ]
+        },
+        {
+          "text": "Agent Tools (Pro)",
+          "items": [
+            {
+              "text": "Overview",
+              "path": "modules/agent-tools/index.md",
+              "isIndex": true
+            },
+            {
+              "text": "Installation",
+              "path": "modules/agent-tools/installation.md"
+            },
+            {
+              "text": "Tool Policy and Management Page",
+              "path": "modules/agent-tools/policy.md"
+            },
+            {
+              "text": "AI Management Integration",
+              "path": "modules/agent-tools/ai-management.md"
+            },
+            {
+              "text": "MCP Client Preset",
+              "path": "modules/agent-tools/openiddict-preset.md"
             }
           ]
         },

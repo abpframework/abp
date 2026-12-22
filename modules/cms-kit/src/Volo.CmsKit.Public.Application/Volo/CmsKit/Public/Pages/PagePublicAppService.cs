@@ -78,23 +78,36 @@ public class PagePublicAppService : CmsKitPublicAppServiceBase, IPagePublicAppSe
 
     internal virtual async Task<PageCacheItem> FindAndCacheBySlugAsync(string slug)
     {
-        var pageCacheItem = await PageCache.GetOrAddAsync(PageCacheItem.GetKey(slug), async () =>
+        var key = PageCacheItem.GetKey(slug);
+        var pageCacheItem = await PageCache.GetAsync(key);
+        // Earlier versions also cached other spellings of a slug, which are never invalidated.
+        if (pageCacheItem != null)
         {
-            var page = await PageRepository.FindBySlugAsync(slug);
-            // If page is not found, cache it as null to prevent further queries.
-            if (page is null)
+            if (string.Equals(pageCacheItem.Slug, slug, StringComparison.Ordinal))
             {
-                return null;
+                return pageCacheItem;
             }
 
-            // Only return published pages
-            if (page.Status != PageStatus.Publish)
+            // The home page is cached under a reserved key that a slug can also produce, so only other entries are removed.
+            if (key != PageCacheItem.GetKey(PageConsts.DefaultHomePageCacheKey))
             {
-                return null;
+                await PageCache.RemoveAsync(key);
             }
+        }
 
-            return ObjectMapper.Map<Page, PageCacheItem>(page);
-        });
+        var page = await PageRepository.FindBySlugAsync(slug);
+        if (page == null || page.Status != PageStatus.Publish)
+        {
+            return null;
+        }
+
+        pageCacheItem = ObjectMapper.Map<Page, PageCacheItem>(page);
+
+        // The database may match other spellings of the slug; only the stored slug is invalidated when the page changes.
+        if (string.Equals(page.Slug, slug, StringComparison.Ordinal))
+        {
+            await PageCache.SetAsync(key, pageCacheItem);
+        }
 
         return pageCacheItem;
     }

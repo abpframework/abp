@@ -54,6 +54,15 @@ public class AbpIdentityDomainModule : AbpModule
         });
 
         context.Services.AddObjectAccessor(identityBuilder);
+
+        context.Services.AddDataProtection();
+
+        var tokenProviderOptions = context.Services.ExecutePreConfiguredActions(new AbpIdentityTokenProviderOptions());
+        if (tokenProviderOptions.UseAbpTokenProviders)
+        {
+            identityBuilder.AddAbpTokenProviders();
+        }
+
         context.Services.ExecutePreConfiguredActions(identityBuilder);
 
         Configure<IdentityOptions>(options =>
@@ -99,6 +108,12 @@ public class AbpIdentityDomainModule : AbpModule
                 IdentityModuleExtensionConsts.ModuleName,
                 IdentityModuleExtensionConsts.EntityNames.IdentitySession,
                 typeof(IdentitySession)
+            );
+
+            ModuleExtensionConfigurationHelper.ApplyEntityConfigurationToEntity(
+                IdentityModuleExtensionConsts.ModuleName,
+                IdentityModuleExtensionConsts.EntityNames.SecurityLog,
+                typeof(IdentitySecurityLog)
             );
         });
     }

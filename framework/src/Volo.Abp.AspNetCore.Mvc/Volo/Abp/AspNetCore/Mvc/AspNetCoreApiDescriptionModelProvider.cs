@@ -4,6 +4,7 @@ using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 using System.Linq;
 using System.Reflection;
+using System.Threading;
 using System.Threading.Tasks;
 using Asp.Versioning;
 using JetBrains.Annotations;
@@ -34,19 +35,22 @@ public class AspNetCoreApiDescriptionModelProvider : IApiDescriptionModelProvide
     private readonly AbpAspNetCoreMvcOptions _abpAspNetCoreMvcOptions;
     private readonly AbpApiDescriptionModelOptions _modelOptions;
     private readonly IXmlDocumentationProvider _xmlDocProvider;
+    private readonly IPropertyApiDescriptionModelContributor[] _propertyContributors;
 
     public AspNetCoreApiDescriptionModelProvider(
         IOptions<AspNetCoreApiDescriptionModelProviderOptions> options,
         IApiDescriptionGroupCollectionProvider descriptionProvider,
         IOptions<AbpAspNetCoreMvcOptions> abpAspNetCoreMvcOptions,
         IOptions<AbpApiDescriptionModelOptions> modelOptions,
-        IXmlDocumentationProvider xmlDocProvider)
+        IXmlDocumentationProvider xmlDocProvider,
+        IEnumerable<IPropertyApiDescriptionModelContributor> propertyContributors)
     {
         _options = options.Value;
         _descriptionProvider = descriptionProvider;
         _abpAspNetCoreMvcOptions = abpAspNetCoreMvcOptions.Value;
         _modelOptions = modelOptions.Value;
         _xmlDocProvider = xmlDocProvider;
+        _propertyContributors = propertyContributors.ToArray();
 
         Logger = NullLogger<AspNetCoreApiDescriptionModelProvider>.Instance;
     }
@@ -321,11 +325,40 @@ public class AspNetCoreApiDescriptionModelProvider : IApiDescriptionModelProvide
             await PopulateTypeDescriptionsAsync(applicationModel.Types[typeName], type);
         }
 
+        await ContributeToPropertiesAsync(applicationModel.Types[typeName], type);
+
         await AddCustomTypesToModelAsync(applicationModel, type.BaseType, includeDescriptions);
 
         foreach (var propertyInfo in type.GetProperties().Where(p => p.DeclaringType == type))
         {
             await AddCustomTypesToModelAsync(applicationModel, propertyInfo.PropertyType, includeDescriptions);
+        }
+    }
+
+    protected virtual async Task ContributeToPropertiesAsync(TypeApiDescriptionModel typeModel, Type type)
+    {
+        if (_propertyContributors.IsNullOrEmpty() || typeModel.Properties.IsNullOrEmpty())
+        {
+            return;
+        }
+
+        var propertyInfos = type
+            .GetProperties(BindingFlags.Instance | BindingFlags.Public)
+            .Where(p => p.DeclaringType == type)
+            .ToDictionary(p => p.Name, p => p);
+
+        foreach (var propertyModel in typeModel.Properties!)
+        {
+            if (!propertyInfos.TryGetValue(propertyModel.Name, out var propertyInfo))
+            {
+                continue;
+            }
+
+            var context = new PropertyApiDescriptionModelContributionContext(propertyModel, propertyInfo, type);
+            foreach (var contributor in _propertyContributors)
+            {
+                await contributor.ContributeAsync(context);
+            }
         }
     }
 
@@ -361,6 +394,7 @@ public class AspNetCoreApiDescriptionModelProvider : IApiDescriptionModelProvide
         var methodParameterNames = method
             .GetParameters()
             .Where(IsNotFromServicesParameter)
+            .Where(IsNotCancellationTokenParameter)
             .Select(GetMethodParamName)
             .ToArray();
 
@@ -396,6 +430,12 @@ public class AspNetCoreApiDescriptionModelProvider : IApiDescriptionModelProvide
     private static bool IsNotFromServicesParameter(ParameterInfo parameterInfo)
     {
         return !parameterInfo.IsDefined(typeof(FromServicesAttribute), true);
+    }
+
+    // A CancellationToken parameter has no parameter description, so it must not be matched with the next parameter.
+    private static bool IsNotCancellationTokenParameter(ParameterInfo parameterInfo)
+    {
+        return parameterInfo.ParameterType != typeof(CancellationToken);
     }
 
     public string GetMethodParamName(ParameterInfo parameterInfo)

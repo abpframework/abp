@@ -43,8 +43,8 @@ The module defines the following permissions. All of them require the `LanguageM
 | `LanguageManagement.Languages.Edit` | Host | Change a language's display name and enabled state. |
 | `LanguageManagement.Languages.Delete` | Host | Delete a language. |
 | `LanguageManagement.Languages.ChangeDefault` | Host and tenant | Set the default language for the current tenant context. |
-| `LanguageManagement.LanguageTexts` | Host and tenant | View localization texts and restore an override to its default value. |
-| `LanguageManagement.LanguageTexts.Edit` | Host and tenant | Create or update localization-text overrides. |
+| `LanguageManagement.LanguageTexts` | Host and tenant | View localization texts. |
+| `LanguageManagement.LanguageTexts.Edit` | Host and tenant | Create or update localization-text overrides, and restore an override to its default value. |
 
 ### Menu Items
 
@@ -336,6 +336,6 @@ public class MyHandler :
 
 
 
-The module already configures the `Language` to `LanguageEto` and `LanguageText` to `LanguageTextEto` mappings. Language entity changes also publish `LanguageChangedEto`, which consumers can use to refresh their language list. See the [Distributed Event Bus](../framework/infrastructure/event-bus/distributed) document for details of the pre-defined entity events.
+The module already configures the `Language` to `LanguageEto` and `LanguageText` to `LanguageTextEto` mappings. Language entity changes also publish `LanguageChangedEto`, which consumers can use to refresh their language list. Changing the application or tenant default language (the `Abp.Localization.DefaultLanguage` setting, including **Set as default language**) likewise publishes `LanguageChangedEto`, so request localization options pick up the new default without an application restart. The default language is used only when the request doesn't select a supported culture (query string, cookie or `Accept-Language` header). See the [Distributed Event Bus](../framework/infrastructure/event-bus/distributed) document for details of the pre-defined entity events.
 
 > Subscribing to distributed events is especially useful for distributed scenarios (like microservice architecture). If you are building a monolithic application or listening for events in the same process that runs the Language Management Module, subscribing to the [Local Event Bus](../framework/infrastructure/event-bus/local) can be simpler.

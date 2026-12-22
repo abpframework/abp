@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Concurrent;
 using System.Linq;
 using System.Reflection;
@@ -39,7 +40,7 @@ public class JsonAuditSerializer : IAuditSerializer, ITransientDependency
                         jsonTypeInfo =>
                         {
                             if (Options.IgnoredTypes.Any(ignoredType => ignoredType.IsAssignableFrom(jsonTypeInfo.Type)) ||
-                                jsonTypeInfo.Type.GetCustomAttributes(typeof(DisableAuditingAttribute), false).Any())
+                                jsonTypeInfo.Type.IsDefined(typeof(DisableAuditingAttribute), true))
                             {
                                 if (jsonTypeInfo.Kind == JsonTypeInfoKind.Object)
                                 {
@@ -54,8 +55,11 @@ public class JsonAuditSerializer : IAuditSerializer, ITransientDependency
                                     property.ShouldSerialize = (_, _) => false;
                                 }
 
-                                if (property.AttributeProvider != null &&
-                                    property.AttributeProvider.GetCustomAttributes(typeof(DisableAuditingAttribute), false).Any())
+                                // PropertyInfo.IsDefined ignores inherit, so an overridden property needs Attribute.IsDefined
+                                // to see [DisableAuditing] on the base property.
+                                if (property.AttributeProvider is MemberInfo memberInfo
+                                        ? Attribute.IsDefined(memberInfo, typeof(DisableAuditingAttribute), true)
+                                        : property.AttributeProvider?.IsDefined(typeof(DisableAuditingAttribute), true) == true)
                                 {
                                     property.ShouldSerialize = (_, _) => false;
                                 }

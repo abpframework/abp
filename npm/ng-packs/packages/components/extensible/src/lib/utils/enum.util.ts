@@ -4,6 +4,7 @@ import { map } from 'rxjs/operators';
 import { EXTRA_PROPERTIES_KEY } from '../constants/extra-properties';
 import { ObjectExtensions } from '../models/object-extensions';
 import { PropCallback } from '../models/props';
+import { markAsTextValueResolver } from './text-value-resolver.util';
 
 export function createEnum(members: ExtensionEnumFieldDto[]) {
   const enumObject: any = {};
@@ -20,14 +21,40 @@ export function createEnumValueResolver<T = any>(
   lookupEnum: ObjectExtensions.ExtensionEnumDto,
   propName: string,
 ): PropCallback<T, Observable<string>> {
-  return data => {
-    const value = (data.record as any)[EXTRA_PROPERTIES_KEY][propName];
-    const key = lookupEnum.transformed[value];
+  return markAsTextValueResolver<PropCallback<T, Observable<string>>>(data => {
+    const value = (data.record as any)[EXTRA_PROPERTIES_KEY]?.[propName];
+    if (value === undefined || value === null) {
+      return of('');
+    }
+
+    const key = getEnumMemberName(lookupEnum, value);
+    if (key === undefined) {
+      return of(String(value));
+    }
+
     const l10n = data.getInjected(LocalizationService);
     const localizeEnum = createEnumLocalizer(l10n, enumType, lookupEnum);
 
     return createLocalizationStream(l10n, localizeEnum(key));
-  };
+  });
+}
+
+function getEnumMemberName(
+  lookupEnum: ObjectExtensions.ExtensionEnumDto,
+  value: unknown,
+): string | undefined {
+  const name = lookupEnum.transformed?.[value as any];
+  if (typeof name === 'string') {
+    return name;
+  }
+
+  // The value may be the member name, e.g. a value saved before the property was defined as an enum.
+  if (typeof value === 'string') {
+    return lookupEnum.fields?.find(field => field.name?.toLowerCase() === value.toLowerCase())
+      ?.name;
+  }
+
+  return undefined;
 }
 
 export function createEnumOptions<T = any>(

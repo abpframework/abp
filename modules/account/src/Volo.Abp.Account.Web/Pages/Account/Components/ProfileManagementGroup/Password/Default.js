@@ -6,12 +6,9 @@
             return;
         }
 
-        if (passwordInput.attr("type") === "password") {
-            passwordInput.attr("type", "text");
-        }
-        else {
-            passwordInput.attr("type", "password");
-        }
+        let isRevealing = passwordInput.attr("type") === "password";
+        passwordInput.attr("type", isRevealing ? "text" : "password");
+        button.attr("aria-pressed", isRevealing);
 
         let icon = button.find("i");
         if (icon) {
@@ -48,6 +45,10 @@
             }
 
             volo.abp.account.profile.changePassword(input).then(function (result) {
+                if ($('#ChangePasswordForm #CurrentPassword').length === 0) {
+                    location.reload();
+                    return;
+                }
                 abp.message.success(l('PasswordChanged'));
                 abp.event.trigger('passwordChanged');
                 $('#ChangePasswordForm').trigger("reset");

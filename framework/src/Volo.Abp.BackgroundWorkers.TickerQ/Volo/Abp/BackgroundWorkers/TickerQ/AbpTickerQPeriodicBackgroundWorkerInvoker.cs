@@ -59,7 +59,7 @@ public class AbpTickerQPeriodicBackgroundWorkerInvoker
 
     public virtual async Task DoWorkAsync(TickerFunctionContext context, CancellationToken cancellationToken = default)
     {
-        var workerContext = new PeriodicBackgroundWorkerContext(ServiceProvider);
+        var workerContext = new PeriodicBackgroundWorkerContext(ServiceProvider, cancellationToken);
         switch (Worker)
         {
             case AsyncPeriodicBackgroundWorkerBase asyncPeriodicBackgroundWorker:

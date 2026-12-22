@@ -331,6 +331,8 @@ PreConfigure<AbpOpenIddictAspNetCoreOptions>(options =>
 - `UseDefaultScopesForPassword(default: false)`: When set to `true`, the token response for the `password` grant automatically grants the scopes configured on the client application when the client does not explicitly request any scope. If the configured scopes include `openid`/`profile`/`email`/`roles`, the corresponding `id_token` and claim destinations are affected as well.
 - `UseDefaultScopesForTokenExchange(default: false)`: When set to `true`, the token response for the `urn:ietf:params:oauth:grant-type:token-exchange` grant automatically grants the scopes configured on the client application when the client does not explicitly request any scope. If the configured scopes include `openid`/`profile`/`email`/`roles`, the corresponding `id_token` and claim destinations are affected as well.
 
+These options apply only to requests to the token endpoint. Authorization endpoint requests keep the scopes approved for them.
+
 Example to enable the default-scope fallback for the `client_credentials` grant:
 
 ```csharp
@@ -572,6 +574,16 @@ error = 1*NQSCHAR
 ```
 error-description = 1*NQSCHAR
 NQSCHAR = %x20-21 / %x23-5B / %x5D-7E
+```
+
+If a new password is rejected while changing the password with the `password` grant type, the `error_description` is always in English and the response contains the ASP.NET Core Identity error codes in the `passwordErrorCodes` array. You can use the `Volo.Abp.Identity:{code}` keys of the `AbpIdentity` localization resource to show localized messages on the client side:
+
+```json
+{
+  "error": "invalid_grant",
+  "error_description": "Passwords must be at least 6 characters., Passwords must have at least one digit ('0'-'9').",
+  "passwordErrorCodes": ["PasswordTooShort", "PasswordRequiresDigit"]
+}
 ```
 
 ## Demo projects

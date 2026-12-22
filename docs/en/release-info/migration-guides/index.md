@@ -9,6 +9,9 @@
 
 The following documents explain how to migrate your existing ABP applications. We write migration documents only if you need to take an action while upgrading your solution. Otherwise, you can easily upgrade your solution using the [abp update command](../upgrading.md).
 
+- [11.0 to 11.1](abp-11-1.md)
+- [10.x to 11.0](abp-11-0.md)
+- [10.6 to 10.7](abp-10-7.md)
 - [10.5 to 10.6](abp-10-6.md)
 - [10.4 to 10.5](abp-10-5.md)
 - [10.3 to 10.4](abp-10-4.md)

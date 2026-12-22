@@ -9,7 +9,29 @@
 
 This document contains **brief release notes** for each ABP Studio release. Release notes only include **major features** and **visible enhancements**. Therefore, they don't include all the development done in the related version. 
 
-## 3.1.5 (2026-10-15) Latest
+## 4.0.0 (2026-11-23) Latest
+
+* Fix empty last page and missing messages in MudBlazor sample pages
+* Speed up macOS release pipeline by publishing on the Windows agent
+* Remove the browser-cache warning after HTTPS certificate trust
+* Copying the fix on the tenant impersonation for the react templates
+* Count attached images as visual tokens
+* Refactoring E2E tests to improve handling of agent turns and model streaming
+* Fix Windows unit tests that miss paths and share process environment
+* Point campaign banner to the volosoft/cdn repository
+
+## 3.1.6 (2026-10-21)
+
+* Fix generated book tests failing on the required author foreign key
+* Replace UseUnitOfWork with UseAbpExceptionHandling in templates
+* Stop initialize scripts from seeding before EF migrations exist
+* Reject solution names that are not valid C# identifiers
+* Use request `PathBase` for Blazor `<base href>` and keep home links app-relative
+* Suggest a random solution name in Development
+* Fix Claude tool arguments, model list loading, monitoring commands, and review notes
+* Fix `NullReferenceException` when editing a run profile in Solution Runner
+
+## 3.1.5 (2026-10-15)
 
 * Pin jQuery 4.0.0 in solution templates
 * Sync role delete reassignment to the React admin console template
@@ -30,7 +52,6 @@ This document contains **brief release notes** for each ABP Studio release. Rele
 * Fix Containers Start staying disabled after bind
 * Fix missing scroll on the browser start page application list
 * Use classic console colors for the light-theme terminal palette
-
 ## 3.1.3 (2026-09-22)
 
 * Upgrade Studio to Avalonia 12
@@ -300,7 +321,7 @@ This document contains **brief release notes** for each ABP Studio release. Rele
 * Added `AI Management` option to Startup Templates (app-nolayers, app).
 * Added support for new `SLNX` solution file format.
 * Enhanced modularity step in solution creation process.
-* Fixed Swagger authorization issues when projects run via .NET Aspire.
+* Fixed Swagger authorization issues when projects run via Aspire.
 * Fixed browser notification overlay problems.
 * Added missing `Unit of Work` namespace in solution templates.
 * Fixed JSON file formatting issues.
@@ -393,7 +414,7 @@ This document contains **brief release notes** for each ABP Studio release. Rele
 ## 1.3.0 (2025-09-22)
 
 * Upgraded template dependencies for ABP Framework and LeptonX. (targeting ABP `9.3.4`)
-* **Added .NET Aspire Integration** to ABP Studio and Microservice Startup Template.
+* **Added Aspire Integration** to ABP Studio and Microservice Startup Template.
 * **Introduced AI Support Assistant** for enhanced development experience.
 * Added new package option: **C# Console Application (With ABP)**.
 * Enhanced Solution Runner with double-click browse functionality.

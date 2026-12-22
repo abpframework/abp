@@ -7,6 +7,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Web;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Extensions;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -17,6 +18,7 @@ using Volo.Abp.Authorization.Permissions;
 using Volo.Abp.Data;
 using Volo.Abp.Domain.Entities;
 using Volo.Abp.EventBus.Local;
+using Volo.Abp.Http.Client;
 using Volo.Docs.Common;
 using Volo.Docs.Common.Documents;
 using Volo.Docs.Common.Projects;
@@ -166,17 +168,24 @@ namespace Volo.Docs.Pages.Documents.Project
 
         public virtual async Task<IActionResult> OnGetAsync()
         {
-            var displayUrl = Request.GetDisplayUrl();
-            var decodedUrl = HttpUtility.UrlDecode(displayUrl);
-            if (decodedUrl != displayUrl)
+            // The server has already decoded the path, except the encoded slashes. Decoding all of it again would change
+            // the names that contain a percent sign.
+            var path = Request.Path.Value ?? string.Empty;
+            var decodedPath = path.Replace("%2F", "/", StringComparison.OrdinalIgnoreCase);
+            if (decodedPath != path)
             {
-                return Redirect(decodedUrl);
+                var decodedUrl = Request.PathBase.Add(new PathString(decodedPath)).ToUriComponent() + Request.QueryString;
+
+                // A path that starts with an encoded slash becomes "//host", which is another site.
+                return Url.IsLocalUrl(decodedUrl) ? Redirect(decodedUrl) : NotFound();
             }
 
+            var displayUrl = Request.GetDisplayUrl();
             var redirectUrl = _uiOptions.GetRedirectUrlIfNeeded(displayUrl);
             if (redirectUrl != null)
             {
-                return RedirectPermanent(redirectUrl);
+                // The display URL is decoded, but the Location header must not contain non-ASCII characters.
+                return RedirectPermanent(Uri.TryCreate(redirectUrl, UriKind.Absolute, out var redirectUri) ? redirectUri.AbsoluteUri : redirectUrl);
             }
             
             return await SetPageAsync();
@@ -200,7 +209,7 @@ namespace Volo.Docs.Pages.Documents.Project
                 }
 
             }
-            catch (EntityNotFoundException e)
+            catch (Exception e) when (e is EntityNotFoundException || IsRemoteNotFound(e))
             {
                 Logger.LogWarning(e.Message);
                 ProjectFound = false;
@@ -314,12 +323,14 @@ namespace Volo.Docs.Pages.Documents.Project
 
         private IActionResult ReloadPageWithCulture()
         {
+            var returnUrl = DocsLinkGenerator.GenerateLink(ProjectName, LanguageCode,
+                LatestVersionInfo.IsSelected ? DocsAppConsts.Latest : Version, DocumentName) + Request.QueryString;
+
             return Redirect(
                 new StringBuilder()
                     .Append("/Abp/Languages/Switch?culture=")
                     .Append(LanguageCode).Append("&uiCulture=")
-                    .Append(LanguageCode).Append("&returnUrl=").Append(DocsLinkGenerator.GenerateLink(ProjectName, LanguageCode,
-                        LatestVersionInfo.IsSelected ? DocsAppConsts.Latest : Version, DocumentName)).ToString());
+                    .Append(LanguageCode).Append("&returnUrl=").Append(WebUtility.UrlEncode(returnUrl)).ToString());
         }
 
         public string GetFullUrlOfTheLatestDocument()
@@ -440,6 +451,11 @@ namespace Volo.Docs.Pages.Documents.Project
                 {
                     Version = RemoveVersionPrefix(Project.LatestVersionBranchName);
                 }
+                // Without a version list the URL value is rendered into document templates, so it must be a plain version name.
+                else if (!DocumentVersionHelper.IsValidUnlistedVersionName(Version))
+                {
+                    return false;
+                }
             }
 
             VersionSelectItems = versions.Select(v => new SelectListItem
@@ -516,10 +532,21 @@ namespace Volo.Docs.Pages.Documents.Project
                     }
                 );
             }
-            catch (DocumentNotFoundException) //TODO: What if called on a remote service which may return 404
+            catch (Exception e) when (IsDocumentNotFound(e))
             {
                 return;
             }
+        }
+
+        private static bool IsDocumentNotFound(Exception exception)
+        {
+            return exception is DocumentNotFoundException ||
+                   exception is AbpRemoteCallException { Code: DocsDomainErrorCodes.DocumentNotFound };
+        }
+
+        private static bool IsRemoteNotFound(Exception exception)
+        {
+            return exception is AbpRemoteCallException { HttpStatusCode: (int)HttpStatusCode.NotFound };
         }
         
         private void SetDocumentPageTitle()
@@ -571,7 +598,7 @@ namespace Volo.Docs.Pages.Documents.Project
 
                     return true;
                 }
-                catch (DocumentNotFoundException e)
+                catch (Exception e) when (IsDocumentNotFound(e))
                 {
                     Logger.LogWarning(e.Message);
                 }

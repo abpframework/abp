@@ -17,6 +17,8 @@ public class PermissionAppService_Tests : AbpPermissionManagementApplicationTest
     private readonly IPermissionGrantRepository _permissionGrantRepository;
     private readonly ICurrentPrincipalAccessor _currentPrincipalAccessor;
     private readonly FakePermissionChecker _fakePermissionChecker;
+    private readonly TestPermissionManagementProvider _testPermissionManagementProvider;
+    private readonly TestGlobalPermissionStateCheckerCounter _stateCheckerCounter;
 
     public PermissionAppService_Tests()
     {
@@ -24,6 +26,30 @@ public class PermissionAppService_Tests : AbpPermissionManagementApplicationTest
         _permissionGrantRepository = GetRequiredService<IPermissionGrantRepository>();
         _currentPrincipalAccessor = GetRequiredService<ICurrentPrincipalAccessor>();
         _fakePermissionChecker = GetRequiredService<FakePermissionChecker>();
+        _testPermissionManagementProvider = GetRequiredService<TestPermissionManagementProvider>();
+        _stateCheckerCounter = GetRequiredService<TestGlobalPermissionStateCheckerCounter>();
+    }
+
+    [Fact]
+    public async Task Get_Should_Not_Check_The_State_Of_A_Permission_Whose_Parent_Is_Not_Enabled()
+    {
+        _stateCheckerCounter.Reset();
+
+        await _permissionAppService.GetAsync(UserPermissionValueProvider.ProviderName,
+            PermissionTestDataBuilder.User1Id.ToString());
+
+        _stateCheckerCounter.CheckedPermissionNames.ShouldContain("MyPermission5");
+        _stateCheckerCounter.CheckedPermissionNames.ShouldNotContain("MyPermission5.ChildPermission1");
+
+        using (_currentPrincipalAccessor.Change(new Claim(AbpClaimTypes.Role, "super-admin")))
+        {
+            _stateCheckerCounter.Reset();
+
+            await _permissionAppService.GetAsync(UserPermissionValueProvider.ProviderName,
+                PermissionTestDataBuilder.User1Id.ToString());
+
+            _stateCheckerCounter.CheckedPermissionNames.ShouldContain("MyPermission5.ChildPermission1");
+        }
     }
 
     [Fact]
@@ -67,6 +93,16 @@ public class PermissionAppService_Tests : AbpPermissionManagementApplicationTest
         testGroup.Permissions.ShouldNotContain(x => x.Name == "MyDisabledPermission2.ChildPermission1");
         testGroup.Permissions.ShouldNotContain(x => x.Name == "MyDisabledPermission2.ChildPermission2");
         testGroup.Permissions.ShouldNotContain(x => x.Name == "MyDisabledPermission2.ChildPermission2.ChildPermission1");
+    }
+
+    [Fact]
+    public async Task Get_Should_Not_Return_Permissions_Not_Allowed_For_The_Provider()
+    {
+        var result = await _permissionAppService.GetAsync("Test", "Test");
+
+        var testGroup = result.Groups.First(g => g.Name == "TestGroup");
+        testGroup.Permissions.ShouldContain(x => x.Name == "MyPermission1");
+        testGroup.Permissions.ShouldNotContain(x => x.Name == "MyPermission4");
     }
 
     [Fact]
@@ -136,6 +172,47 @@ public class PermissionAppService_Tests : AbpPermissionManagementApplicationTest
 
         (await _permissionGrantRepository.FindAsync("MyPermission1", "Test",
             "Test")).ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task Update_Should_Apply_Grants_And_Revokes_Together()
+    {
+        await _permissionGrantRepository.InsertAsync(
+            new PermissionGrant(
+                Guid.NewGuid(),
+                "MyPermission1",
+                "Test",
+                "Test"
+            )
+        );
+        await _permissionGrantRepository.InsertAsync(
+            new PermissionGrant(
+                Guid.NewGuid(),
+                "MyPermission2",
+                "Test",
+                "Test"
+            )
+        );
+
+        await _permissionAppService.UpdateAsync("Test",
+            "Test", new UpdatePermissionsDto()
+            {
+                Permissions = new UpdatePermissionDto[]
+                {
+                        new UpdatePermissionDto() { IsGranted = true, Name = "MyPermission1" },
+                        new UpdatePermissionDto() { IsGranted = false, Name = "MyPermission2" },
+                        new UpdatePermissionDto() { IsGranted = true, Name = "MyPermission7" },
+                        new UpdatePermissionDto() { IsGranted = false, Name = "MyPermission8" }
+                }
+            });
+
+        _testPermissionManagementProvider.CheckCalls.ShouldNotBeEmpty();
+        _testPermissionManagementProvider.CheckCalls.ShouldAllBe(x => x.Length == 4);
+
+        (await _permissionGrantRepository.FindAsync("MyPermission1", "Test", "Test")).ShouldNotBeNull();
+        (await _permissionGrantRepository.FindAsync("MyPermission2", "Test", "Test")).ShouldBeNull();
+        (await _permissionGrantRepository.FindAsync("MyPermission7", "Test", "Test")).ShouldNotBeNull();
+        (await _permissionGrantRepository.FindAsync("MyPermission8", "Test", "Test")).ShouldBeNull();
     }
 
     [Fact]

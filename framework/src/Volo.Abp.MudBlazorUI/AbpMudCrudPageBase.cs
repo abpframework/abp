@@ -1,5 +1,7 @@
+using System.Net;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -14,6 +16,7 @@ using Volo.Abp.AspNetCore.Components;
 using Volo.Abp.AspNetCore.Components.Web.Extensibility.EntityActions;
 using Volo.Abp.AspNetCore.Components.Web.Extensibility.TableColumns;
 using Volo.Abp.Authorization;
+using Volo.Abp.Data;
 using Volo.Abp.Localization;
 using Volo.Abp.MudBlazorUI.Components;
 using Volo.Abp.ObjectExtending;
@@ -180,6 +183,7 @@ public abstract class AbpMudCrudPageBase<
 
     protected virtual int PageSize { get; set; } = LimitedResultRequestDto.DefaultMaxResultCount;
 
+    protected IReadOnlyList<TListViewModel> Entities = Array.Empty<TListViewModel>();
     protected int CurrentPage = 1;
     protected string CurrentSorting = default!;
     protected TGetListInput GetListInput = new TGetListInput();
@@ -349,6 +353,7 @@ public abstract class AbpMudCrudPageBase<
             await UpdateGetListInputAsync();
             var result = await AppService.GetListAsync(GetListInput);
             var items = MapToListViewModel(result.Items);
+            Entities = items;
 
             await InvokeAsync(StateHasChanged);
 
@@ -599,7 +604,17 @@ public abstract class AbpMudCrudPageBase<
 
     protected virtual async Task OnDeletedEntityAsync()
     {
-        if (_dataGrid != null)
+        if (Entities.Count == 1 && CurrentPage > 1)
+        {
+            // The data grid loads the previous page by itself when it receives the new CurrentPage
+            CurrentPage -= 1;
+            await InvokeAsync(StateHasChanged);
+            if (_dataGrid != null)
+            {
+                await InvokeAsync(() => _dataGrid.WaitForServerDataAsync());
+            }
+        }
+        else if (_dataGrid != null)
         {
             await InvokeAsync(() => _dataGrid.ReloadServerDataAsync());
         }
@@ -710,12 +725,21 @@ public abstract class AbpMudCrudPageBase<
                 continue;
             }
 
-            if (propertyInfo.IsAvailableToClients && propertyInfo.UI.OnTable.IsVisible)
+            if (propertyInfo.IsAvailableToClients && propertyInfo.Api.OnGet.IsAvailable && propertyInfo.UI.OnTable.IsVisible)
             {
-                if (propertyInfo.Name.EndsWith("_Text"))
+                var lookupPropertyDefinition = propertyInfo.Name.EndsWith("_Text")
+                    ? properties.SingleOrDefault(t => t.Name == propertyInfo.Name.RemovePostFix("_Text") && !t.UI.Lookup.Url.IsNullOrEmpty())
+                    : null;
+
+                if (lookupPropertyDefinition != null)
                 {
-                    var lookupPropertyName = propertyInfo.Name.RemovePostFix("_Text");
-                    var lookupPropertyDefinition = properties.SingleOrDefault(t => t.Name == lookupPropertyName)!;
+                    if (!lookupPropertyDefinition.IsAvailableToClients ||
+                        !lookupPropertyDefinition.Api.OnGet.IsAvailable ||
+                        !await ExtensionPropertyPolicyChecker.CheckPolicyAsync(lookupPropertyDefinition.Policy))
+                    {
+                        continue;
+                    }
+
                     tableColumns.Add(new TableColumn
                     {
                         Title = lookupPropertyDefinition.GetLocalizedDisplayName(StringLocalizerFactory),
@@ -740,7 +764,30 @@ public abstract class AbpMudCrudPageBase<
                     if (propertyInfo.Type.IsEnum)
                     {
                         column.ValueConverter = (val) =>
-                            AbpEnumLocalizer.GetString(propertyInfo.Type, val.As<ExtensibleObject>().ExtraProperties[propertyInfo.Name]!, new IStringLocalizer?[] { StringLocalizerFactory.CreateDefaultOrNull() });
+                        {
+                            var enumValue = (val as IHasExtraProperties)?.GetProperty(propertyInfo.Name);
+                            if (enumValue == null)
+                            {
+                                return string.Empty;
+                            }
+
+                            if (enumValue is string enumText)
+                            {
+                                if (!Enum.TryParse(propertyInfo.Type, enumText, true, out var parsedEnumValue))
+                                {
+                                    return WebUtility.HtmlEncode(enumText);
+                                }
+
+                                enumValue = parsedEnumValue;
+                            }
+                            else if (Type.GetTypeCode(enumValue.GetType()) is < TypeCode.SByte or > TypeCode.UInt64)
+                            {
+                                // Only integral and enum values can be localized, other values (like decimals in legacy data) are shown as they are.
+                                return WebUtility.HtmlEncode(Convert.ToString(enumValue, CultureInfo.InvariantCulture) ?? string.Empty);
+                            }
+
+                            return WebUtility.HtmlEncode(AbpEnumLocalizer.GetString(propertyInfo.Type, enumValue, new IStringLocalizer?[] { StringLocalizerFactory.CreateDefaultOrNull() }));
+                        };
                     }
 
                     tableColumns.Add(column);

@@ -93,6 +93,10 @@ $solutions = (
 $projects = (
 
     # framework
+    "framework/src/Volo.Abp.AgentTools.Abstractions",
+    "framework/src/Volo.Abp.AgentTools",
+    "framework/src/Volo.Abp.AgentTools.AspNetCore",
+    "framework/src/Volo.Abp.AgentTools.Mcp",
     "framework/src/Volo.Abp.AI.Abstractions",
     "framework/src/Volo.Abp.AI",
     "framework/src/Volo.Abp.ApiVersioning.Abstractions",
@@ -221,6 +225,7 @@ $projects = (
     "framework/src/Volo.Abp.Http.Client.IdentityModel.WebAssembly",
     "framework/src/Volo.Abp.Http.Client.IdentityModel.MauiBlazor",
     "framework/src/Volo.Abp.Http",
+    "framework/src/Volo.Abp.Http.FluentValidation",
     "framework/src/Volo.Abp.IdentityModel",
     "framework/src/Volo.Abp.Imaging.Abstractions",
     "framework/src/Volo.Abp.Imaging.AspNetCore",
@@ -410,6 +415,7 @@ $projects = (
     "source-code/Volo.Abp.IdentityServer.SourceCode",
 
     # modules/openiddict
+    "modules/openiddict/src/Volo.Abp.OpenIddict.AgentTools",
     "modules/openiddict/src/Volo.Abp.OpenIddict.AspNetCore",
     "modules/openiddict/src/Volo.Abp.OpenIddict.Domain",
     "modules/openiddict/src/Volo.Abp.OpenIddict.Domain.Shared",

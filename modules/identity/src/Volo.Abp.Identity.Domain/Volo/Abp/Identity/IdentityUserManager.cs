@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -24,6 +24,12 @@ namespace Volo.Abp.Identity;
 
 public class IdentityUserManager : UserManager<IdentityUser>, IDomainService
 {
+    /// <summary>
+    /// The base class keeps its own map private, and the provider it picks for a token provider key is
+    /// only reachable through an internal API when the key carries providers for more than one user type.
+    /// </summary>
+    private readonly Dictionary<string, IUserTwoFactorTokenProvider<IdentityUser>> _registeredTokenProviders = new();
+
     protected IIdentityRoleRepository RoleRepository { get; }
     protected IIdentityUserRepository UserRepository { get; }
     protected IOrganizationUnitRepository OrganizationUnitRepository { get; }
@@ -36,6 +42,7 @@ public class IdentityUserManager : UserManager<IdentityUser>, IDomainService
     protected IOptions<AbpMultiTenancyOptions> MultiTenancyOptions { get; }
     protected ICurrentTenant CurrentTenant { get; }
     protected IDataFilter DataFilter { get; }
+    protected IUnitOfWorkManager UnitOfWorkManager { get; }
 
     public IdentityUserManager(
         IdentityUserStore store,
@@ -57,7 +64,8 @@ public class IdentityUserManager : UserManager<IdentityUser>, IDomainService
         IDistributedCache<AbpDynamicClaimCacheItem> dynamicClaimCache,
         IOptions<AbpMultiTenancyOptions> multiTenancyOptions,
         ICurrentTenant currentTenant,
-        IDataFilter dataFilter)
+        IDataFilter dataFilter,
+        IUnitOfWorkManager unitOfWorkManager)
         : base(
             store,
             optionsAccessor,
@@ -79,7 +87,22 @@ public class IdentityUserManager : UserManager<IdentityUser>, IDomainService
         MultiTenancyOptions = multiTenancyOptions;
         CurrentTenant = currentTenant;
         DataFilter = dataFilter;
+        UnitOfWorkManager = unitOfWorkManager;
         CancellationTokenProvider = cancellationTokenProvider;
+    }
+
+    public override void RegisterTokenProvider(string providerName, IUserTwoFactorTokenProvider<IdentityUser> provider)
+    {
+        base.RegisterTokenProvider(providerName, provider);
+        _registeredTokenProviders[providerName] = provider;
+    }
+
+    /// <summary>
+    /// The token provider this manager uses for <paramref name="providerName"/>, or null when the key has none.
+    /// </summary>
+    public virtual IUserTwoFactorTokenProvider<IdentityUser>? FindTokenProvider(string providerName)
+    {
+        return _registeredTokenProviders.GetOrDefault(providerName);
     }
 
     public virtual async Task<IdentityResult> CreateAsync(IdentityUser user, string password, bool validatePassword)
@@ -95,13 +118,32 @@ public class IdentityUserManager : UserManager<IdentityUser>, IDomainService
 
     public async override Task<IdentityResult> DeleteAsync(IdentityUser user)
     {
+        //The user may have been loaded without details.
+        await UserRepository.EnsureCollectionLoadedAsync(user, x => x.Claims, CancellationToken);
+        await UserRepository.EnsureCollectionLoadedAsync(user, x => x.Roles, CancellationToken);
+        await UserRepository.EnsureCollectionLoadedAsync(user, x => x.Tokens, CancellationToken);
+        await UserRepository.EnsureCollectionLoadedAsync(user, x => x.Logins, CancellationToken);
+        await UserRepository.EnsureCollectionLoadedAsync(user, x => x.OrganizationUnits, CancellationToken);
+        await UserRepository.EnsureCollectionLoadedAsync(user, x => x.PasswordHistories, CancellationToken);
+        await UserRepository.EnsureCollectionLoadedAsync(user, x => x.Passkeys, CancellationToken);
+
         user.Claims.Clear();
         user.Roles.Clear();
         user.Tokens.Clear();
         user.Logins.Clear();
         user.OrganizationUnits.Clear();
-        await IdentityLinkUserRepository.DeleteAsync(new IdentityLinkUserInfo(user.Id, user.TenantId), CancellationToken);
-        await UpdateAsync(user);
+        user.PasswordHistories.Clear();
+        user.Passkeys.Clear();
+
+        //Soft deleting reloads the original values, the store saves the changes without validating the user.
+        //Nothing else is deleted before this succeeds, it is where the user is checked for concurrency.
+        (await Store.UpdateAsync(user, CancellationToken)).CheckErrors();
+
+        //They are in the host database and deleting them here covers the current unit of work.
+        using (CurrentTenant.Change(null))
+        {
+            await IdentityLinkUserRepository.DeleteAsync(new IdentityLinkUserInfo(user.Id, user.TenantId), CancellationToken);
+        }
 
         return await base.DeleteAsync(user);
     }
@@ -165,6 +207,61 @@ public class IdentityUserManager : UserManager<IdentityUser>, IDomainService
         }
 
         return user;
+    }
+
+    public virtual async Task UpdateLastSignInTimeAsync(Guid id, DateTimeOffset? lastSignInTime = null)
+    {
+        var time = lastSignInTime ?? DateTimeOffset.UtcNow;
+
+        var currentUow = UnitOfWorkManager.Current;
+        if (currentUow != null)
+        {
+            // The current unit of work may hold uncommitted changes of the same user (e.g. a new
+            // registration or a lockout counter reset), so update the time after it completes.
+            var tenantId = CurrentTenant.Id;
+            currentUow.OnCompleted(async () =>
+            {
+                using (CurrentTenant.Change(tenantId))
+                {
+                    await TryUpdateLastSignInTimeAsync(id, time);
+                }
+            });
+
+            return;
+        }
+
+        await TryUpdateLastSignInTimeAsync(id, time);
+    }
+
+    protected virtual async Task TryUpdateLastSignInTimeAsync(Guid id, DateTimeOffset lastSignInTime)
+    {
+        try
+        {
+            // Update the last sign-in time in a separate unit of work with a freshly
+            // loaded user, so a concurrency conflict can't fail the current operation.
+            using (var uow = UnitOfWorkManager.Begin(requiresNew: true))
+            {
+                var user = await Store.FindByIdAsync(id.ToString(), CancellationToken);
+                if (user == null || user.LastSignInTime >= lastSignInTime)
+                {
+                    return;
+                }
+
+                user.SetLastSignInTime(lastSignInTime);
+
+                var result = await UpdateAsync(user);
+                if (result.Succeeded)
+                {
+                    await uow.CompleteAsync();
+                }
+            }
+        }
+        catch (Exception e)
+        {
+            // This is a best-effort update. The user may be updated concurrently
+            // by another login or any other operation. Ignore the failure.
+            Logger.LogException(e);
+        }
     }
 
     public virtual async Task<IdentityResult> SetRolesAsync([NotNull] IdentityUser user,
@@ -397,6 +494,54 @@ public class IdentityUserManager : UserManager<IdentityUser>, IDomainService
         return result;
     }
 
+    public override async Task<IdentityResult> ChangeEmailAsync(IdentityUser user, string newEmail, string token)
+    {
+        Check.NotNull(user, nameof(user));
+
+        // The base method changes these before it validates the user. Put them back when it fails,
+        // so a unit of work that saves the user later does not save a half changed email.
+        var email = user.Email;
+        var normalizedEmail = user.NormalizedEmail;
+        var emailConfirmed = user.EmailConfirmed;
+        var securityStamp = user.SecurityStamp;
+
+        IdentityResult result;
+        try
+        {
+            result = await base.ChangeEmailAsync(user, newEmail, token);
+        }
+        catch
+        {
+            RestoreEmail();
+            throw;
+        }
+
+        if (!result.Succeeded)
+        {
+            RestoreEmail();
+        }
+        else if (!string.IsNullOrEmpty(email) && !email.Equals(user.Email, StringComparison.OrdinalIgnoreCase))
+        {
+            await DistributedEventBus.PublishAsync(
+                new IdentityUserEmailChangedEto
+                {
+                    Id = user.Id,
+                    TenantId = user.TenantId,
+                    Email = user.Email,
+                    OldEmail = email
+                });
+        }
+
+        return result;
+
+        void RestoreEmail()
+        {
+            user.SetEmailWithoutValidation(email, normalizedEmail);
+            user.SetEmailConfirmed(emailConfirmed);
+            user.SecurityStamp = securityStamp;
+        }
+    }
+
     public async override Task<IdentityResult> SetUserNameAsync(IdentityUser user, string userName)
     {
         var oldUserName = user.UserName;
@@ -426,14 +571,43 @@ public class IdentityUserManager : UserManager<IdentityUser>, IDomainService
 
         result.CheckErrors();
 
+        await PublishPasswordChangedEventAsync(user);
+
+        return result;
+    }
+
+    public override async Task<IdentityResult> AddPasswordAsync(IdentityUser user, string password)
+    {
+        var result = await base.AddPasswordAsync(user, password);
+
+        if (result.Succeeded)
+        {
+            await PublishPasswordChangedEventAsync(user);
+        }
+
+        return result;
+    }
+
+    public override async Task<IdentityResult> ResetPasswordAsync(IdentityUser user, string token, string newPassword)
+    {
+        var result = await base.ResetPasswordAsync(user, token, newPassword);
+
+        if (result.Succeeded)
+        {
+            await PublishPasswordChangedEventAsync(user);
+        }
+
+        return result;
+    }
+
+    protected virtual async Task PublishPasswordChangedEventAsync(IdentityUser user)
+    {
         await DistributedEventBus.PublishAsync(new IdentityUserPasswordChangedEto
         {
             Id = user.Id,
             TenantId = user.TenantId,
-            Email =  user.Email,
+            Email = user.Email,
         });
-
-        return result;
     }
 
     public virtual async Task UpdateRoleAsync(Guid sourceRoleId, Guid? targetRoleId)
@@ -592,9 +766,14 @@ public class IdentityUserManager : UserManager<IdentityUser>, IDomainService
         throw new AbpIdentityResultException(IdentityResult.Failed(ErrorDescriber.InvalidUserName(userName)));
     }
 
+    public virtual bool IsUserSharingEnabled()
+    {
+        return MultiTenancyOptions.Value.UserSharingStrategy == TenantUserSharingStrategy.Shared;
+    }
+
     public virtual async Task<IdentityUser> FindSharedUserByEmailAsync(string email)
     {
-        if (MultiTenancyOptions.Value.UserSharingStrategy == TenantUserSharingStrategy.Isolated)
+        if (!IsUserSharingEnabled())
         {
             return await base.FindByEmailAsync(email);
         }
@@ -625,7 +804,7 @@ public class IdentityUserManager : UserManager<IdentityUser>, IDomainService
 
     public virtual async Task<IdentityUser> FindSharedUserByNameAsync(string userName)
     {
-        if (MultiTenancyOptions.Value.UserSharingStrategy == TenantUserSharingStrategy.Isolated)
+        if (!IsUserSharingEnabled())
         {
             return await base.FindByNameAsync(userName);
         }
@@ -656,7 +835,7 @@ public class IdentityUserManager : UserManager<IdentityUser>, IDomainService
 
     public virtual async Task<IdentityUser> FindSharedUserByLoginAsync(string loginProvider, string providerKey)
     {
-        if (MultiTenancyOptions.Value.UserSharingStrategy == TenantUserSharingStrategy.Isolated)
+        if (!IsUserSharingEnabled())
         {
             return await base.FindByLoginAsync(loginProvider, providerKey);
         }
@@ -686,7 +865,7 @@ public class IdentityUserManager : UserManager<IdentityUser>, IDomainService
 
     public virtual async Task<IdentityUser> FindSharedUserByPasskeyIdAsync(byte[] credentialId)
     {
-        if (MultiTenancyOptions.Value.UserSharingStrategy == TenantUserSharingStrategy.Isolated)
+        if (!IsUserSharingEnabled())
         {
             return await base.FindByPasskeyIdAsync(credentialId);
         }
@@ -716,7 +895,7 @@ public class IdentityUserManager : UserManager<IdentityUser>, IDomainService
 
     public virtual async Task<IdentityUser> FindSharedUserByIdAsync(string userId)
     {
-        if (MultiTenancyOptions.Value.UserSharingStrategy == TenantUserSharingStrategy.Isolated)
+        if (!IsUserSharingEnabled())
         {
             return await base.FindByIdAsync(userId);
         }

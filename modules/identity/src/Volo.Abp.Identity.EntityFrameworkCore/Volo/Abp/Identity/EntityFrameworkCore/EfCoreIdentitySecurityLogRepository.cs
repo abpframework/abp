@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using Volo.Abp.Domain.Repositories.EntityFrameworkCore;
 using Volo.Abp.EntityFrameworkCore;
+using Volo.Abp.ObjectExtending;
 
 namespace Volo.Abp.Identity.EntityFrameworkCore;
 
@@ -108,7 +109,13 @@ public class EfCoreIdentitySecurityLogRepository : EfCoreRepository<IIdentityDbC
           string clientIpAddress = null,
           CancellationToken cancellationToken = default)
     {
-        return (await GetDbSetAsync()).AsNoTracking()
+        IQueryable<IdentitySecurityLog> query = await GetDbSetAsync();
+        if (!ShouldTrackingEntityChange() || !HasExtraPropertiesMappedToTableFields())
+        {
+            query = query.AsNoTracking();
+        }
+
+        return query
             .WhereIf(startTime.HasValue, securityLog => securityLog.CreationTime >= startTime.Value)
             .WhereIf(endTime.HasValue, securityLog => securityLog.CreationTime < endTime.Value.AddDays(1).Date)
             .WhereIf(!applicationName.IsNullOrWhiteSpace(), securityLog => securityLog.ApplicationName == applicationName)
@@ -119,5 +126,14 @@ public class EfCoreIdentitySecurityLogRepository : EfCoreRepository<IIdentityDbC
             .WhereIf(!clientId.IsNullOrWhiteSpace(), securityLog => securityLog.ClientId == clientId)
             .WhereIf(!correlationId.IsNullOrWhiteSpace(), securityLog => securityLog.CorrelationId == correlationId)
             .WhereIf(!clientIpAddress.IsNullOrWhiteSpace(), securityLog => securityLog.ClientIpAddress == clientIpAddress);
+    }
+
+    protected virtual bool HasExtraPropertiesMappedToTableFields()
+    {
+        // Values of the extra properties mapped to table fields are only filled into ExtraProperties for tracked entities.
+        return ObjectExtensionManager.Instance
+            .GetOrNull<IdentitySecurityLog>()?
+            .GetProperties()
+            .Any(property => property.IsMappedToFieldForEfCore()) == true;
     }
 }

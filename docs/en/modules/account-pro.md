@@ -323,6 +323,10 @@ Users can to set their own time zone in the account settings page if application
 
 ![account-pro-time-zone-setting](../images/account-pro-time-zone-setting.png)
 
+### Email Change Setting
+
+When `AccountSettingNames.RequirePasswordToChangeEmail` is `true` (the default), a user with a password must enter the current password to change the email address on the profile page. Users without a password, like the users of external logins, are not asked for it. Set it to `false` to change the email without the current password.
+
 ## Internals
 
 ### Settings

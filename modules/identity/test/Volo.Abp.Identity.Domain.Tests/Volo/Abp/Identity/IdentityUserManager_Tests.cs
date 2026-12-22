@@ -330,6 +330,51 @@ public class IdentityUserManager_Tests : AbpIdentityDomainTestBase
     }
 
     [Fact]
+    public async Task IdentityUserPasswordChangedEto_AddPassword_And_ResetPassword_Test()
+    {
+        using var uow = _unitOfWorkManager.Begin();
+        var user = CreateRandomUser();
+        (await _identityUserManager.CreateAsync(user)).CheckErrors();
+
+        _distributedEventBus.ClearReceivedCalls();
+        (await _identityUserManager.AddPasswordAsync(user, "1q2w3E*Add")).Succeeded.ShouldBeTrue();
+        await _distributedEventBus.Received(1)
+            .PublishAsync(Arg.Is<IdentityUserPasswordChangedEto>(x => x.Id == user.Id && x.Email == user.Email), Arg.Any<bool>(), Arg.Any<bool>());
+
+        _distributedEventBus.ClearReceivedCalls();
+        (await _identityUserManager.ResetPasswordAsync(user, "invalid-token", "1q2w3E*Reset")).Succeeded.ShouldBeFalse();
+        await _distributedEventBus.DidNotReceive()
+            .PublishAsync(Arg.Any<IdentityUserPasswordChangedEto>(), Arg.Any<bool>(), Arg.Any<bool>());
+
+        var token = await _identityUserManager.GeneratePasswordResetTokenAsync(user);
+        (await _identityUserManager.ResetPasswordAsync(user, token, "1q2w3E*Reset")).Succeeded.ShouldBeTrue();
+        await _distributedEventBus.Received(1)
+            .PublishAsync(Arg.Is<IdentityUserPasswordChangedEto>(x => x.Id == user.Id && x.Email == user.Email), Arg.Any<bool>(), Arg.Any<bool>());
+    }
+
+    [Fact]
+    public async Task IdentityUserEmailChangedEto_ChangeEmail_Test()
+    {
+        using var uow = _unitOfWorkManager.Begin();
+        var user = CreateRandomUser();
+        (await _identityUserManager.CreateAsync(user)).CheckErrors();
+        var oldEmail = user.Email;
+
+        _distributedEventBus.ClearReceivedCalls();
+        (await _identityUserManager.ChangeEmailAsync(user, "changed-with-token@abp.io", "invalid-token")).Succeeded.ShouldBeFalse();
+        await _distributedEventBus.DidNotReceive()
+            .PublishAsync(Arg.Any<IdentityUserEmailChangedEto>(), Arg.Any<bool>(), Arg.Any<bool>());
+
+        var token = await _identityUserManager.GenerateChangeEmailTokenAsync(user, "changed-with-token@abp.io");
+        (await _identityUserManager.ChangeEmailAsync(user, "changed-with-token@abp.io", token)).Succeeded.ShouldBeTrue();
+        await _distributedEventBus.Received()
+            .PublishAsync(
+                Arg.Is<IdentityUserEmailChangedEto>(x =>
+                    x.Id == user.Id && x.TenantId == user.TenantId && x.OldEmail == oldEmail && x.Email == "changed-with-token@abp.io"),
+                Arg.Any<bool>(), Arg.Any<bool>());
+    }
+
+    [Fact]
     public async Task DeleteAsync()
     {
         await CreateRandomDefaultRoleAsync();

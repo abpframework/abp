@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using OpenIddict.Abstractions;
 using Shouldly;
 using Volo.Abp.Modularity;
+using Volo.Abp.OpenIddict.Authorizations;
 using Volo.Abp.OpenIddict.Tokens;
 using Xunit;
 
@@ -122,6 +123,34 @@ public abstract class OpenIddictTokenRepository_Tests<TStartupModule> : OpenIddi
         await _tokenRepository.PruneAsync(DateTime.UtcNow - TimeSpan.FromDays(14));
 
         (await _tokenRepository.ListAsync(int.MaxValue, 0)).Count.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task PruneAsync_Should_Remove_Tokens_Of_Invalid_Authorizations()
+    {
+        var authorization = await GetRequiredService<IOpenIddictAuthorizationRepository>().InsertAsync(new OpenIddictAuthorization(Guid.NewGuid())
+        {
+            ApplicationId = _testData.App1Id,
+            Status = OpenIddictConstants.Statuses.Revoked,
+            Subject = "prune-subject",
+            Type = OpenIddictConstants.AuthorizationTypes.Permanent,
+            CreationDate = DateTime.UtcNow
+        }, autoSave: true);
+
+        var token = await _tokenRepository.InsertAsync(new OpenIddictToken(Guid.NewGuid())
+        {
+            ApplicationId = _testData.App1Id,
+            AuthorizationId = authorization.Id,
+            Status = OpenIddictConstants.Statuses.Valid,
+            Subject = "prune-subject",
+            Type = OpenIddictConstants.TokenTypeHints.RefreshToken,
+            CreationDate = DateTime.UtcNow.AddDays(-30),
+            ExpirationDate = DateTime.UtcNow.AddDays(30)
+        }, autoSave: true);
+
+        await _tokenRepository.PruneAsync(DateTime.UtcNow - TimeSpan.FromDays(14));
+
+        (await _tokenRepository.FindAsync(token.Id)).ShouldBeNull();
     }
 
     [Fact]

@@ -1,3 +1,4 @@
+import { DOCUMENT } from '@angular/common';
 import { of } from 'rxjs';
 import { EntityProp, ePropType } from '@abp/ng.components/extensible';
 import { CommentWithAuthorDto } from '@abp/ng.cms-kit/proxy';
@@ -29,12 +30,24 @@ export const DEFAULT_COMMENT_ENTITY_PROPS = EntityProp.createMany<CommentWithAut
     sortable: false,
     valueResolver: data => {
       const url = data.record.url;
-      if (url) {
-        return of(
-          `<a href="${url}#comment-${data.record.id}" target="_blank"><i class="fa fa-location-arrow"></i></a>`,
-        );
+      if (!url) {
+        return of('');
       }
-      return of('');
+
+      // Same rule as the MVC page: only http(s) links, serialized by URL so the value cannot leave the attribute.
+      try {
+        const link = new URL(url, data.getInjected(DOCUMENT).baseURI);
+        if (link.protocol !== 'http:' && link.protocol !== 'https:') {
+          return of('');
+        }
+
+        link.hash = `comment-${data.record.id}`;
+        return of(
+          `<a href="${link.href.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}" target="_blank" rel="noopener noreferrer"><i class="fa fa-location-arrow"></i></a>`,
+        );
+      } catch {
+        return of('');
+      }
     },
   },
   {

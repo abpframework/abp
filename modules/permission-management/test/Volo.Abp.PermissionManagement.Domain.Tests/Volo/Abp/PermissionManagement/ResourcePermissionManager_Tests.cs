@@ -250,6 +250,42 @@ public class ResourcePermissionManager_Tests : PermissionTestBase
     }
 
     [Fact]
+    public async Task Set_Should_Throw_Exception_If_Provider_Not_Allowed()
+    {
+        var exception = await Assert.ThrowsAsync<ApplicationException>(async () =>
+        {
+            await _resourcePermissionManager.SetAsync(
+                "MyResourcePermission4",
+                TestEntityResource.ResourceName,
+                TestEntityResource.ResourceKey7,
+                "Test",
+                "Test",
+                false);
+        });
+
+        exception.Message.ShouldContain("MyResourcePermission4");
+    }
+
+    [Fact]
+    public async Task Set_Should_Grant_Permission_Restricted_To_The_Provider()
+    {
+        await _resourcePermissionManager.SetAsync(
+            "MyResourcePermission9",
+            TestEntityResource.ResourceName,
+            TestEntityResource.ResourceKey7,
+            "Test",
+            "Test",
+            true);
+
+        (await _resourcePermissionGrantRepository.FindAsync(
+            "MyResourcePermission9",
+            TestEntityResource.ResourceName,
+            TestEntityResource.ResourceKey7,
+            "Test",
+            "Test")).ShouldNotBeNull();
+    }
+
+    [Fact]
     public async Task UpdateProviderKey()
     {
         await _resourcePermissionGrantRepository.InsertAsync(new ResourcePermissionGrant(
@@ -330,6 +366,41 @@ public class ResourcePermissionManager_Tests : PermissionTestBase
         permissionGrant.ProviderKey.ShouldBe("Test");
 
         await _resourcePermissionManager.DeleteAsync(
+            "Test",
+            "Test");
+
+        (await _resourcePermissionGrantRepository.FindAsync(
+            "MyResourcePermission1",
+            TestEntityResource.ResourceName,
+            TestEntityResource.ResourceKey1,
+            "Test",
+            "Test")).ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task DeleteByNameAsync_Should_Delete_Duplicate_Host_Grants()
+    {
+        for (var i = 0; i < 2; i++)
+        {
+            await _resourcePermissionGrantRepository.InsertAsync(new ResourcePermissionGrant(
+                Guid.NewGuid(),
+                "MyResourcePermission1",
+                TestEntityResource.ResourceName,
+                TestEntityResource.ResourceKey1,
+                "Test",
+                "Test")
+            );
+        }
+        (await _resourcePermissionGrantRepository.GetListAsync(new[] { "MyResourcePermission1" },
+            TestEntityResource.ResourceName,
+            TestEntityResource.ResourceKey1,
+            "Test",
+            "Test")).Count.ShouldBe(2);
+
+        await _resourcePermissionManager.DeleteAsync(
+            "MyResourcePermission1",
+            TestEntityResource.ResourceName,
+            TestEntityResource.ResourceKey1,
             "Test",
             "Test");
 

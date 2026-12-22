@@ -147,6 +147,42 @@ public class Auditing_Tests : AbpAuditingTestBase
     }
 
     [Fact]
+    public virtual async Task Should_Not_Write_AuditLog_For_Overridden_Property_That_Has_DisableAuditing_Attribute()
+    {
+        using (var scope = _auditingManager.BeginScope())
+        {
+            var repository = ServiceProvider.GetRequiredService<IBasicRepository<AppEntityWithOverriddenDisableAuditingProperty, Guid>>();
+            await repository.InsertAsync(new AppEntityWithOverriddenDisableAuditingProperty(Guid.NewGuid(), "test name", "secret value"));
+            await scope.SaveAsync();
+        }
+
+#pragma warning disable 4014
+        AuditingStore.Received().SaveAsync(Arg.Is<AuditLogInfo>(x =>
+            x.EntityChanges.Count == 1 &&
+            x.EntityChanges[0].PropertyChanges.Any(p => p.PropertyName == nameof(AppEntityWithOverriddenDisableAuditingProperty.Name)) &&
+            !x.EntityChanges[0].PropertyChanges.Any(p => p.PropertyName == nameof(AppEntityWithOverriddenDisableAuditingProperty.Secret))));
+#pragma warning restore 4014
+    }
+
+    [Fact]
+    public virtual async Task Should_Write_AuditLog_For_Overridden_Audited_Property_Of_An_Entity_With_DisableAuditing()
+    {
+        using (var scope = _auditingManager.BeginScope())
+        {
+            var repository = ServiceProvider.GetRequiredService<IBasicRepository<AppEntityWithOverriddenAuditedProperty, Guid>>();
+            await repository.InsertAsync(new AppEntityWithOverriddenAuditedProperty(Guid.NewGuid(), "test name", "other value"));
+            await scope.SaveAsync();
+        }
+
+#pragma warning disable 4014
+        AuditingStore.Received().SaveAsync(Arg.Is<AuditLogInfo>(x =>
+            x.EntityChanges.Count == 1 &&
+            x.EntityChanges[0].PropertyChanges.Any(p => p.PropertyName == nameof(AppEntityWithOverriddenAuditedProperty.Name)) &&
+            !x.EntityChanges[0].PropertyChanges.Any(p => p.PropertyName == nameof(AppEntityWithOverriddenAuditedProperty.Other))));
+#pragma warning restore 4014
+    }
+
+    [Fact]
     public virtual async Task Should_Not_Write_AuditLog_For_Entity_That_Has_DisableAuditing_Attribute()
     {
         using (var scope = _auditingManager.BeginScope())

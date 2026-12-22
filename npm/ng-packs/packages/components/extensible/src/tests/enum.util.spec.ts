@@ -117,6 +117,77 @@ describe('Enum Utils', () => {
         expect(resolved).toBe(expected);
       },
     );
+
+    test.each`
+      value                | expected
+      ${3}                 | ${'Baz'}
+      ${'baz'}             | ${'Baz'}
+      ${'BAZ'}             | ${'Baz'}
+      ${'<b>Unknown</b>'}  | ${'<b>Unknown</b>'}
+      ${1.5}               | ${'1.5'}
+      ${'constructor'}     | ${'constructor'}
+    `(
+      'should create a resolver that returns $expected when the saved value is $value',
+      async ({ value, expected }) => {
+        // The values of the enum fields are numbers in the JSON of the application configuration.
+        const numericFields = [
+          { name: 'foo', value: 1 },
+          { name: 'bar', value: 2 },
+          { name: 'baz', value: 3 },
+        ] as unknown as ExtensionEnumFieldDto[];
+        const valueResolver = createEnumValueResolver(
+          'MyCompanyName.MyProjectName.MyEnum',
+          {
+            fields: numericFields,
+            localizationResource: null,
+            transformed: createEnum(numericFields),
+          },
+          'EnumProp',
+        );
+        const propData = new MockPropData({ extraProperties: { EnumProp: value } });
+        propData.getInjected = () => localizationService as any;
+
+        const resolved = await valueResolver(propData).pipe(take(1)).toPromise();
+
+        expect(resolved).toBe(expected);
+      },
+    );
+
+    it('should create a resolver that returns an empty string when the enum value does not exist', async () => {
+      const valueResolver = createEnumValueResolver(
+        'MyCompanyName.MyProjectName.MyEnum',
+        {
+          fields,
+          localizationResource: null,
+          transformed: createEnum(fields),
+        },
+        'EnumProp',
+      );
+      const propData = new MockPropData({ extraProperties: {} });
+      propData.getInjected = () => localizationService as any;
+
+      const resolved = await valueResolver(propData).pipe(take(1)).toPromise();
+
+      expect(resolved).toBe('');
+    });
+
+    it('should create a resolver that returns an empty string when extraProperties does not exist', async () => {
+      const valueResolver = createEnumValueResolver(
+        'MyCompanyName.MyProjectName.MyEnum',
+        {
+          fields,
+          localizationResource: null,
+          transformed: createEnum(fields),
+        },
+        'EnumProp',
+      );
+      const propData = new MockPropData({ extraProperties: null });
+      propData.getInjected = () => localizationService as any;
+
+      const resolved = await valueResolver(propData).pipe(take(1)).toPromise();
+
+      expect(resolved).toBe('');
+    });
   });
 
   describe('#createEnumOptions', () => {

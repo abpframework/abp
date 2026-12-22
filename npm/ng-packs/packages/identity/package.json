@@ -1,18 +1,19 @@
 {
   "name": "@abp/ng.identity",
-  "version": "10.6.3",
+  "version": "11.1.0-rc.1",
   "homepage": "https://abp.io",
   "repository": {
     "type": "git",
     "url": "https://github.com/abpframework/abp.git"
   },
   "dependencies": {
-    "@abp/ng.components": "~10.6.3",
-    "@abp/ng.permission-management": "~10.6.3",
-    "@abp/ng.theme.shared": "~10.6.3",
+    "@abp/ng.components": "~11.1.0-rc.1",
+    "@abp/ng.permission-management": "~11.1.0-rc.1",
+    "@abp/ng.theme.shared": "~11.1.0-rc.1",
     "tslib": "^2.0.0"
   },
   "publishConfig": {
     "access": "public"
-  }
+  },
+  "license": "LGPL-3.0"
 }

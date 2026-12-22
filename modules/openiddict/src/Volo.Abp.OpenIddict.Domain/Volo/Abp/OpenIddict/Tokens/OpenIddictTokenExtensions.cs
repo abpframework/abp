@@ -77,7 +77,8 @@ public static class OpenIddictTokenExtensions
             ReferenceId = entity.ReferenceId,
             Status = entity.Status,
             Subject = entity.Subject,
-            Type = entity.Type
+            Type = entity.Type,
+            ConcurrencyStamp = entity.ConcurrencyStamp
         };
 
         foreach (var extraProperty in entity.ExtraProperties)

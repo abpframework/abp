@@ -7,13 +7,13 @@
     [list]="list()"
     [selectionType]="selectable() ? selectionType() : undefined"
     (activate)="tableActivate.emit($event)"
-    (select)="onSelect($event)"
+    (selectedChange)="onSelect($event)"
     [selected]="selected()"
     (scroll)="onScroll($event)"
     [scrollbarV]="infiniteScroll()"
     [style.height]="getTableHeight()"
     [loadingIndicator]="infiniteScroll() && isLoading()"
-    [footerHeight]="infiniteScroll() ? false : 50"
+    [footerHeight]="infiniteScroll() ? 0 : 50"
   >
     @if (effectiveRowDetailTemplate) {
       @let detailRowHeight = effectiveRowDetailRowHeight();
@@ -136,7 +136,7 @@
         *abpVisible="prop.columnVisible(getInjected)"
         [width]="columnWidths()[i] || 200"
         [canAutoResize]="!columnWidths()[i]"
-        [name]="(prop.isExtra ? '::' + prop.displayName : prop.displayName) | abpLocalization"
+        [name]="prop.displayName | abpLocalization"
         [prop]="prop.name"
         [sortable]="prop.sortable"
       >
@@ -164,7 +164,7 @@
                 @if (prop.type === 'datetime' || prop.type === 'date' || prop.type === 'time') {
                   <div
                     [innerHTML]="
-                      !prop.isExtra
+                      !prop.isExtra || row['_' + prop.name]?.isPlainText
                         ? (row['_' + prop.name]?.value | async | abpUtcToLocal: prop.type)
                         : ('::' + (row['_' + prop.name]?.value | async | abpUtcToLocal: prop.type)
                           | abpLocalization)
@@ -179,7 +179,7 @@
                 } @else {
                   <div
                     [innerHTML]="
-                      !prop.isExtra
+                      !prop.isExtra || row['_' + prop.name]?.isPlainText
                         ? (row['_' + prop.name]?.value | async)
                         : ('::' + (row['_' + prop.name]?.value | async) | abpLocalization)
                     "

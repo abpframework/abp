@@ -67,6 +67,16 @@ export function hasTypeaheadTextSuffix(name: string) {
   return TYPEAHEAD_TEXT_SUFFIX_REGEX.test(name);
 }
 
+export function isTypeaheadTextProperty(
+  name: string,
+  properties: ObjectExtensions.EntityExtensionProperties,
+) {
+  return (
+    hasTypeaheadTextSuffix(name) &&
+    Boolean(properties[removeTypeaheadTextSuffix(name)]?.ui?.lookup?.url)
+  );
+}
+
 export function removeTypeaheadTextSuffix(name: string) {
   return name.replace(TYPEAHEAD_TEXT_SUFFIX_REGEX, '');
 }

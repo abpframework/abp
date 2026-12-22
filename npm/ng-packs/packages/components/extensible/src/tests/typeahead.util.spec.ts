@@ -1,6 +1,6 @@
 import { ExtensionPropertyUiLookupDto } from '@abp/ng.core';
 import { of } from 'rxjs';
-import { createTypeaheadOptions } from '../lib/utils/typeahead.util';
+import { createTypeaheadOptions, isTypeaheadTextProperty } from '../lib/utils/typeahead.util';
 
 const lookup: ExtensionPropertyUiLookupDto = {
   url: 'url',
@@ -11,6 +11,29 @@ const lookup: ExtensionPropertyUiLookupDto = {
 };
 
 describe('Typeahead Utils', () => {
+  describe('#isTypeaheadTextProperty', () => {
+    it('should return true for the text property of a lookup property', () => {
+      const properties = {
+        Department: { ui: { lookup } },
+        Department_Text: { ui: {} },
+      } as any;
+
+      expect(isTypeaheadTextProperty('Department_Text', properties)).toBe(true);
+    });
+
+    it('should return false when the paired property does not exist or has no lookup', () => {
+      const properties = {
+        Device: { ui: {} },
+        Device_Text: { ui: {} },
+        Standalone_Text: { ui: {} },
+      } as any;
+
+      expect(isTypeaheadTextProperty('Device_Text', properties)).toBe(false);
+      expect(isTypeaheadTextProperty('Standalone_Text', properties)).toBe(false);
+      expect(isTypeaheadTextProperty('Department', properties)).toBe(false);
+    });
+  });
+
   describe('#createTypeaheadOptions', () => {
     it('should return observable empty array when search text does not exist', async () => {
       const list = await createTypeaheadOptions(null)(null, null).toPromise();
