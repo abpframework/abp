@@ -66,6 +66,7 @@
     "ClearCacheConfirmationMessage": "Önbelleği temizlemek istediğinizden emin misiniz?",
     "MarkdownSupported": "Markdown destekleniyor",
     "FileUploadInfo": "Kopyalanan bir görüntüyü sürükleyin, bırakın veya yapıştırın.",
+    "PostDescriptionHint": "* Makale bağlantısının önizlemesinde görüntülenir, HTML destekler",
     "UserName": "Kullanıcı adı",
     "Views": "görüntülenme",
     "ReadMore": "Devamını Oku",
@@ -86,6 +87,7 @@
     "Biography": "Biyografi",
     "Social": "Sosyal",
     "BlogPosts": "Gönderiler",
-    "NewBlogPost": "Yeni Blog Gönderisi"
+    "NewBlogPost": "Yeni Blog Gönderisi",
+    "BlogMemberMetaDescription": ".NET geliştirme, platformlar arası çalışma, ASP.NET uygulama şablonları ve ABP ile ilgili haberler için ABP Blog..."
   }
 }

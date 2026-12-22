@@ -20,7 +20,7 @@
     "CmsKit:Blog:0001": "Den angivna sluggen ({Slug}) finns redan!",
     "CmsKit:BlogPost:0001": "Den angivna sluggen finns redan!",
     "CmsKit:Comments:0001": "Enheten {EntityType} är inte kommenterbar.",
-    "CmsKit:Media:0001": "'{Namn}' är inte ett giltigt medienamn.",
+    "CmsKit:Media:0001": "'{Name}' är inte ett giltigt medienamn.",
     "CmsKit:Media:0002": "Enheten kan inte ha media.",
     "CmsKit:Menu:0001": "En meny kan ha högst {MaxDepth} nivåer.",
     "CmsKit:Menu:0002": "Ett menyobjekt kan inte flyttas under sig självt eller under något av sina underordnade objekt.",

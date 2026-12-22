@@ -18,7 +18,7 @@
     "The field {0} is invalid.": "此欄位{0}是無效值.",
     "The value '{0}' is invalid.": "'{0}'是無效值",
     "The field {0} must be a number.": "欄位{0}必須是號碼.",
-    "The field must be a number.": "此欄位{0}必須是號碼.",
+    "The field must be a number.": "此欄位必須是號碼.",
     "ThisFieldIsNotAValidCreditCardNumber.": "此欄位不是有效的信用卡號碼.",
     "ThisFieldIsNotValid.": "此驗證未通過.",
     "ThisFieldIsNotAValidEmailAddress.": "此欄位不是有效的郵箱地址.",
