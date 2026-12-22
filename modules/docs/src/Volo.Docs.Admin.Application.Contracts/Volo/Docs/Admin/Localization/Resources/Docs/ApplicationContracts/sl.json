@@ -42,7 +42,7 @@
     "ReindexCompleted": "Ponovno indeksiranje je končano",
     "RemovedFromCache": "Odstranjeno iz predpomnilnika",
     "RemoveFromCacheConfirmation": "Ali ste prepričani, da želite odstraniti ta element iz predpomnilnika?",
-    "ReIndexDocumentConfirmation": "Ali ste prepričani, da želite ponovno indeksirati ta element?",
+    "ReIndexDocumentConfirmation": "Ali ste prepričani, da želite ponovno indeksirati \"{0}\"?",
     "DeleteFromDatabase": "Izbriši iz baze podatkov",
     "Deleted": "Izbrisano",
     "Search": "Iskanje",
