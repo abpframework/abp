@@ -62,6 +62,7 @@ public abstract class Login_NotAllowedUser_TestBase<TStartupModule> : AbpAccount
     public async Task Should_Not_Allow_External_Login_User_That_Has_To_Change_Password()
     {
         var user = await CreateUserAsync(UserTenantId, RestrictedUserState.MustChangePassword);
+        await LinkToTestExternalLoginProviderAsync(user);
 
         (await LoginAsync(user.UserName, TestExternalLoginProvider.Password)).ShouldBe(new[] { L("ExternalLoginPasswordChangeRequired") });
     }
@@ -70,6 +71,7 @@ public abstract class Login_NotAllowedUser_TestBase<TStartupModule> : AbpAccount
     public async Task Should_Show_Locked_Out_Message_For_Locked_Out_External_Login_User_That_Has_To_Change_Password()
     {
         var user = await CreateUserAsync(UserTenantId, RestrictedUserState.MustChangePassword, RestrictedUserState.LockedOut);
+        await LinkToTestExternalLoginProviderAsync(user);
 
         (await LoginAsync(user.UserName, TestExternalLoginProvider.Password)).ShouldBe(new[] { L("UserLockedOutMessage") });
     }
@@ -78,6 +80,7 @@ public abstract class Login_NotAllowedUser_TestBase<TStartupModule> : AbpAccount
     public async Task Should_Not_Allow_Unconfirmed_External_Login_User_That_Has_To_Change_Password()
     {
         var user = await CreateUserAsync(UserTenantId, RestrictedUserState.MustChangePassword, RestrictedUserState.RequiresConfirmation);
+        await LinkToTestExternalLoginProviderAsync(user);
 
         (await LoginAsync(user.UserName, TestExternalLoginProvider.Password)).ShouldBe(new[] { L("LoginIsNotAllowed") });
     }
@@ -142,6 +145,36 @@ public abstract class Login_NotAllowedUser_TestBase<TStartupModule> : AbpAccount
         }
     }
 
+    // A shared user has an active but locked out host record, and an inactive tenant record that is linked to the provider.
+    protected async Task Should_Explain_The_Rejection_With_The_Record_That_Is_Linked_To_The_Provider_Async()
+    {
+        var hostUser = await CreateUserAsync(null, RestrictedUserState.LockedOut);
+        var tenantId = Guid.NewGuid();
+        using (GetRequiredService<ICurrentTenant>().Change(tenantId))
+        using (var uow = GetRequiredService<IUnitOfWorkManager>().Begin())
+        {
+            var tenantUser = new IdentityUser(Guid.NewGuid(), hostUser.UserName, hostUser.Email, tenantId);
+            tenantUser.SetIsActive(false);
+            tenantUser.AddLogin(new Microsoft.AspNetCore.Identity.UserLoginInfo(TestExternalLoginProvider.Name, hostUser.UserName, TestExternalLoginProvider.Name));
+            await GetRequiredService<IIdentityUserRepository>().InsertAsync(tenantUser);
+            await uow.CompleteAsync();
+        }
+
+        (await LoginAsync(hostUser.UserName, TestExternalLoginProvider.Password)).ShouldBe(new[] { L("LoginIsNotAllowed") });
+    }
+
+    private async Task LinkToTestExternalLoginProviderAsync(IdentityUser user)
+    {
+        using (GetRequiredService<ICurrentTenant>().Change(user.TenantId))
+        using (var uow = GetRequiredService<IUnitOfWorkManager>().Begin())
+        {
+            var userManager = GetRequiredService<IdentityUserManager>();
+            var result = await userManager.AddLoginAsync(await userManager.GetByIdAsync(user.Id), new Microsoft.AspNetCore.Identity.UserLoginInfo(TestExternalLoginProvider.Name, user.UserName, TestExternalLoginProvider.Name));
+            result.Succeeded.ShouldBeTrue();
+            await uow.CompleteAsync();
+        }
+    }
+
     private async Task<string[]> LoginAsync(string userName, string password)
     {
         using var scope = ServiceProvider.CreateScope();
@@ -176,5 +209,11 @@ public class Login_NotAllowedUser_SharedUser_Tests : Login_NotAllowedUser_Tests
             options.IsEnabled = true;
             options.UserSharingStrategy = TenantUserSharingStrategy.Shared;
         });
+    }
+
+    [Fact]
+    public Task Should_Explain_The_Rejection_With_The_Record_That_Is_Linked_To_The_Provider()
+    {
+        return Should_Explain_The_Rejection_With_The_Record_That_Is_Linked_To_The_Provider_Async();
     }
 }

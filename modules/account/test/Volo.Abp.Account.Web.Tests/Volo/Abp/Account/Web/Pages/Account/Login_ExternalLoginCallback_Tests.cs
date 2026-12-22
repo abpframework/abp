@@ -2,7 +2,10 @@ using System;
 using System.Security.Claims;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Shouldly;
 using Volo.Abp.Identity;
 using Volo.Abp.Uow;
@@ -23,7 +26,7 @@ public class Login_ExternalLoginCallback_Tests : AbpAccountWebTestBase
         await CallbackAsync(user, providerKey);
 
         IsSignedIn().ShouldBeTrue();
-        (await FindByLoginAsync(providerKey))?.Id.ShouldBe(user.Id);
+        (await FindByLoginAsync(providerKey)).ShouldNotBeNull().Id.ShouldBe(user.Id);
     }
 
     [Theory]
@@ -37,13 +40,56 @@ public class Login_ExternalLoginCallback_Tests : AbpAccountWebTestBase
         var user = await CreateUserAsync(states: state);
         var providerKey = Guid.NewGuid().ToString("N");
 
-        await Should.ThrowAsync<UserFriendlyException>(() => CallbackAsync(user, providerKey));
+        var (result, alerts) = await CallbackAsync(user, providerKey);
 
+        result.ShouldBeOfType<PageResult>();
+        alerts.ShouldBe(new[] { L(state == RestrictedUserState.LockedOut ? "UserLockedOutMessage" : "LoginIsNotAllowed") });
         IsSignedIn().ShouldBeFalse();
         (await FindByLoginAsync(providerKey)).ShouldBeNull();
     }
 
-    private async Task CallbackAsync(IdentityUser user, string providerKey)
+    [Fact]
+    public async Task Should_Not_Link_External_Login_To_User_With_Unconfirmed_Email_And_Password()
+    {
+        var user = await CreateUnconfirmedUserAsync();
+        var providerKey = Guid.NewGuid().ToString("N");
+
+        var (result, alerts) = await CallbackAsync(user, providerKey);
+
+        result.ShouldBeOfType<PageResult>();
+        alerts.ShouldBe(new[] { L("LoginIsNotAllowed") });
+        IsSignedIn().ShouldBeFalse();
+        (await FindByLoginAsync(providerKey)).ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task Should_Link_External_Login_To_User_With_Unconfirmed_Email_When_It_Is_Allowed()
+    {
+        GetRequiredService<IOptions<AbpAccountOptions>>().Value.LinkExternalLoginsToUnconfirmedUsersByEmail = true;
+        var user = await CreateUnconfirmedUserAsync();
+        var providerKey = Guid.NewGuid().ToString("N");
+
+        await CallbackAsync(user, providerKey);
+
+        IsSignedIn().ShouldBeTrue();
+        (await FindByLoginAsync(providerKey)).ShouldNotBeNull().Id.ShouldBe(user.Id);
+    }
+
+    private async Task<IdentityUser> CreateUnconfirmedUserAsync()
+    {
+        var user = await CreateUserAsync();
+        using (var uow = GetRequiredService<IUnitOfWorkManager>().Begin())
+        {
+            var userManager = GetRequiredService<IdentityUserManager>();
+            var storedUser = await userManager.GetByIdAsync(user.Id);
+            storedUser.SetEmailConfirmed(false);
+            (await userManager.UpdateAsync(storedUser)).Succeeded.ShouldBeTrue();
+            await uow.CompleteAsync();
+            return storedUser;
+        }
+    }
+
+    private async Task<(IActionResult Result, string[] Alerts)> CallbackAsync(IdentityUser user, string providerKey)
     {
         var principal = new ClaimsPrincipal(new ClaimsIdentity(new[]
         {
@@ -55,8 +101,9 @@ public class Login_ExternalLoginCallback_Tests : AbpAccountWebTestBase
         var page = CreatePage<LoginModel>(scope.ServiceProvider, principal);
         using (var uow = GetRequiredService<IUnitOfWorkManager>().Begin())
         {
-            await page.OnGetExternalLoginCallbackAsync("/");
+            var result = await page.OnGetExternalLoginCallbackAsync("/");
             await uow.CompleteAsync();
+            return (result, GetAlerts(scope.ServiceProvider));
         }
     }
 

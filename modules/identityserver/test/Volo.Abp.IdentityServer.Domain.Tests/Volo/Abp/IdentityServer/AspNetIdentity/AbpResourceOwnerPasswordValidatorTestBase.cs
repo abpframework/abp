@@ -24,7 +24,8 @@ public abstract class AbpResourceOwnerPasswordValidatorTestBase : AbpIdentitySer
         bool twoFactorEnabled,
         bool shouldChangePasswordOnNextLogin = false,
         bool addFailedAccess = false,
-        DateTimeOffset? lastPasswordChangeTime = null)
+        DateTimeOffset? lastPasswordChangeTime = null,
+        string linkedExternalLoginProvider = null)
     {
         return WithUnitOfWorkAsync(async serviceProvider =>
         {
@@ -36,6 +37,11 @@ public abstract class AbpResourceOwnerPasswordValidatorTestBase : AbpIdentitySer
             (await userManager.CreateAsync(user, Password)).CheckErrors();
             (await userManager.SetLockoutEnabledAsync(user, true)).CheckErrors();
             (await userManager.SetTwoFactorEnabledAsync(user, twoFactorEnabled)).CheckErrors();
+
+            if (linkedExternalLoginProvider != null)
+            {
+                (await userManager.AddLoginAsync(user, new UserLoginInfo(linkedExternalLoginProvider, UserName, linkedExternalLoginProvider))).CheckErrors();
+            }
 
             if (lastPasswordChangeTime.HasValue)
             {

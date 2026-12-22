@@ -31,4 +31,10 @@ public class IdentityServerSupportedLogin_NotAllowedUser_SharedUser_Tests : Iden
             options.UserSharingStrategy = TenantUserSharingStrategy.Shared;
         });
     }
+
+    [Fact]
+    public System.Threading.Tasks.Task Should_Explain_The_Rejection_With_The_Record_That_Is_Linked_To_The_Provider()
+    {
+        return Should_Explain_The_Rejection_With_The_Record_That_Is_Linked_To_The_Provider_Async();
+    }
 }
