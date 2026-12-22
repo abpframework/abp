@@ -7,6 +7,7 @@ using Microsoft.Extensions.Options;
 using NSubstitute;
 using System.Threading.Tasks;
 using Shouldly;
+using Volo.Abp.AspNetCore.Auditing;
 using Volo.Abp.Auditing;
 using Xunit;
 
@@ -42,6 +43,24 @@ public class AuditTestController_Tests : AspNetCoreMvcTestBase
     }
 
 
+    [Theory]
+    [InlineData("?userId=1&resetToken=secret&returnUrl=%2Fhome", "?userId=1&returnUrl=%2Fhome")]
+    [InlineData("?ResetToken=secret", "")]
+    [InlineData("?userId=1&email=a%40b.c", "?userId=1&email=a%40b.c")]
+    [InlineData("?reset%54oken=secret&userId=1", "?userId=1")]
+    [InlineData("?resetToken=a&userId=1&resetToken=b&resetToken", "?userId=1")]
+    public async Task Should_Remove_The_Excluded_Query_Parameters_From_The_Url(string query, string expectedQuery)
+    {
+        _options.IsEnabledForGetRequests = true;
+        var urlOptions = ServiceProvider.GetRequiredService<IOptions<AbpAspNetCoreAuditingUrlOptions>>().Value;
+        urlOptions.IncludeQuery = true;
+        urlOptions.ExcludedQueryParameters.Add("resetToken");
+
+        await GetResponseAsync("/api/audit-test/" + query);
+
+        await _auditingStore.Received().SaveAsync(Arg.Is<AuditLogInfo>(x => x.Url == "/api/audit-test/" + expectedQuery));
+    }
+
     [Fact]
     public async Task Should_Disable_AuditLog_For_Get_And_Head_Requests()
     {
@@ -50,6 +69,20 @@ public class AuditTestController_Tests : AspNetCoreMvcTestBase
         await _auditingStore.Received().DidNotReceive().SaveAsync(Arg.Any<AuditLogInfo>());
 
         using (var requestMessage = new HttpRequestMessage(HttpMethod.Head, "api/audit-test/audit-success"))
+        {
+            var response = await Client.SendAsync(requestMessage);
+            response.StatusCode.ShouldBe(System.Net.HttpStatusCode.OK);
+        }
+
+        await _auditingStore.Received().DidNotReceive().SaveAsync(Arg.Any<AuditLogInfo>());
+    }
+
+    [Fact]
+    public async Task Should_Disable_AuditLog_For_Query_Requests()
+    {
+        _options.IsEnabledForGetRequests = false;
+
+        using (var requestMessage = new HttpRequestMessage(new HttpMethod("QUERY"), "api/audit-test/audit-success"))
         {
             var response = await Client.SendAsync(requestMessage);
             response.StatusCode.ShouldBe(System.Net.HttpStatusCode.OK);

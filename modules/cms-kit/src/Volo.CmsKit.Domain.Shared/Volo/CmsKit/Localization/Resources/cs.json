@@ -23,6 +23,8 @@
     "CmsKit:Comments:0001": "Entitu {EntityType} nelze komentovat.",
     "CmsKit:Media:0001": "'{Name}' není platný název média.",
     "CmsKit:Media:0002": "Entita nemůže mít média.",
+    "CmsKit:Menu:0001": "Nabídka může mít nejvýše {MaxDepth} úrovní.",
+    "CmsKit:Menu:0002": "Položku nabídky nelze přesunout pod sebe ani pod některou ze svých podřízených položek.",
     "CmsKit:Page:0001": "Daná adresa URL ({Slug}) již existuje. Zkuste to s jinou adresou URL.",
     "CmsKit:Rating:0001": "Entitu {EntityType} nelze hodnotit.",
     "CmsKit:Reaction:0001": "Entita {EntityType} nemůže mít reakce.",
@@ -71,7 +73,7 @@
     "Menu:CMS": "CMS",
     "Menus": "Menu",
     "MenuDeletionConfirmationMessage": "Nabídka '{0}' bude smazána. Jsi si jistá?",
-    "MenuItemDeletionConfirmationMessage": "Opravdu chcete odstranit tuto položku nabídky?",
+    "MenuItemDeletionConfirmationMessage": "Opravdu chcete odstranit položku nabídky '{0}'?",
     "MenuItemMoveConfirmMessage": "Opravdu chcete přesunout '{0}' pod '{1}'?",
     "MenuItems": "Položky nabídky",
     "Message": "Zpráva",
@@ -280,6 +282,8 @@
     "AssignBlogPostsToOtherBlog": "Přiřaďte blogové příspěvky k jinému blogu",
     "SelectAnBlogToAssign": "Vyberte blog, ke kterému chcete přiřadit blogové příspěvky",
     "DeleteAllBlogPostsOfThisBlog": "Smazat všechny blogové příspěvky tohoto blogu",
-    "RequiredPermissionName": "Je vyžadováno oprávnění"
+    "RequiredPermissionName": "Je vyžadováno oprávnění",
+    "AllPosts": "Všechny příspěvky",
+    "IsReadOnly": "Pouze pro čtení"
   }
 }

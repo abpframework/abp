@@ -111,39 +111,119 @@ public class JQueryProxyScriptGenerator : IProxyScriptGenerator, ITransientDepen
         var versionParam = action.Parameters.FirstOrDefault(p => p.Name == "apiVersion" && p.BindingSourceId == ParameterBindingSources.Path) ??
                            action.Parameters.FirstOrDefault(p => p.Name == "api-version" && p.BindingSourceId == ParameterBindingSources.Query);
 
+        var urlParameters = action.Parameters;
         if (versionParam != null)
         {
             var version = FindBestApiVersion(action);
-            if (parameterList.Contains("api_version"))
+            var versionVariable = ProxyScriptingJsFuncHelper.GetParamNameInJsFunc(versionParam);
+            if (versionParam.Name == versionParam.NameOnMethod)
             {
-                script.AppendLine($"      var {ProxyScriptingJsFuncHelper.NormalizeJsVariableName(versionParam.Name)} = api_version ? api_version : '{version}';");
+                script.AppendLine($"      {versionVariable} = {versionVariable} ? {versionVariable} : '{version}';");
             }
             else
             {
-                var apiVersion = action.Parameters.FirstOrDefault(p =>
-                    p.BindingSourceId.IsIn(ParameterBindingSources.ModelBinding, ParameterBindingSources.Query) &&
-                    p.Name == "api-version");
-                if (apiVersion != null && parameterList.Contains(apiVersion.NameOnMethod))
-                {
-                    var apiVersionVariable = ProxyScriptingJsFuncHelper.GetParamNameInJsFunc(apiVersion);
-                    script.AppendLine($"      {apiVersionVariable} = {apiVersionVariable} ? {apiVersionVariable} : '{version}';");
-                }
+                // The version is read from the input DTO here, so the default goes to a local container
+                // to keep the caller's object (which may be a FormData) and the other arguments unchanged.
+                var container = GetUniqueJsVariableName(action, "apiVersionContainer");
+                var localVersionParam = CreateLocalVersionParameter(versionParam, container);
+                var versionProperty = ProxyScriptingJsFuncHelper.GetParamNameInJsFunc(localVersionParam).Substring(container.Length + 1);
+                script.AppendLine($"      var {container} = {{ {versionProperty}: {versionVariable} ? {versionVariable} : '{version}' }};");
+                urlParameters = action.Parameters.Select(p => p == versionParam ? localVersionParam : p).ToList();
             }
         }
 
         script.AppendLine("      return abp.ajax($.extend(true, {");
 
-        AddAjaxCallParameters(script, action);
+        AddAjaxCallParameters(script, action, urlParameters);
 
-        var ajaxParamsIsFromForm = action.Parameters.Any(x => x.BindingSourceId == ParameterBindingSources.Form);
-        var dataType = action.ReturnValue.Type == ReturnValueApiDescriptionModel.Create(typeof(string)).Type
-            ? "{ dataType: 'text' }, "
-            : string.Empty;
+        var hasFormFile = action.Parameters.Any(x => x.BindingSourceId == ParameterBindingSources.FormFile);
+        var ajaxParamsIsFromForm = !hasFormFile && action.Parameters.Any(x => x.BindingSourceId == ParameterBindingSources.Form);
+        var dataType = GetJQueryDataTypeAndAcceptOverride(action);
         script.AppendLine(ajaxParamsIsFromForm
             ? "      }, $.extend(true, {}, " + dataType + "{ contentType: 'application/x-www-form-urlencoded; charset=UTF-8' }, ajaxParams)));"
             : "      }, " + dataType + "ajaxParams));");
 
         script.AppendLine("    };");
+    }
+
+    private static string GetJQueryDataTypeAndAcceptOverride(ActionApiDescriptionModel action)
+    {
+        if (action.ReturnValue.IsRemoteStream)
+        {
+            return string.Empty;
+        }
+
+        var contentTypes = action.ReturnValue.ContentTypes;
+        var isStringReturn = action.ReturnValue.Type == ReturnValueApiDescriptionModel.Create(typeof(string)).Type;
+
+        if (contentTypes is { Count: > 0 })
+        {
+            var normalized = contentTypes.Select(NormalizeMediaType).ToList();
+
+            var firstJsonShaped = normalized.FirstOrDefault(IsJsonMediaType);
+            if (firstJsonShaped != null)
+            {
+                return "{ dataType: 'json', headers: { Accept: '" + firstJsonShaped + "' } }, ";
+            }
+
+            if (normalized.All(ct => ct.StartsWith("text/", StringComparison.OrdinalIgnoreCase)))
+            {
+                return "{ dataType: 'text', headers: { Accept: '" + normalized[0] + "' } }, ";
+            }
+
+            return "{ headers: { Accept: '" + normalized[0] + "' } }, ";
+        }
+
+        return isStringReturn ? "{ dataType: 'text' }, " : string.Empty;
+    }
+
+    private static bool IsJsonMediaType(string normalizedMediaType)
+    {
+        return normalizedMediaType.Equals("application/json", StringComparison.OrdinalIgnoreCase) ||
+               normalizedMediaType.Equals("text/json", StringComparison.OrdinalIgnoreCase) ||
+               normalizedMediaType.EndsWith("+json", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static string NormalizeMediaType(string mediaType)
+    {
+        if (string.IsNullOrWhiteSpace(mediaType))
+        {
+            return string.Empty;
+        }
+        var semi = mediaType.IndexOf(';');
+        return (semi < 0 ? mediaType : mediaType.Substring(0, semi)).Trim().ToLowerInvariant();
+    }
+
+    private static string GetUniqueJsVariableName(ActionApiDescriptionModel action, string name)
+    {
+        var usedNames = new HashSet<string>(action.Parameters
+            .Select(p => ProxyScriptingJsFuncHelper.NormalizeJsVariableName(p.NameOnMethod.ToCamelCase())))
+        {
+            "ajaxParams"
+        };
+
+        while (usedNames.Contains(name))
+        {
+            name += "_";
+        }
+
+        return name;
+    }
+
+    private static ParameterApiDescriptionModel CreateLocalVersionParameter(ParameterApiDescriptionModel versionParam, string container)
+    {
+        return new ParameterApiDescriptionModel
+        {
+            Name = versionParam.Name,
+            NameOnMethod = container,
+            JsonName = versionParam.JsonName,
+            Type = versionParam.Type,
+            TypeSimple = versionParam.TypeSimple,
+            IsOptional = versionParam.IsOptional,
+            DefaultValue = versionParam.DefaultValue,
+            ConstraintTypes = versionParam.ConstraintTypes,
+            BindingSourceId = versionParam.BindingSourceId
+        };
     }
 
     private static string FindBestApiVersion(ActionApiDescriptionModel action)
@@ -164,11 +244,11 @@ public class JQueryProxyScriptGenerator : IProxyScriptGenerator, ITransientDepen
         return action.SupportedVersions.Last(); //TODO: Ensure to get the latest version!
     }
 
-    private static void AddAjaxCallParameters(StringBuilder script, ActionApiDescriptionModel action)
+    private static void AddAjaxCallParameters(StringBuilder script, ActionApiDescriptionModel action, IList<ParameterApiDescriptionModel> urlParameters)
     {
         var httpMethod = action.HttpMethod?.ToUpperInvariant() ?? "POST";
 
-        script.AppendLine("        url: abp.appPath + '" + ProxyScriptingHelper.GenerateUrlWithParameters(action) + "',");
+        script.AppendLine("        url: abp.appPath + '" + ProxyScriptingHelper.GenerateUrlWithParameters(action, urlParameters) + "',");
         script.Append("        type: '" + httpMethod + "'");
 
         if (action.ReturnValue.Type == typeof(void).FullName)
@@ -182,6 +262,20 @@ public class JQueryProxyScriptGenerator : IProxyScriptGenerator, ITransientDepen
         {
             script.AppendLine(",");
             script.Append("        headers: " + headers);
+        }
+
+        var firstFileParam = action.Parameters.FirstOrDefault(p => p.BindingSourceId == ParameterBindingSources.FormFile);
+        if (firstFileParam != null)
+        {
+            var fileVar = ProxyScriptingJsFuncHelper.NormalizeJsVariableName(firstFileParam.NameOnMethod.ToCamelCase());
+            script.AppendLine(",");
+            script.Append("        data: " + fileVar + ",");
+            script.AppendLine();
+            script.Append("        processData: false,");
+            script.AppendLine();
+            script.Append("        contentType: false");
+            script.AppendLine();
+            return;
         }
 
         var body = ProxyScriptingHelper.GenerateBody(action);

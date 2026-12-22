@@ -4,7 +4,7 @@
     <Import Project="..\..\..\common.props" />
 
     <PropertyGroup>
-        <TargetFramework>net10.0</TargetFramework>
+        <TargetFramework>net11.0</TargetFramework>
         <Nullable>enable</Nullable>
         <WarningsAsErrors>Nullable</WarningsAsErrors>
         <AssemblyName>Volo.Abp.EntityFrameworkCore.Oracle</AssemblyName>
@@ -22,6 +22,10 @@
 
     <ItemGroup>
         <PackageReference Include="Oracle.EntityFrameworkCore" />
+        <!-- The provider has no EF Core 11 release yet and accepts only older EF Core versions.
+             Referencing EF Core directly makes this and the consuming projects use the EF Core version of ABP. -->
+        <PackageReference Include="Microsoft.EntityFrameworkCore" />
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
     </ItemGroup>
 
 </Project>

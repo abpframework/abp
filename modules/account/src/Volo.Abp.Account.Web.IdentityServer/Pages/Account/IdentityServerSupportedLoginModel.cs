@@ -157,8 +157,41 @@ public class IdentityServerSupportedLoginModel : LoginModel
             return Page();
         }
 
+        if (result is AbpSignInResult { IsExternalLoginPasswordChangeRequired: true })
+        {
+            Alerts.Warning(L["ExternalLoginPasswordChangeRequired"]);
+            return Page();
+        }
+
         if (result.IsNotAllowed)
         {
+            var notAllowedUser = await UserManager.FindSharedUserByNameAsync(LoginInput.UserNameOrEmailAddress) ??
+                                 await UserManager.FindSharedUserByEmailAsync(LoginInput.UserNameOrEmailAddress);
+            if (notAllowedUser != null)
+            {
+                using (CurrentTenant.Change(notAllowedUser.TenantId))
+                {
+                    await IdentityOptions.SetAsync();
+                    if (notAllowedUser.IsActive && await UserManager.IsLockedOutAsync(notAllowedUser))
+                    {
+                        Alerts.Warning(L["UserLockedOutMessage"]);
+                        return Page();
+                    }
+
+                    // The password is only checked if the password change is the reason of the rejection.
+                    // The user may be authenticated by an external login provider otherwise.
+                    if (notAllowedUser.IsActive &&
+                        await SignInManager.CanSignInAsync(notAllowedUser) &&
+                        (notAllowedUser.ShouldChangePasswordOnNextLogin ||
+                            await UserManager.ShouldPeriodicallyChangePasswordAsync(notAllowedUser)) &&
+                        !await UserManager.CheckPasswordAsync(notAllowedUser, LoginInput.Password))
+                    {
+                        Alerts.Danger(L["InvalidUserNameOrPassword"]);
+                        return Page();
+                    }
+                }
+            }
+
             Alerts.Warning(L["LoginIsNotAllowed"]);
             return Page();
         }
@@ -170,14 +203,17 @@ public class IdentityServerSupportedLoginModel : LoginModel
         }
 
         //TODO: Find a way of getting user's id from the logged in user and do not query it again like that!
-        var user = await UserManager.FindByNameAsync(LoginInput.UserNameOrEmailAddress) ??
-                   await UserManager.FindByEmailAsync(LoginInput.UserNameOrEmailAddress);
+        var user = await UserManager.FindSharedUserByNameAsync(LoginInput.UserNameOrEmailAddress) ??
+                   await UserManager.FindSharedUserByEmailAsync(LoginInput.UserNameOrEmailAddress);
 
         Debug.Assert(user != null, nameof(user) + " != null");
         await IdentityServerEvents.RaiseAsync(new UserLoginSuccessEvent(user.UserName, user.Id.ToString(), user.UserName)); //TODO: Use user's name once implemented
 
-        // Clear the dynamic claims cache.
-        await IdentityDynamicClaimsPrincipalContributorCache.ClearAsync(user.Id, user.TenantId);
+        // Clear the dynamic claims cache. A shared user's cache entry belongs to the user's tenant.
+        using (CurrentTenant.Change(user.TenantId))
+        {
+            await IdentityDynamicClaimsPrincipalContributorCache.ClearAsync(user.Id, user.TenantId);
+        }
 
         return await RedirectSafelyAsync(ReturnUrl, ReturnUrlHash);
     }

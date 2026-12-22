@@ -10,7 +10,8 @@
 //[doc-params]
 {
     "UI": ["MVC","Blazor","BlazorServer","BlazorWebApp","NG", "MAUIBlazor"],
-    "DB": ["EF","Mongo"]
+    "DB": ["EF","Mongo"],
+    "BlazorUI": ["Blazorise", "MudBlazor"]
 }
 ````
 
@@ -477,49 +478,43 @@ That's all! You can run the application and try to edit an author.
 
 ## The Author Management Page
 
-Run the following command line to create a new module, named `AuthorModule` in the root folder of the angular application:
+Run the following command line to create a new component, named `AuthorComponent` in the root folder of the angular application:
 
 ```bash
-yarn ng generate module author --module app --routing --route authors
+yarn ng generate component author --type=component
 ```
 
 This command should produce the following output:
 
 ```bash
-> yarn ng generate module author --module app --routing --route authors
+> yarn ng generate component author --type=component
 
-yarn run v1.19.1
-$ ng generate module author --module app --routing --route authors
-CREATE src/app/author/author-routing.module.ts (344 bytes)
-CREATE src/app/author/author.module.ts (349 bytes)
-CREATE src/app/author/author.component.html (21 bytes)
-CREATE src/app/author/author.component.spec.ts (628 bytes)
-CREATE src/app/author/author.component.ts (276 bytes)
+yarn run v1.22.22
+$ ng generate component author --type=component
 CREATE src/app/author/author.component.scss (0 bytes)
-UPDATE src/app/app-routing.module.ts (1396 bytes)
+CREATE src/app/author/author.component.spec.ts (595 bytes)
+CREATE src/app/author/author.component.ts (216 bytes)
+CREATE src/app/author/author.component.html (21 bytes)
 Done in 2.22s.
 ```
 
-### AuthorModule
+### Author Component
 
-Open the `/src/app/author/author.module.ts` and replace the content as shown below:
+Open the `/src/app/author/author.component.ts` and replace the content as shown below:
 
 ```js
-import { NgModule } from '@angular/core';
-import { SharedModule } from '../shared/shared.module';
-import { AuthorRoutingModule } from './author-routing.module';
-import { AuthorComponent } from './author.component';
+import { Component } from '@angular/core';
 import { NgbDatepickerModule } from '@ng-bootstrap/ng-bootstrap';
 
-@NgModule({
-  declarations: [AuthorComponent],
-  imports: [SharedModule, AuthorRoutingModule, NgbDatepickerModule],
+@Component({
+  selector: 'app-author',
+  templateUrl: './author.component.html',
+  styleUrls: ['./author.component.scss'],
+  imports: [NgbDatepickerModule],
 })
-export class AuthorModule {}
+export class AuthorComponent {}
 ```
 
-- Added the `SharedModule`. `SharedModule` exports some common modules needed to create user interfaces.
-- `SharedModule` already exports the `CommonModule`, so we've removed the `CommonModule`.
 - Added `NgbDatepickerModule` that will be used later on the author create and edit forms.
 
 ### Menu Definition
@@ -552,42 +547,51 @@ Open the `/src/app/route.provider.ts` and add `'BookStore.Books || BookStore.Aut
 The final `configureRoutes` function declaration should be following:
 
 ```js
-function configureRoutes(routes: RoutesService) {
-  return () => {
-    routes.add([
-      {
-        path: '/',
-        name: '::Menu:Home',
-        iconClass: 'fas fa-home',
-        order: 1,
-        layout: eLayoutType.application,
-      },
-      {
-        path: '/book-store',
-        name: '::Menu:BookStore',
-        iconClass: 'fas fa-book',
-        order: 2,
-        layout: eLayoutType.application,
-        requiredPolicy: 'BookStore.Books || BookStore.Authors',
-      },
-      {
-        path: '/books',
-        name: '::Menu:Books',
-        parentName: '::Menu:BookStore',
-        layout: eLayoutType.application,
-        requiredPolicy: 'BookStore.Books',
-      },
-      {
-        path: '/authors',
-        name: '::Menu:Authors',
-        parentName: '::Menu:BookStore',
-        layout: eLayoutType.application,
-        requiredPolicy: 'BookStore.Authors',
-      },
-    ]);
-  };
+function configureRoutes() {
+  const routes = inject(RoutesService);
+  routes.add([
+    {
+      path: '/',
+      name: '::Menu:Home',
+      iconClass: 'fas fa-home',
+      order: 1,
+      layout: eLayoutType.application,
+    },
+    {
+      path: '/book-store',
+      name: '::Menu:BookStore',
+      iconClass: 'fas fa-book',
+      order: 2,
+      layout: eLayoutType.application,
+      requiredPolicy: 'BookStore.Books || BookStore.Authors',
+    },
+    {
+      path: '/books',
+      name: '::Menu:Books',
+      parentName: '::Menu:BookStore',
+      layout: eLayoutType.application,
+      requiredPolicy: 'BookStore.Books',
+    },
+    {
+      path: '/authors',
+      name: '::Menu:Authors',
+      parentName: '::Menu:BookStore',
+      layout: eLayoutType.application,
+      requiredPolicy: 'BookStore.Authors',
+    },
+  ]);
 }
 ```
+
+Also add a route definition for the new component to the `src/app/app.routes.ts` file:
+
+````js
+{
+  path: 'authors',
+  loadComponent: () => import('./author/author.component').then(c => c.AuthorComponent),
+  canActivate: [authGuard, permissionGuard],
+},
+````
 
 ### Service Proxy Generation
 
@@ -608,27 +612,33 @@ This command generates the service proxy for the author service and the related 
 Open the `/src/app/author/author.component.ts` file and replace the content as below:
 
 ```js
-import { Component, OnInit, inject } from '@angular/core';
-import { ListService, PagedResultDto } from '@abp/ng.core';
-import { AuthorService, AuthorDto } from '@proxy/authors';
+import { Component, OnInit, inject, signal } from '@angular/core';
+import { CoreModule, ListService, PagedAndSortedResultRequestDto, PagedResultDto } from '@abp/ng.core';
+import { AuthorService, AuthorDto, GetAuthorListDto } from '../proxy/authors';
 import { FormGroup, FormBuilder, Validators } from '@angular/forms';
-import { NgbDateNativeAdapter, NgbDateAdapter } from '@ng-bootstrap/ng-bootstrap';
-import { ConfirmationService, Confirmation } from '@abp/ng.theme.shared';
+import {
+  NgbDateNativeAdapter,
+  NgbDateAdapter,
+  NgbDatepickerModule,
+  NgbDropdownModule,
+} from '@ng-bootstrap/ng-bootstrap';
+import { ConfirmationService, Confirmation, ThemeSharedModule } from '@abp/ng.theme.shared';
 
 @Component({
   selector: 'app-author',
   templateUrl: './author.component.html',
   styleUrls: ['./author.component.scss'],
+  imports: [CoreModule, ThemeSharedModule, NgbDatepickerModule, NgbDropdownModule],
   providers: [ListService, { provide: NgbDateAdapter, useClass: NgbDateNativeAdapter }],
 })
 export class AuthorComponent implements OnInit {
-  author = { items: [], totalCount: 0 } as PagedResultDto<AuthorDto>;
+  author = signal({ items: [], totalCount: 0 } as PagedResultDto<AuthorDto>);
 
-  isModalOpen = false;
+  isModalOpen = signal(false);
 
-  form: FormGroup;
+  form!: FormGroup;
 
-  selectedAuthor = {} as AuthorDto;
+  selectedAuthor = signal({} as AuthorDto);
 
   public readonly list = inject(ListService);
   private readonly authorService = inject(AuthorService);
@@ -636,36 +646,38 @@ export class AuthorComponent implements OnInit {
   private readonly confirmation = inject(ConfirmationService);
 
   ngOnInit(): void {
-    const authorStreamCreator = (query) => this.authorService.getList(query);
+    const authorStreamCreator = (query: GetAuthorListDto) => this.authorService.getList(query);
 
     this.list.hookToQuery(authorStreamCreator).subscribe((response) => {
-      this.author = response;
+      this.author.set(response);
     });
   }
 
   createAuthor() {
-    this.selectedAuthor = {} as AuthorDto;
+    this.selectedAuthor.set({} as AuthorDto);
     this.buildForm();
-    this.isModalOpen = true;
+    this.isModalOpen.set(true);
   }
 
   editAuthor(id: string) {
     this.authorService.get(id).subscribe((author) => {
-      this.selectedAuthor = author;
+      this.selectedAuthor.set(author);
       this.buildForm();
-      this.isModalOpen = true;
+      this.isModalOpen.set(true);
     });
   }
 
   buildForm() {
+    const selectedAuthor = this.selectedAuthor();
+
     this.form = this.fb.group({
-      name: [this.selectedAuthor.name || '', Validators.required],
+      name: [selectedAuthor.name || '', Validators.required],
       birthDate: [
-        this.selectedAuthor.birthDate ? new Date(this.selectedAuthor.birthDate) : null,
+        selectedAuthor.birthDate ? new Date(selectedAuthor.birthDate) : null,
         Validators.required,
       ],
       shortBio: [
-        this.selectedAuthor.shortBio ? this.selectedAuthor.shortBio : null,
+        selectedAuthor.shortBio ? selectedAuthor.shortBio : null,
         Validators.required,
       ],
     });
@@ -676,17 +688,19 @@ export class AuthorComponent implements OnInit {
       return;
     }
 
-    if (this.selectedAuthor.id) {
+    const selectedAuthor = this.selectedAuthor();
+
+    if (selectedAuthor.id) {
       this.authorService
-        .update(this.selectedAuthor.id, this.form.value)
+        .update(selectedAuthor.id, this.form.value)
         .subscribe(() => {
-          this.isModalOpen = false;
+          this.isModalOpen.set(false);
           this.form.reset();
           this.list.get();
         });
     } else {
       this.authorService.create(this.form.value).subscribe(() => {
-        this.isModalOpen = false;
+        this.isModalOpen.set(false);
         this.form.reset();
         this.list.get();
       });
@@ -726,7 +740,7 @@ Open the `/src/app/author/author.component.html` and replace the content as belo
     </div>
   </div>
   <div class="card-body">
-    <ngx-datatable [rows]="author.items" [count]="author.totalCount" [list]="list" default>
+    <ngx-datatable [rows]="author().items" [count]="author().totalCount" [list]="list" default>
       <ngx-datatable-column
         [name]="'::Actions' | abpLocalization"
         [maxWidth]="150"
@@ -753,20 +767,20 @@ Open the `/src/app/author/author.component.html` and replace the content as belo
           </div>
         </ng-template>
       </ngx-datatable-column>
-      <ngx-datatable-column [name]="'::Name' | abpLocalization" prop="name"></ngx-datatable-column>
+      <ngx-datatable-column [name]="'::Name' | abpLocalization" prop="name" />
       <ngx-datatable-column [name]="'::BirthDate' | abpLocalization">
         <ng-template let-row="row" ngx-datatable-cell-template>
           {%{{{ row.birthDate | date }}}%}
         </ng-template>
       </ngx-datatable-column>
-      <ngx-datatable-column [name]="'::ShortBio' | abpLocalization" prop="shortBio"></ngx-datatable-column>
+      <ngx-datatable-column [name]="'::ShortBio' | abpLocalization" prop="shortBio" />
     </ngx-datatable>
   </div>
 </div>
 
 <abp-modal [(visible)]="isModalOpen">
   <ng-template #abpHeader>
-    <h3>{%{{{ (selectedAuthor.id ? '::Edit' : '::NewAuthor') | abpLocalization }}}%}</h3>
+    <h3>{%{{{ (selectedAuthor().id ? '::Edit' : '::NewAuthor') | abpLocalization }}}%}</h3>
   </ng-template>
 
   <ng-template #abpBody>
@@ -816,6 +830,7 @@ This page uses some localization keys we need to declare. Open the `en.json` fil
 "Authors": "Authors",
 "AuthorDeletionConfirmationMessage": "Are you sure to delete the author '{0}'?",
 "BirthDate": "Birth date",
+"ShortBio": "Short bio",
 "NewAuthor": "New author"
 ````
 
@@ -842,6 +857,8 @@ That's all! This is a fully working CRUD page, you can create, edit and delete a
 ### Authors Razor Component
 
 Create a new Razor Component Page, `/Pages/Authors.razor`, in the {{ if UI == "BlazorServer" }}`Acme.BookStore.Blazor`{{ else if UI == "MAUIBlazor" }}`Acme.BookStore.MauiBlazor`{{ else }}`Acme.BookStore.Blazor.Client`{{ end }} project with the following content:
+
+{{if BlazorUI == "Blazorise"}}
 
 ````xml
 @page "/authors"
@@ -876,7 +893,7 @@ Create a new Razor Component Page, `/Pages/Authors.razor`, in the {{ if UI == "B
                   ShowPager="true"
                   PageSize="PageSize">
             <DataGridColumns>
-                <DataGridColumn Width="150px"
+                <DataGridColumn Width="Width.Px(150)"
                                 TItem="AuthorDto"
                                 Field="@nameof(AuthorDto.Id)"
                                 Sortable="false"
@@ -889,13 +906,13 @@ Create a new Razor Component Page, `/Pages/Authors.razor`, in the {{ if UI == "B
                             <DropdownMenu>
                                 @if (CanEditAuthor)
                                 {
-                                    <DropdownItem Clicked="() => OpenEditAuthorModal(context)">
+                                    <DropdownItem Clicked="() => OpenEditAuthorModal(context.Item)">
                                         @L["Edit"]
                                     </DropdownItem>
                                 }
                                 @if (CanDeleteAuthor)
                                 {
-                                    <DropdownItem Clicked="() => DeleteAuthorAsync(context)">
+                                    <DropdownItem Clicked="() => DeleteAuthorAsync(context.Item)">
                                         @L["Delete"]
                                     </DropdownItem>
                                 }
@@ -910,7 +927,7 @@ Create a new Razor Component Page, `/Pages/Authors.razor`, in the {{ if UI == "B
                                 Field="@nameof(AuthorDto.BirthDate)"
                                 Caption="@L["BirthDate"]">
                     <DisplayTemplate>
-                        @context.BirthDate.ToShortDateString()
+                        @context.Item.BirthDate.ToShortDateString()
                     </DisplayTemplate>
                 </DataGridColumn>
             </DataGridColumns>
@@ -918,9 +935,8 @@ Create a new Razor Component Page, `/Pages/Authors.razor`, in the {{ if UI == "B
     </CardBody>
 </Card>
 
-<Modal @ref="CreateAuthorModal">
-    <ModalBackdrop />
-    <ModalContent IsCentered="true">
+<Modal @ref="CreateAuthorModal" Centered="true">
+    <ModalContent>
         <Form>
             <ModalHeader>
                 <ModalTitle>@L["NewAuthor"]</ModalTitle>
@@ -931,25 +947,25 @@ Create a new Razor Component Page, `/Pages/Authors.razor`, in the {{ if UI == "B
                     <Validation MessageLocalizer="@LH.Localize">
                         <Field>
                             <FieldLabel>@L["Name"]</FieldLabel>
-                            <TextEdit @bind-Text="@NewAuthor.Name">
+                            <TextInput @bind-Value="@NewAuthor.Name">
                                 <Feedback>
                                     <ValidationError/>
                                 </Feedback>
-                            </TextEdit>
+                            </TextInput>
                         </Field>
                     </Validation>
                     <Field>
                         <FieldLabel>@L["BirthDate"]</FieldLabel>
-                        <DateEdit TValue="DateTime" @bind-Date="@NewAuthor.BirthDate"/>
+                        <DateInput TValue="DateTime" @bind-Value="@NewAuthor.BirthDate"/>
                     </Field>
                     <Validation MessageLocalizer="@LH.Localize">
                         <Field>
                             <FieldLabel>@L["ShortBio"]</FieldLabel>
-                            <MemoEdit Rows="5" @bind-Text="@NewAuthor.ShortBio">
+                            <MemoInput Rows="5" @bind-Value="@NewAuthor.ShortBio">
                                 <Feedback>
                                     <ValidationError/>
                                 </Feedback>
-                            </MemoEdit>
+                            </MemoInput>
                         </Field>
                     </Validation>
                 </Validations>
@@ -970,9 +986,8 @@ Create a new Razor Component Page, `/Pages/Authors.razor`, in the {{ if UI == "B
     </ModalContent>
 </Modal>
 
-<Modal @ref="EditAuthorModal">
-    <ModalBackdrop />
-    <ModalContent IsCentered="true">
+<Modal @ref="EditAuthorModal" Centered="true">
+    <ModalContent>
         <Form>
             <ModalHeader>
                         <ModalTitle>@EditingAuthor.Name</ModalTitle>
@@ -983,25 +998,25 @@ Create a new Razor Component Page, `/Pages/Authors.razor`, in the {{ if UI == "B
                     <Validation MessageLocalizer="@LH.Localize">
                         <Field>
                             <FieldLabel>@L["Name"]</FieldLabel>
-                            <TextEdit @bind-Text="@EditingAuthor.Name">
+                            <TextInput @bind-Value="@EditingAuthor.Name">
                                 <Feedback>
                                     <ValidationError/>
                                 </Feedback>
-                            </TextEdit>
+                            </TextInput>
                         </Field>
                     </Validation>
                     <Field>
                         <FieldLabel>@L["BirthDate"]</FieldLabel>
-                        <DateEdit TValue="DateTime" @bind-Date="@EditingAuthor.BirthDate"/>
+                        <DateInput TValue="DateTime" @bind-Value="@EditingAuthor.BirthDate"/>
                     </Field>
                     <Validation>
                         <Field>
                             <FieldLabel>@L["ShortBio"]</FieldLabel>
-                            <MemoEdit Rows="5" @bind-Text="@EditingAuthor.ShortBio">
+                            <MemoInput Rows="5" @bind-Value="@EditingAuthor.ShortBio">
                                 <Feedback>
                                     <ValidationError/>
                                 </Feedback>
-                            </MemoEdit>
+                            </MemoInput>
                         </Field>
                     </Validation>
                 </Validations>
@@ -1023,10 +1038,136 @@ Create a new Razor Component Page, `/Pages/Authors.razor`, in the {{ if UI == "B
 </Modal>
 ````
 
-* This code is similar to the `Books.razor`, except it doesn't inherit from the `AbpCrudPageBase`, but uses its own implementation.
+{{end}}
+
+{{if BlazorUI == "MudBlazor"}}
+
+````razor
+@page "/authors"
+@using Acme.BookStore.Authors
+@using Acme.BookStore.Localization
+@inherits BookStoreComponentBase
+@inject IAuthorAppService AuthorAppService
+
+<MudCard>
+    <MudCardHeader>
+        <CardHeaderContent>
+            <MudText Typo="Typo.h4">@L["Authors"]</MudText>
+        </CardHeaderContent>
+        <CardHeaderActions>
+            @if (CanCreateAuthor)
+            {
+                <MudButton Variant="Variant.Filled"
+                           Color="Color.Primary"
+                           OnClick="OpenCreateAuthorDialogAsync">
+                    @L["NewAuthor"]
+                </MudButton>
+            }
+        </CardHeaderActions>
+    </MudCardHeader>
+    <MudCardContent>
+        <MudDataGrid @ref="AuthorsGrid"
+                     T="AuthorDto"
+                     ServerData="OnDataGridReadAsync"
+                     RowsPerPage="@PageSize">
+            <Columns>
+                <TemplateColumn T="AuthorDto" Title="@L["Actions"]" Sortable="false">
+                    <CellTemplate>
+                        <MudMenu Icon="@Icons.Material.Filled.MoreVert"
+                                 AriaLabel="@L["Actions"]"
+                                 Dense="true">
+                            @if (CanEditAuthor)
+                            {
+                                <MudMenuItem OnClick="@(() => OpenEditAuthorDialogAsync(context.Item))">
+                                    @L["Edit"]
+                                </MudMenuItem>
+                            }
+                            @if (CanDeleteAuthor)
+                            {
+                                <MudMenuItem OnClick="@(() => DeleteAuthorAsync(context.Item))">
+                                    @L["Delete"]
+                                </MudMenuItem>
+                            }
+                        </MudMenu>
+                    </CellTemplate>
+                </TemplateColumn>
+                <PropertyColumn Property="x => x.Name" Title="@L["Name"]" />
+                <PropertyColumn Property="x => x.BirthDate" Title="@L["BirthDate"]">
+                    <CellTemplate>
+                        @context.Item.BirthDate.ToShortDateString()
+                    </CellTemplate>
+                </PropertyColumn>
+            </Columns>
+            <PagerContent>
+                <MudDataGridPager T="AuthorDto" PageSizeSelector="false" />
+            </PagerContent>
+        </MudDataGrid>
+    </MudCardContent>
+</MudCard>
+
+<MudDialog @ref="CreateAuthorDialog" Options="@(new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true })">
+    <TitleContent>
+        <MudText Typo="Typo.h6">@L["NewAuthor"]</MudText>
+    </TitleContent>
+    <DialogContent>
+        <MudForm @ref="@CreateFormRef" Model="@NewAuthor">
+            <MudStack Spacing="3">
+                <MudTextField @bind-Value="@NewAuthor.Name"
+                              Label="@L["Name"]"
+                              For="@(() => NewAuthor.Name)"
+                              Required="true" />
+                <MudDatePicker @bind-Date="@NewAuthorBirthDate"
+                               Label="@L["BirthDate"]" />
+                <MudTextField @bind-Value="@NewAuthor.ShortBio"
+                              Label="@L["ShortBio"]"
+                              Lines="5" />
+            </MudStack>
+        </MudForm>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="CloseCreateAuthorDialogAsync">@L["Cancel"]</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="CreateAuthorAsync">
+            @L["Save"]
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+<MudDialog @ref="EditAuthorDialog" Options="@(new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true })">
+    <TitleContent>
+        <MudText Typo="Typo.h6">@EditingAuthor.Name</MudText>
+    </TitleContent>
+    <DialogContent>
+        <MudForm @ref="@EditFormRef" Model="@EditingAuthor">
+            <MudStack Spacing="3">
+                <MudTextField @bind-Value="@EditingAuthor.Name"
+                              Label="@L["Name"]"
+                              For="@(() => EditingAuthor.Name)"
+                              Required="true" />
+                <MudDatePicker @bind-Date="@EditingAuthorBirthDate"
+                               Label="@L["BirthDate"]" />
+                <MudTextField @bind-Value="@EditingAuthor.ShortBio"
+                              Label="@L["ShortBio"]"
+                              Lines="5" />
+            </MudStack>
+        </MudForm>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="CloseEditAuthorDialogAsync">@L["Cancel"]</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="UpdateAuthorAsync">
+            @L["Save"]
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+````
+
+{{end}}
+
+* This code is similar to the `Books.razor`, except it doesn't inherit from the `AbpCrudPageBase`/`AbpMudCrudPageBase`, but uses its own implementation.
 * Injects the `IAuthorAppService` to consume the server side HTTP APIs from the UI. We can directly inject application service interfaces and use just like regular method calls by the help of [Dynamic C# HTTP API Client Proxy System](../../framework/api-development/dynamic-csharp-clients.md), which performs REST API calls for us. See the `Authors` class below to see the usage.
 
 Create a new code behind file, `Authors.razor.cs`, under the `Pages` folder, with the following content:
+
+{{if BlazorUI == "Blazorise"}}
 
 ````csharp
 using System;
@@ -1119,26 +1260,26 @@ public partial class Authors
         await InvokeAsync(StateHasChanged);
     }
 
-    private void OpenCreateAuthorModal()
+    private async Task OpenCreateAuthorModal()
     {
-        CreateValidationsRef.ClearAll();
+        await CreateValidationsRef.ClearAll();
         
         NewAuthor = new CreateAuthorDto();
-        CreateAuthorModal.Show();
+        await CreateAuthorModal.Show();
     }
 
-    private void CloseCreateAuthorModal()
+    private async Task CloseCreateAuthorModal()
     {
-        CreateAuthorModal.Hide();
+        await CreateAuthorModal.Hide();
     }
 
-    private void OpenEditAuthorModal(AuthorDto author)
+    private async Task OpenEditAuthorModal(AuthorDto author)
     {
-        EditValidationsRef.ClearAll();
+        await EditValidationsRef.ClearAll();
         
         EditingAuthorId = author.Id;
         EditingAuthor = ObjectMapper.Map<AuthorDto, UpdateAuthorDto>(author);
-        EditAuthorModal.Show();
+        await EditAuthorModal.Show();
     }
 
     private async Task DeleteAuthorAsync(AuthorDto author)
@@ -1160,9 +1301,9 @@ public partial class Authors
         }
     }
 
-    private void CloseEditAuthorModal()
+    private async Task CloseEditAuthorModal()
     {
-        EditAuthorModal.Hide();
+        await EditAuthorModal.Hide();
     }
 
     private async Task CreateAuthorAsync()
@@ -1173,7 +1314,7 @@ public partial class Authors
             {
                 await AuthorAppService.CreateAsync(NewAuthor);
                 await GetAuthorsAsync();
-                CreateAuthorModal.Hide();
+                await CreateAuthorModal.Hide();
             }
         }
         catch(Exception ex)
@@ -1190,7 +1331,7 @@ public partial class Authors
             {
                 await AuthorAppService.UpdateAsync(EditingAuthorId, EditingAuthor);
                 await GetAuthorsAsync();
-                EditAuthorModal.Hide();
+                await EditAuthorModal.Hide();
             }
         }
         catch(Exception ex)
@@ -1200,6 +1341,209 @@ public partial class Authors
     }
 }
 ````
+
+{{end}}
+
+{{if BlazorUI == "MudBlazor"}}
+
+````csharp
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using Acme.BookStore.Authors;
+using Acme.BookStore.Permissions;
+using Microsoft.AspNetCore.Authorization;
+using MudBlazor;
+using Volo.Abp.Application.Dtos;
+
+{{ if UI == "BlazorServer" }}namespace Acme.BookStore.Blazor.Pages;{{ else if UI == "MAUIBlazor" }}namespace Acme.BookStore.MauiBlazor.Pages;{{ else }}namespace Acme.BookStore.Blazor.Client.Pages;{{ end }}
+
+public partial class Authors
+{
+    private IReadOnlyList<AuthorDto> AuthorList { get; set; }
+
+    private int PageSize { get; } = LimitedResultRequestDto.DefaultMaxResultCount;
+    private int CurrentPage { get; set; }
+    private string CurrentSorting { get; set; }
+    private int TotalCount { get; set; }
+
+    private bool CanCreateAuthor { get; set; }
+    private bool CanEditAuthor { get; set; }
+    private bool CanDeleteAuthor { get; set; }
+
+    private CreateAuthorDto NewAuthor { get; set; }
+
+    private Guid EditingAuthorId { get; set; }
+    private UpdateAuthorDto EditingAuthor { get; set; }
+
+    private MudDataGrid<AuthorDto> AuthorsGrid { get; set; }
+
+    private MudDialog CreateAuthorDialog { get; set; }
+    private MudDialog EditAuthorDialog { get; set; }
+
+    private MudForm CreateFormRef;
+    private MudForm EditFormRef;
+
+    // MudDatePicker requires nullable DateTime, while AuthorDto.BirthDate is non-nullable.
+    // Bind to a nullable wrapper and sync back to the DTO before saving.
+    private DateTime? NewAuthorBirthDate
+    {
+        get => NewAuthor == null || NewAuthor.BirthDate == default ? null : NewAuthor.BirthDate;
+        set { if (NewAuthor != null && value.HasValue) NewAuthor.BirthDate = value.Value; }
+    }
+
+    private DateTime? EditingAuthorBirthDate
+    {
+        get => EditingAuthor?.BirthDate;
+        set { if (EditingAuthor != null && value.HasValue) EditingAuthor.BirthDate = value.Value; }
+    }
+
+    public Authors()
+    {
+        NewAuthor = new CreateAuthorDto();
+        EditingAuthor = new UpdateAuthorDto();
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await SetPermissionsAsync();
+        await GetAuthorsAsync();
+    }
+
+    private async Task SetPermissionsAsync()
+    {
+        CanCreateAuthor = await AuthorizationService
+            .IsGrantedAsync(BookStorePermissions.Authors.Create);
+
+        CanEditAuthor = await AuthorizationService
+            .IsGrantedAsync(BookStorePermissions.Authors.Edit);
+
+        CanDeleteAuthor = await AuthorizationService
+            .IsGrantedAsync(BookStorePermissions.Authors.Delete);
+    }
+
+    private async Task GetAuthorsAsync()
+    {
+        var result = await AuthorAppService.GetListAsync(
+            new GetAuthorListDto
+            {
+                MaxResultCount = PageSize,
+                SkipCount = CurrentPage * PageSize,
+                Sorting = CurrentSorting
+            }
+        );
+
+        AuthorList = result.Items;
+        TotalCount = (int)result.TotalCount;
+    }
+
+    private async Task<GridData<AuthorDto>> OnDataGridReadAsync(GridState<AuthorDto> state, CancellationToken cancellationToken = default)
+    {
+        CurrentSorting = state.SortDefinitions
+            .Where(s => !string.IsNullOrWhiteSpace(s.SortBy?.ToString()))
+            .Select(s => $"{s.SortBy}{(s.Descending ? " DESC" : "")}")
+            .JoinAsString(",");
+        CurrentPage = state.Page;
+
+        await GetAuthorsAsync();
+
+        return new GridData<AuthorDto> { Items = AuthorList, TotalItems = TotalCount };
+    }
+
+    private async Task OpenCreateAuthorDialogAsync()
+    {
+        NewAuthor = new CreateAuthorDto();
+        if (CreateFormRef != null) await CreateFormRef.ResetAsync();
+        await InvokeAsync(() => CreateAuthorDialog.ShowAsync());
+    }
+
+    private Task CloseCreateAuthorDialogAsync()
+    {
+        return InvokeAsync(() => CreateAuthorDialog.CloseAsync());
+    }
+
+    private async Task OpenEditAuthorDialogAsync(AuthorDto author)
+    {
+        EditingAuthorId = author.Id;
+        EditingAuthor = ObjectMapper.Map<AuthorDto, UpdateAuthorDto>(author);
+        if (EditFormRef != null) await EditFormRef.ResetAsync();
+        await InvokeAsync(() => EditAuthorDialog.ShowAsync());
+    }
+
+    private Task CloseEditAuthorDialogAsync()
+    {
+        return InvokeAsync(() => EditAuthorDialog.CloseAsync());
+    }
+
+    private async Task DeleteAuthorAsync(AuthorDto author)
+    {
+        try
+        {
+            var confirmMessage = L["AuthorDeletionConfirmationMessage", author.Name];
+            if (!await Message.Confirm(confirmMessage))
+            {
+                return;
+            }
+
+            await AuthorAppService.DeleteAsync(author.Id);
+
+            // Go back to the previous page if the deleted author was the only one on the current page
+            if (AuthorsGrid.CurrentPage > 0 && AuthorsGrid.ServerItems.Count() == 1)
+            {
+                await InvokeAsync(() => AuthorsGrid.NavigateTo(Page.Previous));
+            }
+            else
+            {
+                await InvokeAsync(() => AuthorsGrid.ReloadServerData());
+            }
+        }
+        catch(Exception ex)
+        {
+            await HandleErrorAsync(ex);
+        }
+    }
+
+    private async Task CreateAuthorAsync()
+    {
+        try
+        {
+            await CreateFormRef.ValidateAsync();
+            if (CreateFormRef.IsValid)
+            {
+                await AuthorAppService.CreateAsync(NewAuthor);
+                await InvokeAsync(() => AuthorsGrid.ReloadServerData());
+                await InvokeAsync(() => CreateAuthorDialog.CloseAsync());
+            }
+        }
+        catch(Exception ex)
+        {
+            await HandleErrorAsync(ex);
+        }
+    }
+
+    private async Task UpdateAuthorAsync()
+    {
+        try
+        {
+            await EditFormRef.ValidateAsync();
+            if (EditFormRef.IsValid)
+            {
+                await AuthorAppService.UpdateAsync(EditingAuthorId, EditingAuthor);
+                await InvokeAsync(() => AuthorsGrid.ReloadServerData());
+                await InvokeAsync(() => EditAuthorDialog.CloseAsync());
+            }
+        }
+        catch(Exception ex)
+        {
+            await HandleErrorAsync(ex);
+        }
+    }
+}
+````
+
+{{end}}
 
 This class typically defines the properties and methods used by the `Authors.razor` page.
 
@@ -1230,11 +1574,11 @@ public partial class AuthorDtoToUpdateAuthorDtoMapper : MapperBase<AuthorDto, Up
 Open the `BookStoreMenuContributor.cs` in the {{ if UI == "BlazorServer" }}`Acme.BookStore.Blazor`{{ else if UI == "MAUIBlazor" }}`Acme.BookStore.MauiBlazor`{{ else }}`Acme.BookStore.Blazor.Client`{{ end }} project and add the following code to the end of the `ConfigureMainMenuAsync` method:
 
 ````csharp
-context.Menu.AddItem(new ApplicationMenuItem(
-        "BooksStore.Authors",
-        l["Menu:Authors"],
-        url: "/authors"
-    ).RequirePermissions(BookStorePermissions.Books.Default));
+bookStoreMenu.AddItem(new ApplicationMenuItem(
+    "BooksStore.Authors",
+    l["Menu:Authors"],
+    url: "/authors"
+).RequirePermissions(BookStorePermissions.Authors.Default));
 ````
 
 ### Localizations

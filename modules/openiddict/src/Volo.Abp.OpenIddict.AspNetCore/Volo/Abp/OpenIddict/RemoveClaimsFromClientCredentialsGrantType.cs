@@ -16,7 +16,9 @@ public class RemoveClaimsFromClientCredentialsGrantType : IOpenIddictServerHandl
 
     public virtual ValueTask HandleAsync(OpenIddictServerEvents.ProcessSignInContext context)
     {
-        if (context.Request.IsClientCredentialsGrantType())
+        // grant_type is only validated by the token endpoint; other endpoints may receive it as an arbitrary parameter.
+        if (context.EndpointType == OpenIddictServerEndpointType.Token &&
+            context.Request.IsClientCredentialsGrantType())
         {
             if (context.Principal != null)
             {

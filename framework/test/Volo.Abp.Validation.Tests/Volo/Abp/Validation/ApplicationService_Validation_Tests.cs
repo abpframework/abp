@@ -108,6 +108,56 @@ public class ApplicationService_Validation_Tests : AbpIntegratedTest<Application
     }
 
     [Fact]
+    public async Task Should_Not_Work_With_Wrong_List_Input_After_Null_Item()
+    {
+        await Assert.ThrowsAsync<AbpValidationException>(async () =>
+            await _myAppService.MyMethod3(
+                new MyMethod3Input
+                {
+                    MyStringValue2 = "test 1",
+                    ListItems = new List<MyClassInList>
+                                {
+                                        null,
+                                        new MyClassInList {ValueInList = null}
+                                }
+                }));
+    }
+
+    [Fact]
+    public async Task Should_Not_Work_With_Wrong_Array_Input_After_Null_Item()
+    {
+        await Assert.ThrowsAsync<AbpValidationException>(async () =>
+            await _myAppService.MyMethod3(
+                new MyMethod3Input
+                {
+                    MyStringValue2 = "test 1",
+                    ArrayItems = new[]
+                                 {
+                                         new MyClassInList {ValueInList = "test"},
+                                         null,
+                                         new MyClassInList {ValueInList = null}
+                                 }
+                }));
+    }
+
+    [Fact]
+    public async Task Should_Work_With_Null_Item_Before_Right_List_Item()
+    {
+        var output = await _myAppService.MyMethod3(
+            new MyMethod3Input
+            {
+                MyStringValue2 = "test 1",
+                ListItems = new List<MyClassInList>
+                            {
+                                    null,
+                                    new MyClassInList {ValueInList = "test"}
+                            }
+            });
+
+        output.Result.ShouldBe(42);
+    }
+
+    [Fact]
     public async Task Should_Not_Work_If_Array_Is_Null()
     {
         await Assert.ThrowsAsync<AbpValidationException>(async () =>

@@ -1,71 +1,87 @@
 import {
   ABP,
-  CORE_OPTIONS,
   LocalizationPipe,
   RouterOutletComponent,
   RoutesService,
-  LocalizationService,
+  provideAbpCore,
+  withOptions,
+  RestService,
+  AbpApplicationConfigurationService,
+  ConfigStateService,
 } from '@abp/ng.core';
-import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { RouterModule } from '@angular/router';
-import { createRoutingFactory, SpectatorRouting } from '@ngneat/spectator/jest';
+import { By } from '@angular/platform-browser';
+import { createRoutingFactory, SpectatorRouting } from '@ngneat/spectator/vitest';
+import { of } from 'rxjs';
 import { BreadcrumbComponent, BreadcrumbItemsComponent } from '../components';
-import { OTHERS_GROUP } from '@abp/ng.core';
-import { SORT_COMPARE_FUNC } from '@abp/ng.core';
+import { setupComponentResources } from './utils';
 
 const mockRoutes: ABP.Route[] = [
   { name: '_::Identity', path: '/identity' },
   { name: '_::Users', path: '/identity/users', parentName: '_::Identity' },
 ];
 
-// Simple compare function that doesn't use inject()
-const simpleCompareFunc = (a: any, b: any) => {
-  const aNumber = a.order || 0;
-  const bNumber = b.order || 0;
-  return aNumber - bNumber;
-};
-
 describe('BreadcrumbComponent', () => {
   let spectator: SpectatorRouting<RouterOutletComponent>;
   let routes: RoutesService;
+  let consoleErrorSpy: ReturnType<typeof vi.spyOn>;
 
   const createRouting = createRoutingFactory({
     component: RouterOutletComponent,
     stubsEnabled: false,
     detectChanges: false,
+    imports: [
+      RouterModule,
+      LocalizationPipe,
+      BreadcrumbComponent,
+      BreadcrumbItemsComponent,
+    ],
     providers: [
-      provideHttpClient(),
-      provideHttpClientTesting(),
-      { 
-        provide: CORE_OPTIONS, 
-        useValue: {
+      provideAbpCore(
+        withOptions({
           environment: {
             apis: {
               default: {
                 url: 'http://localhost:4200',
               },
             },
+            application: {
+              name: 'TestApp',
+              baseUrl: 'http://localhost:4200',
+            },
           },
-        } 
-      },
-      RoutesService,
-      LocalizationService,
+          registerLocaleFn: () => Promise.resolve(),
+          skipGetAppConfiguration: true,
+          skipInitAuthService: true,
+        }),
+      ),
       {
-        provide: OTHERS_GROUP,
-        useValue: 'AbpUi::OthersGroup',
+        provide: RestService,
+        useValue: {
+          request: vi.fn(),
+          handleError: vi.fn(),
+        },
       },
       {
-        provide: SORT_COMPARE_FUNC,
-        useValue: simpleCompareFunc,
+        provide: AbpApplicationConfigurationService,
+        useValue: {
+          get: vi.fn(),
+        },
       },
-    ],
-    declarations: [],
-    imports: [
-      RouterModule,
-      LocalizationPipe,
-      BreadcrumbComponent,
-      BreadcrumbItemsComponent,
+      {
+        provide: ConfigStateService,
+        useValue: {
+          getOne: vi.fn(),
+          getAll: vi.fn(() => ({})),
+          getAll$: vi.fn(() => of({})),
+          getDeep: vi.fn(),
+          getDeep$: vi.fn(() => of(undefined)),
+          createOnUpdateStream: vi.fn(() => ({ 
+            subscribe: vi.fn(() => ({ unsubscribe: vi.fn() })) 
+          })),
+          refreshAppState: vi.fn(),
+        },
+      },
     ],
     routes: [
       {
@@ -85,9 +101,16 @@ describe('BreadcrumbComponent', () => {
     ],
   });
 
+  beforeAll(() => setupComponentResources('../components/breadcrumb', import.meta.url));
+
   beforeEach(() => {
+    consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     spectator = createRouting();
     routes = spectator.inject(RoutesService);
+  });
+
+  afterEach(() => {
+    consoleErrorSpy.mockRestore();
   });
 
   it('should create component', async () => {
@@ -102,5 +125,19 @@ describe('BreadcrumbComponent', () => {
     await spectator.router.navigateByUrl('/identity/users');
     spectator.detectChanges();
     expect(spectator.component).toBeTruthy();
+  });
+
+  it('should keep the path on segments so breadcrumbs render as links', async () => {
+    routes.add(mockRoutes);
+    await spectator.router.navigateByUrl('/identity/users');
+    spectator.detectChanges();
+
+    const breadcrumb = spectator.fixture.debugElement.query(By.directive(BreadcrumbComponent))
+      .componentInstance as BreadcrumbComponent;
+
+    expect(breadcrumb.segments().map(segment => segment.path)).toEqual([
+      '/identity',
+      '/identity/users',
+    ]);
   });
 });

@@ -1,7 +1,9 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -30,7 +32,9 @@ public class AspNetCoreAuditLogContributor : AuditLogContributor, ITransientDepe
             return;
         }
 
-        if (httpContext.WebSockets.IsWebSocketRequest)
+        // HttpContext.WebSockets writes to the feature collection on every read when the request has no
+        // websocket feature, which breaks other threads reading the same HttpContext (e.g. Blazor prerendering).
+        if (httpContext.Features.Get<IHttpWebSocketFeature>()?.IsWebSocketRequest == true)
         {
             return;
         }
@@ -110,9 +114,30 @@ public class AspNetCoreAuditLogContributor : AuditLogContributor, ITransientDepe
         
         if (options.Value.IncludeQuery)
         {
-            stringBuilder.Append(httpContext.Request.QueryString.ToString());
+            stringBuilder.Append(GetQueryString(httpContext.Request.QueryString, options.Value.ExcludedQueryParameters));
         }
         
         return stringBuilder.ToString();
+    }
+
+    protected virtual string GetQueryString(QueryString queryString, ICollection<string> excludedParameters)
+    {
+        if (!queryString.HasValue || excludedParameters.Count == 0)
+        {
+            return queryString.ToString();
+        }
+
+        // Only the excluded parameters are removed, the others are kept as they were sent.
+        var parameters = queryString.Value!.Substring(1).Split('&');
+        var includedParameters = parameters
+            .Where(parameter => !excludedParameters.Contains(Uri.UnescapeDataString(parameter.Split('=', 2)[0].Replace('+', ' '))))
+            .ToArray();
+
+        if (includedParameters.Length == parameters.Length)
+        {
+            return queryString.ToString();
+        }
+
+        return includedParameters.Length == 0 ? string.Empty : new QueryString("?" + string.Join("&", includedParameters)).ToString();
     }
 }

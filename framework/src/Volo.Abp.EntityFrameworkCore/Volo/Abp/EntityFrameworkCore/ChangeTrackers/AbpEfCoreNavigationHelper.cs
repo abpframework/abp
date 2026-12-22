@@ -83,7 +83,8 @@ public class AbpEfCoreNavigationHelper : ITransientDependency
                 abpEntityEntry.UpdateNavigation(entityEntry, navigationEntry);
             }
 
-            if (!abpEntityEntry.IsModified && (!checkEntityEntryState || IsEntityEntryChanged(entityEntry)))
+            // A principal without a navigation to the dependent has no navigation change to report.
+            if (navigationEntry != null && !abpEntityEntry.IsModified && (!checkEntityEntryState || IsEntityEntryChanged(entityEntry)))
             {
                 abpEntityEntry.IsModified = true;
                 DetectChanges(abpEntityEntry.EntityEntry, false);
@@ -128,7 +129,7 @@ public class AbpEfCoreNavigationHelper : ITransientDependency
                     abpEntityEntry.UpdateNavigation(entityEntry, navigationEntry);
                 }
 
-                if (!abpEntityEntry.IsModified  && (!checkEntityEntryState || IsEntityEntryChanged(entityEntry)))
+                if (navigationEntry != null && !abpEntityEntry.IsModified  && (!checkEntityEntryState || IsEntityEntryChanged(entityEntry)))
                 {
                     abpEntityEntry.IsModified = true;
                     DetectChanges(abpEntityEntry.EntityEntry, false);
@@ -222,9 +223,19 @@ public class AbpEfCoreNavigationHelper : ITransientDependency
         return null;
     }
 
-    public virtual void RemoveChangedEntityEntries()
+    public virtual void ResetChangedFlags()
     {
-        EntityEntries.RemoveAll(x => x.Value.IsModified);
+        foreach (var entry in EntityEntries.Values)
+        {
+            if (entry.IsModified)
+            {
+                entry.IsModified = false;
+                foreach (var navigation in entry.NavigationEntries)
+                {
+                    navigation.IsModified = false;
+                }
+            }
+        }
     }
 
     public virtual void Clear()

@@ -22,6 +22,8 @@
     "CmsKit:Comments:0001": "L'entità {EntityType} non è commentabile.",
     "CmsKit:Media:0001": "'{Name}' non è un nome di supporto valido.",
     "CmsKit:Media:0002": "L'entità non può avere media.",
+    "CmsKit:Menu:0001": "Un menu può avere al massimo {MaxDepth} livelli.",
+    "CmsKit:Menu:0002": "Una voce di menu non può essere spostata sotto se stessa o sotto una delle sue voci figlie.",
     "CmsKit:Page:0001": "L'URL fornito ({Slug}) esiste già. Prova con un URL diverso.",
     "CmsKit:Rating:0001": "L'entità {EntityType} non può essere valutata.",
     "CmsKit:Reaction:0001": "L'entità {EntityType} non può avere reazioni.",
@@ -59,7 +61,7 @@
     "Menu:CMS": "CMS",
     "Menus": "I menu",
     "MenuDeletionConfirmationMessage": "Il menu '{0}' sarà cancellato. Sei sicuro?",
-    "MenuItemDeletionConfirmationMessage": "Sei sicuro di cancellare questa voce dal menu?",
+    "MenuItemDeletionConfirmationMessage": "Sei sicuro di cancellare la voce di menu '{0}'?",
     "MenuItemMoveConfirmMessage": "Sei sicuro di voler spostare '{0}' sotto '{1}'?",
     "MenuItems": "Voci Menu",
     "Message": "Messaggio",
@@ -234,6 +236,8 @@
     "AssignBlogPostsToOtherBlog": "Assegna i post del blog ad un altro blog",
     "SelectAnBlogToAssign": "Seleziona un blog a cui assegnare i post del blog",
     "DeleteAllBlogPostsOfThisBlog": "Elimina tutti i post del blog di questo blog",
-    "RequiredPermissionName": "Nome del permesso richiesto"
+    "RequiredPermissionName": "Nome del permesso richiesto",
+    "AllPosts": "Tutti i post",
+    "IsReadOnly": "Sola lettura"
   }
 }

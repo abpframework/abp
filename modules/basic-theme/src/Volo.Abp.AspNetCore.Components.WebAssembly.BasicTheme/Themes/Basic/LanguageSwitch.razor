@@ -1,30 +1,42 @@
-﻿@using Volo.Abp.Localization
+@using Volo.Abp.Localization
 @using System.Globalization
 @using System.Collections.Immutable
 @using Volo.Abp.AspNetCore.Components.Web
+@using Volo.Abp.AspNetCore.Components.WebAssembly
+@using Volo.Abp.AspNetCore.Mvc.Client
 @inject ILanguageProvider LanguageProvider
 @inject IJSRuntime JsRuntime
 @inject ICookieService CookieService
+@inject NavigationManager NavigationManager
+@inject ICachedApplicationConfigurationClient ConfigurationClient
+@inject IRouteBasedCultureNavigationHelper CultureNavigationHelper
 @if (_otherLanguages != null && _otherLanguages.Any())
 {
-    <BarDropdown RightAligned="true">
-        <BarDropdownToggle>
+    <Dropdown EndAligned="true">
+        <DropdownToggle Color="Color.Default">
             @_currentLanguage.DisplayName
-        </BarDropdownToggle>
-        <BarDropdownMenu>
+        </DropdownToggle>
+        <DropdownMenu Style="@MenuStyle">
             @foreach (var language in _otherLanguages)
             {
-                <BarDropdownItem Clicked="() => ChangeLanguageAsync(language)">@language.DisplayName</BarDropdownItem>
+                <DropdownItem Clicked="() => ChangeLanguageAsync(language)">@language.DisplayName</DropdownItem>
             }
-        </BarDropdownMenu>
-    </BarDropdown>
+        </DropdownMenu>
+    </Dropdown>
 }
 @code {
     private IReadOnlyList<LanguageInfo> _otherLanguages;
     private LanguageInfo _currentLanguage;
+    private bool _useRouteBasedCulture;
+
+    // Blazorise's dropdown-menu-end sets right: 0, which wins over the computed left offset in an RTL layout
+    private static string MenuStyle => CultureHelper.IsRtl ? "right: auto" : null;
 
     protected override async Task OnInitializedAsync()
     {
+        var config = await ConfigurationClient.GetAsync();
+        _useRouteBasedCulture = config.Localization.UseRouteBasedCulture;
+
         var selectedLanguageName = await JsRuntime.InvokeAsync<string>(
             "localStorage.getItem",
             "Abp.SelectedLanguage"
@@ -57,6 +69,13 @@
 
     private async Task ChangeLanguageAsync(LanguageInfo language)
     {
+        if (_useRouteBasedCulture)
+        {
+            await CultureNavigationHelper.NavigateToNewCultureAsync(
+                NavigationManager, language, _otherLanguages.Append(_currentLanguage));
+            return;
+        }
+
         await JsRuntime.InvokeVoidAsync(
             "localStorage.setItem",
             "Abp.SelectedLanguage",

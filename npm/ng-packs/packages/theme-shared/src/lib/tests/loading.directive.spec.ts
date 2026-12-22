@@ -1,7 +1,8 @@
-import { SpectatorDirective, createDirectiveFactory } from '@ngneat/spectator/jest';
+import { Component } from '@angular/core';
+import { SpectatorDirective, createDirectiveFactory } from '@ngneat/spectator/vitest';
 import { LoadingDirective } from '../directives';
 import { LoadingComponent } from '../components';
-import { Component } from '@angular/core';
+import { setInputSignal } from './utils';
 
 @Component({
   selector: 'abp-dummy',
@@ -20,7 +21,7 @@ describe('LoadingDirective', () => {
 
   describe('default', () => {
     beforeEach(() => {
-      spectator = createDirective('<div [abpLoading]="loading">Testing Loading Directive</div>', {
+      spectator = createDirective('<div abpLoading>Testing Loading Directive</div>', {
         hostProps: { loading: true },
       });
     });
@@ -29,10 +30,11 @@ describe('LoadingDirective', () => {
       expect(spectator.directive).toBeTruthy();
     });
 
-    it('should handle loading input', () => {
-      spectator.setHostInput({ loading: false });
-      spectator.detectChanges();
+    it('should handle loading input', async () => {
+      setInputSignal(spectator.directive.loading, false);
+      await new Promise(resolve => setTimeout(resolve, 10));
       expect(spectator.directive).toBeTruthy();
+      expect(spectator.directive.loading()).toBe(false);
     });
   });
 
@@ -41,11 +43,15 @@ describe('LoadingDirective', () => {
 
     beforeEach(() => {
       spectator = createDirective(
-        '<div [abpLoading]="loading" [abpLoadingDelay]="delay" [abpLoadingTargetElement]="target">Testing Loading Directive</div>',
+        '<div abpLoading>Testing Loading Directive</div>',
         {
-          hostProps: { loading: true, target: mockTarget, delay: 0 },
+          detectChanges: false,
         },
       );
+      setInputSignal(spectator.directive.loading, true);
+      setInputSignal(spectator.directive.delay, 0);
+      setInputSignal(spectator.directive.targetElementInput, mockTarget);
+      spectator.detectChanges();
     });
 
     it('should create directive with custom target', () => {
@@ -53,26 +59,26 @@ describe('LoadingDirective', () => {
       expect(spectator.directive.targetElement).toBe(mockTarget);
     });
 
-    it('should handle delay input', () => {
-      spectator.setHostInput({ delay: 100 });
-      spectator.detectChanges();
+    it('should handle delay input', async () => {
+      setInputSignal(spectator.directive.delay, 100);
+      await new Promise(resolve => setTimeout(resolve, 10));
       expect(spectator.directive).toBeTruthy();
     });
 
-    it('should handle loading state changes', () => {
-      spectator.setHostInput({ loading: false });
-      spectator.detectChanges();
+    it('should handle loading state changes', async() => {
+      setInputSignal(spectator.directive.loading, false);
+      await new Promise(resolve => setTimeout(resolve, 10));
       expect(spectator.directive).toBeTruthy();
       
-      spectator.setHostInput({ loading: true });
-      spectator.detectChanges();
+      setInputSignal(spectator.directive.loading, true);
+      await new Promise(resolve => setTimeout(resolve, 10));
       expect(spectator.directive).toBeTruthy();
     });
   });
 
   describe('with a component selector', () => {
     beforeEach(() => {
-      spectator = createDirective('<abp-dummy [abpLoading]="loading"></abp-dummy>', {
+      spectator = createDirective('<abp-dummy abpLoading></abp-dummy>', {
         hostProps: { loading: true },
       });
     });

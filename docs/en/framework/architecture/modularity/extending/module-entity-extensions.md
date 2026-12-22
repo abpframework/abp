@@ -71,6 +71,8 @@ New properties also appear in the data table of the related page:
 
 `SocialSecurityNumber` column comes into the table. Next sections will explain the option to hide this column from the data table.
 
+Property values are shown as plain text in the data table. Use a custom column component if you need to render HTML.
+
 ## Property Options
 
 There are some options that you can configure while defining a new property.
@@ -273,6 +275,33 @@ property =>
 
 Use `property.UI.OnCreateForm` and `property.UI.OnEditForm` to control forms too. If a property is required, but not added to the create form, you definitely get a validation exception, so use this option carefully. But a required property may not be in the edit form if that's your requirement.
 
+### Conditional Availability
+
+An extension property can carry global-feature, tenant-feature and permission policies. Policy-aware object-extension consumers use this metadata to decide whether the property is available for the current application and user.
+
+The following example requires either of two permissions:
+
+````csharp
+property =>
+{
+    property.Policy.Permissions.PermissionNames =
+    [
+        "MyProject.Users.Manage",
+        "MyProject.Users.ManageExtendedProfile"
+    ];
+}
+````
+
+The available policy groups are:
+
+* `Policy.GlobalFeatures.Features` for application-wide global features.
+* `Policy.Features.Features` for the current tenant's features.
+* `Policy.Permissions.PermissionNames` for the current principal's permissions.
+
+`RequiresAll` is `false` by default for each group, so any configured name in that group is sufficient. Set the corresponding `RequiresAll` property to `true` to require every name. When more than one group is configured, every configured group must pass. An empty group imposes no restriction.
+
+These policies do not replace the `UI` and `Api` availability options. They add current feature and permission checks to consumers that evaluate extension-property policies.
+
 ### UI Order
 
 When you define a property, it appears on the data table, create and edit forms on the related UI page. However, you can control its order. Example:
@@ -310,7 +339,7 @@ property =>
 }
 ````
 
-In addition to the `property.Api.OnUpdate`, you can set `property.Api.OnCreate` and `property.Api.OnGet` for a fine control the API endpoint.
+In addition to the `property.Api.OnUpdate`, you can set `property.Api.OnCreate` and `property.Api.OnGet` for a fine control the API endpoint. A property that is not available on `OnGet` is not shown on the data table. For a lookup property, this also applies to its text property (`<PropertyName>_Text`).
 
 ## Special Types
 
@@ -512,6 +541,8 @@ Once you update your database, you will see that the `AbpUsers` table has the ne
 > If you first created a property without a database table field, then you later needed to move this property to  a database table field, it is suggested to execute an SQL command in your migration to copy the old values to the new field.
 >
 > However, if you don't make it, the ABP seamlessly manages it. It uses the new database field, but fallbacks to the `ExtraProperties` field if it is null. When you save the entity, it moves the value to the new field.
+
+> The MongoDB provider stores the extension properties as fields of the document. It can not store `DateTimeOffset` values there, so use `DateTime` for date properties if you are using MongoDB.
 
 See the [Extending Entities](./customizing-application-modules-extending-entities.md) document for more.
 

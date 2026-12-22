@@ -1,5 +1,9 @@
 import execa from 'execa';
 import fse from 'fs-extra';
+import { join } from 'path';
+
+const NG_PACKS_ROOT = join(__dirname, '..');
+const TSC_PATH = join(NG_PACKS_ROOT, 'node_modules/typescript/bin/tsc');
 
 class FileCopy {
   src: string;
@@ -22,6 +26,8 @@ const PACKAGE_TO_BUILD = 'schematics';
 const FILES_TO_COPY_AFTER_BUILD: (FileCopy | string)[] = [
   { src: 'src/commands/create-lib/schema.json', dest: 'commands/create-lib/schema.json' },
   { src: 'src/commands/change-theme/schema.json', dest: 'commands/change-theme/schema.json' },
+  { src: 'src/commands/ai-config/schema.json', dest: 'commands/ai-config/schema.json' },
+  { src: 'src/commands/ai-config/files', dest: 'commands/ai-config/files' },
   { src: 'src/commands/create-lib/files-package', dest: 'commands/create-lib/files-package' },
   { src: 'src/commands/create-lib/files-package-standalone', dest: 'commands/create-lib/files-package-standalone' },
   {
@@ -74,16 +80,16 @@ async function* copyPackageFiles(packageName: string) {
     await execa('yarn', ['install'], { stdout: 'inherit', cwd: `../packages/${PACKAGE_TO_BUILD}` });
 
     await execa(
-      'tsc',
+      TSC_PATH,
       [
         '-p',
-        `packages/${PACKAGE_TO_BUILD}/tsconfig.json`,
+        `packages/${PACKAGE_TO_BUILD}/tsconfig.lib.json`,
         '--outDir',
         `dist/packages/${PACKAGE_TO_BUILD}`,
       ],
       {
         stdout: 'inherit',
-        cwd: '../',
+        cwd: NG_PACKS_ROOT,
       },
     );
 

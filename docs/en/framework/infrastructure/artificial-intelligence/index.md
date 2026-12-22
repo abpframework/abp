@@ -1,7 +1,16 @@
+```json
+//[doc-seo]
+{
+    "Description": "Explore ABP Framework's AI integration, enabling seamless AI capabilities, workspace management, and reusable modules for .NET developers."
+}
+```
+
 # Artificial Intelligence (AI)
 ABP Framework provides integration for AI capabilities to your application by using Microsoft's popular AI libraries. The main purpose of this integration is to provide a consistent and easy way to use AI capabilities and manage different AI providers, models and configurations in a single application.
 
 ABP introduces a concept called **AI Workspace**. A workspace allows you to configure isolated AI configurations for a named scope. You can then resolve AI services for a specific workspace when you need to use them.
+
+If you want to see AI-assisted delivery used on a real application, take a look at [Hanova & Habitly](../../../samples/index.md#hanova--habitly), which were built with the ABP Studio AI Agent.
 
 > ABP Framework can work with any AI library or framework that supports .NET development. However, the AI integration features explained in the following documents provide a modular and standard way to work with AI, which allows ABP developers to create reusable modules and components with AI capabilities in a standard way.
 
@@ -31,3 +40,8 @@ Check the following documentation to learn how to use these libraries with the A
 - [ABP Microsoft.Agents.AI (Agent Framework) integration](./microsoft-agent-framework.md)
 - [ABP Microsoft.SemanticKernel integration](./microsoft-semantic-kernel.md)
 
+## Agent Tools
+
+ABP can turn the application services of your application into tools for AI agents. Each tool call is permission-checked, tenant-scoped, audited and subject to a per-tool policy. Any `IChatClient` can use the tools, and external agents can use them over the Model Context Protocol (MCP).
+
+See [Agent Tools](./agent-tools/index.md).

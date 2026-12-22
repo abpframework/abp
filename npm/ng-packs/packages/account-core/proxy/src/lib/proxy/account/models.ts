@@ -43,4 +43,5 @@ export interface UpdateProfileDto extends ExtensibleObject {
   surname?: string;
   phoneNumber?: string;
   concurrencyStamp?: string;
+  currentPassword?: string;
 }

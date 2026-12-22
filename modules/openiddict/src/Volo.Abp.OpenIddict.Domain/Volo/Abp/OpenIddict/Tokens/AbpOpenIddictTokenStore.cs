@@ -52,7 +52,8 @@ public class AbpOpenIddictTokenStore : AbpOpenIddictStoreBase<IOpenIddictTokenRe
     {
         Check.NotNull(token, nameof(token));
 
-        await Repository.InsertAsync(token.ToEntity(), autoSave: true, cancellationToken: cancellationToken);
+        var entity = await Repository.InsertAsync(token.ToEntity(), autoSave: true, cancellationToken: cancellationToken);
+        token.ConcurrencyStamp = entity.ConcurrencyStamp;
     }
 
     public virtual async ValueTask DeleteAsync(OpenIddictTokenModel token, CancellationToken cancellationToken)
@@ -451,11 +452,16 @@ public class AbpOpenIddictTokenStore : AbpOpenIddictStoreBase<IOpenIddictTokenRe
     {
         Check.NotNull(token, nameof(token));
 
-        var entity = await Repository.GetAsync(token.Id, cancellationToken: cancellationToken);
+        var entity = token.ToEntity(await Repository.GetAsync(token.Id, cancellationToken: cancellationToken));
+
+        // Check the stamp the token was read with, so a concurrent update or revoke is detected.
+        // Cached tokens written by an older version have no stamp.
+        entity.SetConcurrencyStampIfNotNull(token.ConcurrencyStamp);
 
         try
         {
-            await Repository.UpdateAsync(token.ToEntity(entity), autoSave: true, cancellationToken: cancellationToken);
+            await Repository.UpdateAsync(entity, autoSave: true, cancellationToken: cancellationToken);
+            token.ConcurrencyStamp = entity.ConcurrencyStamp;
         }
         catch (AbpDbConcurrencyException e)
         {

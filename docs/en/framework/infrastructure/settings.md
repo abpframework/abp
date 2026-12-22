@@ -185,9 +185,9 @@ public class MyService
         _encryptionService = encryptionService;
     }
 
-    public void EncryptValue(string plainText)
+    public void EncryptValue(SettingDefinition settingDefinition, string plainText)
     {
-        var ciphertext = _encryptionService.Encrypt(plainText);
+        var ciphertext = _encryptionService.Encrypt(settingDefinition, plainText);
     }
 }
 ````
@@ -256,6 +256,15 @@ While a setting value provider is free to use any source to get the setting valu
 `ISettingEncryptionService` is used to encrypt/decrypt setting values when `IsEncrypted` property of a setting definition was set to `true`.
 
 You can replace this service in the dependency injection system to customize the encryption/decryption process. Default implementation uses the `StringEncryptionService` which is implemented with the AES algorithm by default (see string [encryption document](./string-encryption.md) for more).
+
+If an encrypted setting value cannot be decrypted, the default service logs a warning and returns the original value. This behavior helps when an existing setting is changed from unencrypted to encrypted. Set `AbpSettingOptions.ReturnOriginalValueIfDecryptFailed` to `false` to return an empty string instead:
+
+````csharp
+Configure<AbpSettingOptions>(options =>
+{
+    options.ReturnOriginalValueIfDecryptFailed = false;
+});
+````
 
 ## Setting Management Module
 

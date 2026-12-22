@@ -22,6 +22,8 @@
     "CmsKit:Comments:0001": "L'entité {EntityType} ne peut pas être commentée.",
     "CmsKit:Media:0001": "«{Name}» n'est pas un nom de média valide.",
     "CmsKit:Media:0002": "L'entité ne peut pas avoir de média.",
+    "CmsKit:Menu:0001": "Un menu peut avoir au maximum {MaxDepth} niveaux.",
+    "CmsKit:Menu:0002": "Un élément de menu ne peut pas être déplacé sous lui-même ni sous l'un de ses enfants.",
     "CmsKit:Page:0001": "L'URL donnée ({Slug}) existe déjà. Veuillez essayer avec une URL différente.",
     "CmsKit:Rating:0001": "L'entité {EntityType} ne peut pas être notée.",
     "CmsKit:Reaction:0001": "L'entité {EntityType} ne peut pas avoir de réactions.",
@@ -59,7 +61,7 @@
     "Menu:CMS": "CMS",
     "Menus": "Menus",
     "MenuDeletionConfirmationMessage": "Le menu '{0}' sera supprimé. Es-tu sûr?",
-    "MenuItemDeletionConfirmationMessage": "Voulez-vous vraiment supprimer cet élément de menu ?",
+    "MenuItemDeletionConfirmationMessage": "Voulez-vous vraiment supprimer l'élément de menu « {0} » ?",
     "MenuItemMoveConfirmMessage": "Voulez-vous vraiment déplacer « {0} » sous « {1} » ?",
     "MenuItems": "Éléments de menu",
     "Message": "Message",
@@ -234,6 +236,8 @@
     "AssignBlogPostsToOtherBlog": "Attribuer des articles de blog à un autre blog",
     "SelectAnBlogToAssign": "Sélectionnez un blog à attribuer",
     "DeleteAllBlogPostsOfThisBlog": "Supprimer tous les articles de blog de ce blog",
-    "RequiredPermissionName": "Nom de permission requis"
+    "RequiredPermissionName": "Nom de permission requis",
+    "AllPosts": "Tous les messages",
+    "IsReadOnly": "Lecture seule"
   }
 }

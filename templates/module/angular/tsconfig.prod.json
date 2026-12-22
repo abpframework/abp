@@ -1,23 +1,28 @@
 {
   "compileOnSave": false,
   "compilerOptions": {
-    "baseUrl": "./",
     "outDir": "./dist/out-tsc",
     "sourceMap": true,
     "declaration": false,
-    "downlevelIteration": true,
     "experimentalDecorators": true,
-    "moduleResolution": "node",
+    "moduleResolution": "bundler",
     "importHelpers": true,
-    "target": "es2020",
-    "module": "esnext",
+    "target": "es2022",
+    "module": "ES2022",
     "esModuleInterop": true,
+    "skipLibCheck": true,
     "lib": [
       "es2020",
       "dom"
     ],
   },
   "angularCompilerOptions": {
-    "enableI18nLegacyMessageIdFormat": false
+    "extendedDiagnostics": {
+      "checks": {
+        "nullishCoalescingNotNullable": "suppress",
+        "optionalChainNotNullable": "suppress"
+      }
+    },
+    "strictTemplates": true
   }
 }

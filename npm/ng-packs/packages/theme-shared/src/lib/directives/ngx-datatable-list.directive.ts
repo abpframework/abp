@@ -1,7 +1,6 @@
 import {
   ChangeDetectorRef,
   Directive,
-  Input,
   OnChanges,
   OnInit,
   DoCheck,
@@ -10,8 +9,9 @@ import {
   DestroyRef,
   ViewContainerRef,
   Renderer2,
+  input,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { outputToObservable, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { distinctUntilChanged } from 'rxjs';
 import { DatatableComponent } from '@swimlane/ngx-datatable';
 import { ListService, LocalizationService } from '@abp/ng.core';
@@ -20,6 +20,7 @@ import {
   NGX_DATATABLE_MESSAGES,
 } from '../tokens/ngx-datatable-messages.token';
 import { SpinnerComponent } from '../components';
+import { setNgxDatatableInput } from './set-ngx-datatable-input';
 
 @Directive({
   // eslint-disable-next-line @angular-eslint/directive-selector
@@ -35,7 +36,7 @@ export class NgxDatatableListDirective implements OnChanges, OnInit, DoCheck {
   protected readonly viewContainerRef = inject(ViewContainerRef);
   protected readonly renderer = inject(Renderer2);
 
-  @Input() list!: ListService;
+  readonly list = input.required<ListService>();
 
   constructor() {
     this.setInitialValues();
@@ -57,37 +58,37 @@ export class NgxDatatableListDirective implements OnChanges, OnInit, DoCheck {
     if (!list.firstChange) return;
 
     const { maxResultCount, page } = list.currentValue;
-    this.table.limit = maxResultCount;
-    this.table.offset = page;
+    setNgxDatatableInput(this.table.limit, maxResultCount);
+    this.table.offset.set(page);
   }
 
   protected subscribeToRequestStatus() {
-    const requestStatus$ = this.list.requestStatus$.pipe(distinctUntilChanged());
+    const requestStatus$ = this.list().requestStatus$.pipe(distinctUntilChanged());
     const { emptyMessage, errorMessage } = this.ngxDatatableMessages || defaultNgxDatatableMessages;
 
     requestStatus$.subscribe(status => {
-      this.table.loadingIndicator = false;
+      setNgxDatatableInput(this.table.loadingIndicator, false);
 
       if (status === 'idle') {
         return;
       }
 
       if (status === 'loading') {
-        this.table.messages.emptyMessage = undefined;
-        this.table.loadingIndicator = true;
+        this.setEmptyMessage(undefined);
+        setNgxDatatableInput(this.table.loadingIndicator, true);
         this.cdRef.detectChanges();
         this.updateLoadingIndicator();
         return;
       }
 
       if (status === 'error') {
-        this.table.messages.emptyMessage = this.localizationService.instant(errorMessage);
+        this.setEmptyMessage(this.localizationService.instant(errorMessage));
         this.viewContainerRef.clear();
         this.cdRef.markForCheck();
       }
 
       if (status === 'success') {
-        this.table.messages.emptyMessage = this.localizationService.instant(emptyMessage);
+        this.setEmptyMessage(this.localizationService.instant(emptyMessage));
         this.viewContainerRef.clear();
       }
     });
@@ -113,7 +114,7 @@ export class NgxDatatableListDirective implements OnChanges, OnInit, DoCheck {
     const spinnerElement = spinnerRef.location.nativeElement;
 
     this.renderer.insertBefore(parent, spinnerElement, parent.firstChild);
-    
+
     const placeholderParent = placeholder?.parentNode as Element | null;
     if (placeholderParent) {
       this.renderer.removeChild(placeholderParent, placeholder);
@@ -121,71 +122,97 @@ export class NgxDatatableListDirective implements OnChanges, OnInit, DoCheck {
   }
 
   protected setInitialValues() {
-    this.table.externalPaging = true;
-    this.table.externalSorting = true;
+    setNgxDatatableInput(this.table.externalPaging, true);
+    setNgxDatatableInput(this.table.externalSorting, true);
 
     const { selectedMessage, totalMessage } =
       this.ngxDatatableMessages || defaultNgxDatatableMessages;
 
-    this.table.messages = {
+    setNgxDatatableInput(this.table.messages, {
       totalMessage: this.localizationService.instant(totalMessage),
       selectedMessage: this.localizationService.instant(selectedMessage),
-    };
+    });
   }
 
   protected subscribeToSort() {
-    this.table.sort
+    outputToObservable(this.table.sorts)
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(({ sorts: [{ prop, dir }] }) => {
-        if (prop === this.list.sortKey && this.list.sortOrder === 'desc') {
-          this.list.sortKey = '';
-          this.list.sortOrder = '';
-          this.table.sorts = [];
+      .subscribe(sorts => {
+        if (!sorts.length) {
+          return;
+        }
+
+        const { prop, dir } = sorts[0];
+        const list = this.list();
+        if (prop === list.sortKey && list.sortOrder === 'desc') {
+          list.sortKey = '';
+          list.sortOrder = '';
+          this.table.sorts.set([]);
           this.cdRef.detectChanges();
-        } else {
-          this.list.sortKey = prop;
-          this.list.sortOrder = dir;
+          return;
+        }
+
+        if (list.sortKey !== prop || list.sortOrder !== dir) {
+          list.sortKey = prop;
+          list.sortOrder = dir;
         }
       });
   }
 
   protected subscribeToPage() {
-    this.table.page.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(({ offset }) => {
-      this.setTablePage(offset);
-    });
+    outputToObservable(this.table.page)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(({ offset }) => {
+        this.setTablePage(offset);
+      });
   }
 
   protected subscribeToQuery() {
-    this.list.query$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
-      const offset = this.list.page;
-      if (this.table.offset !== offset) this.table.offset = offset;
-    });
+    this.list()
+      .query$.pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        const offset = this.list().page;
+        if (this.table.offset() !== offset) {
+          this.table.offset.set(offset);
+        }
+      });
   }
 
   protected setTablePage(pageNum: number) {
-    this.list.page = pageNum;
-    this.table.offset = pageNum;
+    this.list().page = pageNum;
+    this.table.offset.set(pageNum);
   }
 
   protected refreshPageIfDataExist() {
-    if (this.table.rows?.length < 1 && this.table.count > 0) {
-      let maxPage = Math.floor(Number(this.table.count / this.list.maxResultCount));
+    const rows = this.table.rows() ?? [];
+    const count = Number(this.table.count());
 
-      if (this.table.count < this.list.maxResultCount) {
+    if (rows.length < 1 && count > 0) {
+      const maxResultCount = this.list().maxResultCount;
+      let maxPage = Math.floor(count / maxResultCount);
+
+      if (count < maxResultCount) {
         this.setTablePage(0);
         return;
       }
 
-      if (this.table.count % this.list.maxResultCount === 0) {
+      if (count % maxResultCount === 0) {
         maxPage -= 1;
       }
 
-      if (this.list.page < maxPage) {
-        this.setTablePage(this.list.page);
+      if (this.list().page < maxPage) {
+        this.setTablePage(this.list().page);
         return;
       }
 
       this.setTablePage(maxPage);
     }
+  }
+
+  private setEmptyMessage(emptyMessage: string | undefined) {
+    setNgxDatatableInput(this.table.messages, {
+      ...this.table.messages(),
+      emptyMessage,
+    });
   }
 }

@@ -22,6 +22,8 @@
     "CmsKit:Comments:0001": "Entitet {EntityType} ne može se komentirati.",
     "CmsKit:Media:0001": "&#39;{Name}&#39; nije važeći naziv medija.",
     "CmsKit:Media:0002": "Entitet ne može imati medije.",
+    "CmsKit:Menu:0001": "Izbornik može imati najviše {MaxDepth} razina.",
+    "CmsKit:Menu:0002": "Stavka izbornika ne može se premjestiti ispod sebe ili ispod neke od svojih podređenih stavki.",
     "CmsKit:Page:0001": "Navedeni url ({Slug}) već postoji. Pokušajte s drugim url-om.",
     "CmsKit:Rating:0001": "Entitet {EntityType} ne može se ocijeniti.",
     "CmsKit:Reaction:0001": "Entitet {EntityType} ne može imati reakcije.",
@@ -59,7 +61,7 @@
     "Menu:CMS": "CMS",
     "Menus": "Izbornici",
     "MenuDeletionConfirmationMessage": "Izbornik &#39;{0}&#39; bit će izbrisan. Jesi li siguran?",
-    "MenuItemDeletionConfirmationMessage": "Jeste li sigurni da želite izbrisati ovu stavku izbornika?",
+    "MenuItemDeletionConfirmationMessage": "Jeste li sigurni da želite izbrisati stavku izbornika &#39;{0}&#39;?",
     "MenuItemMoveConfirmMessage": "Jeste li sigurni da želite premjestiti &#39;{0}&#39; ispod &#39;{1}&#39;?",
     "MenuItems": "Stavke izbornika",
     "Message": "Poruka",
@@ -234,6 +236,8 @@
     "AssignBlogPostsToOtherBlog": "Dodijelite postove na blogu drugom blogu",
     "SelectAnBlogToAssign": "Odaberite blog za dodjelu",
     "DeleteAllBlogPostsOfThisBlog": "Izbrišite sve postove na blogu",
-    "RequiredPermissionName": "Potrebno ime dozvole"
+    "RequiredPermissionName": "Potrebno ime dozvole",
+    "AllPosts": "Sve objave",
+    "IsReadOnly": "Samo za čitanje"
   }
 }

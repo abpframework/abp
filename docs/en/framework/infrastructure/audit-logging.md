@@ -44,11 +44,11 @@ Configure<AbpAuditingOptions>(options =>
 Here, a list of the options you can configure:
 
 * `IsEnabled` (default: `true`): A root switch to enable or disable the auditing system. Other options is not used if this value is `false`.
-* `HideErrors` (default: `true`): Audit log system hides and write regular [logs](../fundamentals/localization.md) if any error occurs while saving the audit log objects. If saving the audit logs is critical for your system, set this to `false` to throw exception in case of hiding the errors.
+* `HideErrors` (default: `true`): Audit log system hides and write regular [logs](../fundamentals/logging.md) if any error occurs while saving the audit log objects. If saving the audit logs is critical for your system, set this to `false` to throw exception in case of hiding the errors.
 * `IsEnabledForAnonymousUsers` (default: `true`): If you want to write audit logs only for the authenticated users, set this to `false`. If you save audit logs for anonymous users, you will see `null` for `UserId` values for these users.
 * `AlwaysLogOnException` (default: `true`): If you set to true, it always saves the audit log on an exception/error case without checking other options (except `IsEnabled`, which completely disables the audit logging).
-* `IsEnabledForIntegrationService` (default: `false`): Audit Logging is disabled for [integration services](../api-development/integration-services.md) by default. Set this property as `true` to enable it.
-* `IsEnabledForGetRequests` (default: `false`): HTTP GET requests should not make any change in the database normally and audit log system doesn't save audit log objects for GET request. Set this to `true` to enable it also for the GET requests.
+* `IsEnabledForIntegrationServices` (default: `false`): Audit Logging is disabled for [integration services](../api-development/integration-services.md) by default. Set this property as `true` to enable it.
+* `IsEnabledForGetRequests` (default: `false`): Safe HTTP methods (GET, HEAD and QUERY) should not make any change in the database normally and the audit log system doesn't save audit log objects for these requests. Set this to `true` to enable it also for the safe requests.
 * `DisableLogActionInfo` (default: `false`):If you set to true, Will no longer log `AuditLogActionInfo`.
 * `ApplicationName`: If multiple applications are saving audit logs into a single database, set this property to your application name, so you can distinguish the logs of different applications. If you don't set, it will set from the `IApplicationInfoAccessor.ApplicationName` value, which is the entry assembly name by default.
 * `IgnoredTypes`: A list of `Type`s to be ignored for audit logging. If this is an entity type, changes for this type of entities will not be saved. This list is also used while serializing the action parameters.
@@ -111,7 +111,9 @@ Configure<AbpAspNetCoreAuditingOptions>(options =>
 });
 ````
 
-`IgnoredUrls` is the only option. It is a list of ignored URLs prefixes. In the preceding example, all URLs starting with `/products` will be ignored for audit logging.
+`IgnoredUrls` is a list of ignored URLs prefixes. In the preceding example, all URLs starting with `/products` will be ignored for audit logging.
+
+`IgnoredHubTypes` is a list of ignored [SignalR](../real-time/signalr.md) hub types. The audited services called by these hubs are still audit logged.
 
 ## AbpAspNetCoreAuditingUrlOptions
 
@@ -129,6 +131,7 @@ Here, a list of the options you can configure:
 * `IncludeSchema` (default: `false`): If you set to true, it will include the schema in the URL.
 * `IncludeHost` (default: `false`): If you set to true, it will include the host in the URL.
 * `IncludeQuery` (default: `false`): If you set to true, it will include the query string in the URL.
+* `ExcludedQueryParameters` (default: empty): Names of the query string parameters that are removed from the URL when `IncludeQuery` is `true`, like the tokens of the links sent by email. The names are case insensitive.
 
 
 ## Enabling/Disabling Audit Logging for Services
@@ -164,6 +167,22 @@ public class HomeController : AbpController
     }
 }
 ````
+
+### Hiding Parameter Values
+
+An audited action writes its parameter values into the audit log. Use `[DisableAuditing]` on a parameter when its value is sensitive:
+
+````csharp
+public class HomeController : AbpController
+{
+    public async Task<ActionResult> SetConnectionString([DisableAuditing] string connectionString)
+    {
+        //...
+    }
+}
+````
+
+The action is still audit logged and the parameter name is still written, but its value is replaced with `null`.
 
 ### Enable/Disable for Application Services & Methods
 
@@ -309,7 +328,19 @@ An **audit log object** is created for each **web request** by default. An audit
 * **Exception**: An audit log object may contain zero or more exception. In this way, you can get a report of the failed requests.
 * **Comment**: An arbitrary string value to add custom messages to the audit log entry. An audit log object may contain zero or more comments.
 
+> When the [Audit Logging Module](../../modules/audit-logging.md) persists exceptions, it uses `AbpExceptionHandlingOptions` to convert them. `SendExceptionsDetailsToClients`, `SendStackTraceToClients` and `SendExceptionDataToClientTypes` therefore also control the exception details stored in audit logs, not only the details sent to clients. Review these options when audit logs may contain sensitive information. See the [Exception Handling](../fundamentals/exception-handling.md#abpexceptionhandlingoptions) document for configuration details.
+
 In addition to the standard properties explained above, `AuditLogInfo`, `AuditLogActionInfo` and `EntityChangeInfo` objects implement the `IHasExtraProperties` interface, so you can add custom properties to these objects.
+
+### Methods Returning IAsyncEnumerable
+
+A method returning `IAsyncEnumerable<T>` does its work when the returned sequence is enumerated. So, if such a method is audited, the method call and each enumeration of the returned sequence are recorded as separate actions:
+
+* The action of the method call is recorded like for other methods.
+* The action of an enumeration has the `AsyncEnumeration` extra property set to `true`, and its `ExecutionDuration` is the duration of the whole enumeration, regardless of the number of items. The exceptions and the entity changes during the enumeration are also recorded.
+* If there is no current audit log scope when the sequence is enumerated (for example, in a background job), the enumeration is saved as a separate audit log.
+
+A controller action is audited by the auditing action filter, which records the method call, while the returned sequence is enumerated after the action, when the result is written to the response. If the controller is intercepted by the auditing interceptor (for example, an application service exposed as an [Auto API Controller](../api-development/auto-controllers.md)), the enumeration is also recorded as an action of the audit log of the web request. Otherwise (for example, a controller derived from `AbpController`), only the method call is recorded.
 
 ## Audit Log Contributors
 

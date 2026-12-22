@@ -22,6 +22,8 @@
     "CmsKit:Comments:0001": "实体 {EntityType} 不可注释。",
     "CmsKit:Media:0001": "{Name}'不是有效的媒体名称。",
     "CmsKit:Media:0002": "实体不能拥有媒体。",
+    "CmsKit:Menu:0001": "菜单最多可以有 {MaxDepth} 级。",
+    "CmsKit:Menu:0002": "菜单项不能移动到自身或其子项下。",
     "CmsKit:Page:0001": "给定的网址 ({Slug}) 已经存在。请尝试使用其他网址。",
     "CmsKit:Rating:0001": "无法对实体 {EntityType} 进行评分。",
     "CmsKit:Reaction:0001": "实体 {EntityType} 不能有反应。",
@@ -59,7 +61,7 @@
     "Menu:CMS": "CMS",
     "Menus": "菜单",
     "MenuDeletionConfirmationMessage": "菜单\"{0}\"将被删除。你确定吗？",
-    "MenuItemDeletionConfirmationMessage": "确定要删除此菜单项吗？",
+    "MenuItemDeletionConfirmationMessage": "确定要删除菜单项\"{0}\"吗？",
     "MenuItemMoveConfirmMessage": "您确定要将\"{0}\"移到\"{1}\"下面吗？",
     "MenuItems": "菜单项目",
     "Message": "留言",
@@ -234,6 +236,8 @@
     "AssignBlogPostsToOtherBlog": "将博客文章分配给其他博客",
     "SelectAnBlogToAssign": "选择要分配的博客",
     "DeleteAllBlogPostsOfThisBlog": "删除此博客的所有博客文章",
-    "RequiredPermissionName": "所需权限名称"
+    "RequiredPermissionName": "所需权限名称",
+    "AllPosts": "所有帖子",
+    "IsReadOnly": "只读"
   }
 }

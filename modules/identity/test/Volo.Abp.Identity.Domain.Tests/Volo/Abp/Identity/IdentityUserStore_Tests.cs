@@ -1,6 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Security.Claims;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Identity;
 using Shouldly;
@@ -762,6 +764,171 @@ public class IdentityUserStore_Tests : AbpIdentityDomainTestBase
             await _identityUserStore.SetTokenAsync(user, "[AspNetUserStore]", "RecoveryCodes", "testKey;testKey2");
 
             (await _identityUserStore.RedeemCodeAsync(user, "testKey")).ShouldBeTrue();
+
+            await uow.CompleteAsync();
+        }
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(" ")]
+    public async Task RedeemCodeAsync_Should_Reject_Empty_Codes(string code)
+    {
+        using (var uow = _unitOfWorkManager.Begin())
+        {
+            var user = await _identityUserStore.FindByIdAsync(_testData.UserBobId.ToString());
+            await _identityUserStore.RemoveTokenAsync(user, "[AspNetUserStore]", "RecoveryCodes");
+            (await _identityUserStore.RedeemCodeAsync(user, code)).ShouldBeFalse();
+
+            await _identityUserStore.ReplaceCodesAsync(user, new[] { "valid-code" });
+            (await _identityUserStore.RedeemCodeAsync(user, code)).ShouldBeFalse();
+            (await _identityUserStore.RedeemCodeAsync(user, "valid-code")).ShouldBeTrue();
+            (await _identityUserStore.RedeemCodeAsync(user, "valid-code")).ShouldBeFalse();
+            (await _identityUserStore.RedeemCodeAsync(user, code)).ShouldBeFalse();
+
+            await _identityUserStore.ReplaceCodesAsync(user, new string[0]);
+            (await _identityUserStore.RedeemCodeAsync(user, code)).ShouldBeFalse();
+        }
+    }
+
+    [Fact]
+    public async Task AddOrUpdatePasskeyAsync()
+    {
+        using (var uow = _unitOfWorkManager.Begin())
+        {
+            var credentialId = (byte[]) [1, 2];
+            var user = await _identityUserStore.FindByIdAsync(_testData.UserBobId.ToString());
+            user.Passkeys.ShouldBeEmpty();
+
+            var passkey = new UserPasskeyInfo(credentialId, null!, default, 0, null, false, false, false, [], []);
+            await _identityUserStore.AddOrUpdatePasskeyAsync(user, passkey, CancellationToken.None);
+
+            user = await _identityUserStore.FindByIdAsync(_testData.UserBobId.ToString());
+            user.Passkeys.ShouldNotBeEmpty();
+            user.FindPasskey(credentialId).ShouldNotBeNull();
+
+            await uow.CompleteAsync();
+        }
+    }
+
+    [Fact]
+    public async Task AddOrUpdatePasskeyAsync_Should_Persist_Aaguid()
+    {
+        var credentialId = (byte[]) [3, 4];
+        var aaguid = new Guid("fbfc3007-154e-4ecc-8c0b-6e020557d7bd").ToByteArray(bigEndian: true);
+
+        using (var uow = _unitOfWorkManager.Begin())
+        {
+            var user = await _identityUserStore.FindByIdAsync(_testData.UserBobId.ToString());
+            var passkey = new UserPasskeyInfo(credentialId, null!, default, 0, null, false, false, false, [], [])
+            {
+                Aaguid = aaguid
+            };
+            await _identityUserStore.AddOrUpdatePasskeyAsync(user, passkey, CancellationToken.None);
+
+            await uow.CompleteAsync();
+        }
+
+        using (var uow = _unitOfWorkManager.Begin())
+        {
+            var user = await _identityUserStore.FindByIdAsync(_testData.UserBobId.ToString());
+            var passkey = await _identityUserStore.FindPasskeyAsync(user, credentialId, CancellationToken.None);
+            passkey.ShouldNotBeNull();
+            passkey.Aaguid.ShouldBe(aaguid);
+
+            passkey.Name = "My passkey";
+            passkey.Aaguid = null;
+            await _identityUserStore.AddOrUpdatePasskeyAsync(user, passkey, CancellationToken.None);
+
+            await uow.CompleteAsync();
+        }
+
+        using (var uow = _unitOfWorkManager.Begin())
+        {
+            var user = await _identityUserStore.FindByIdAsync(_testData.UserBobId.ToString());
+            var passkey = await _identityUserStore.FindPasskeyAsync(user, credentialId, CancellationToken.None);
+            passkey.ShouldNotBeNull();
+            passkey.Name.ShouldBe("My passkey");
+            passkey.Aaguid.ShouldBe(aaguid);
+
+            await uow.CompleteAsync();
+        }
+    }
+
+    [Fact]
+    public async Task GetPasskeysAsync()
+    {
+        using (var uow = _unitOfWorkManager.Begin())
+        {
+            var user = await _identityUserStore.FindByIdAsync(_testData.UserJohnId.ToString());
+            var passkeys = await _identityUserStore.GetPasskeysAsync(user, CancellationToken.None);
+            passkeys.Count.ShouldBe(2);
+
+            user = await _identityUserStore.FindByIdAsync(_testData.UserBobId.ToString());
+            passkeys = await _identityUserStore.GetPasskeysAsync(user, CancellationToken.None);
+            passkeys.ShouldBeEmpty();
+
+            await uow.CompleteAsync();
+        }
+    }
+
+    [Fact]
+    public async Task FindByPasskeyIdAsync()
+    {
+        using (var uow = _unitOfWorkManager.Begin())
+        {
+            var user = await _identityUserStore.FindByPasskeyIdAsync(_testData.PasskeyCredentialId1, CancellationToken.None);
+            user.ShouldNotBeNull();
+            user.Id.ShouldBe(_testData.UserJohnId);
+
+            user = await _identityUserStore.FindByPasskeyIdAsync(_testData.PasskeyCredentialId2, CancellationToken.None);
+            user.ShouldNotBeNull();
+            user.Id.ShouldBe(_testData.UserJohnId);
+
+            user = await _identityUserStore.FindByPasskeyIdAsync(_testData.PasskeyCredentialId3, CancellationToken.None);
+            user.ShouldNotBeNull();
+            user.Id.ShouldBe(_testData.UserNeoId);
+
+            await uow.CompleteAsync();
+        }
+    }
+
+    [Fact]
+    public async Task FindPasskeyAsync()
+    {
+        using (var uow = _unitOfWorkManager.Begin())
+        {
+            var user = await _identityUserStore.FindByIdAsync(_testData.UserJohnId.ToString());
+            var passkey = await _identityUserStore.FindPasskeyAsync(user, _testData.PasskeyCredentialId1, CancellationToken.None);
+            passkey.ShouldNotBeNull();
+            passkey.CredentialId.ShouldBe(_testData.PasskeyCredentialId1);
+
+            passkey = await _identityUserStore.FindPasskeyAsync(user, _testData.PasskeyCredentialId2, CancellationToken.None);
+            passkey.ShouldNotBeNull();
+            passkey.CredentialId.ShouldBe(_testData.PasskeyCredentialId2);
+
+            passkey = await _identityUserStore.FindPasskeyAsync(user, _testData.PasskeyCredentialId3, CancellationToken.None);
+            passkey.ShouldBeNull();
+
+            await uow.CompleteAsync();
+        }
+    }
+
+    [Fact]
+    public async Task RemovePasskeyAsync()
+    {
+        using (var uow = _unitOfWorkManager.Begin())
+        {
+            var user = await _identityUserStore.FindByIdAsync(_testData.UserJohnId.ToString());
+            user.Passkeys.Count.ShouldBe(2);
+
+            var credentialId = user.Passkeys.First().CredentialId;
+
+            await _identityUserStore.RemovePasskeyAsync(user, credentialId, CancellationToken.None);
+
+            user = await _identityUserStore.FindByIdAsync(_testData.UserJohnId.ToString());
+            user.Passkeys.Count.ShouldBe(1);
+            user.FindPasskey(credentialId).ShouldBeNull();
 
             await uow.CompleteAsync();
         }

@@ -10,11 +10,25 @@
 ````json
 //[doc-params]
 {
-    "UI": ["Blazor", "BlazorServer"]
+    "UI": ["Blazor", "BlazorServer"],
+    "BlazorUI": ["Blazorise", "MudBlazor"]
 }
 ````
 
 LeptonX theme is implemented and ready to use with ABP. No custom implementation is needed for Blazor Server & WebAssembly.
+
+{{if BlazorUI == "MudBlazor"}}
+
+> **MudBlazor Variant** — When the `--blazor-ui-library mudblazor` option is used, the LeptonX theme ships as a MudBlazor variant. Replace `LeptonXTheme` with `MudBlazorLeptonXTheme` everywhere in this document (package names, module type names and namespaces). The installation steps, layout customization API and override mechanism are the same; only the package and namespace prefix change. Component implementations use MudBlazor primitives (`MudAppBar`, `MudDrawer`, `MudNavLink`, `MudMenu`, etc.) instead of Blazorise components.
+>
+> Concrete package names you will see when using the MudBlazor variant:
+>
+> * `Volo.Abp.AspNetCore.Components.{Server,WebAssembly}.MudBlazorLeptonXTheme`
+> * `Volo.Abp.AspNetCore.Components.{Server,WebAssembly}.MudBlazorLeptonXTheme.Bundling`
+> * Module types: `Abp{...}MudBlazorLeptonXThemeModule`, `Abp{...}MudBlazorLeptonXThemeBundlingModule`
+> * Layout components live under `Volo.Abp.AspNetCore.Components.{Web,Server,WebAssembly}.MudBlazorLeptonXTheme.Components.ApplicationLayout` (with `SideMenu`, `TopMenu`, and `PublicWebsiteLayout` sub-namespaces).
+
+{{end}}
 
 ## Installation
 
@@ -369,19 +383,17 @@ You can add a new `LeptonXFooter.razor` file and override the `Footer` component
 <div class="lpx-footbar-container">
     <div class="lpx-footbar">
         <div class="lpx-footbar-copyright">
-            <span>@DateTime.UtcNow.Year©</span>
-            <a href="https://leptontheme.com/" target="_blank">Lepton ThemeXXX</a>
-            <span>by</span>
-            <a href="https://volosoft.com/" target="_blank">Volosoft</a>
+            <span>@DateTime.UtcNow.Year © MyProjectName</span>
         </div>
         <div class="lpx-footbar-solo-links">
-            <a href="#">About</a>
-            <a href="#">Privacy</a>
-            <a href="#">Contact</a>
+            <a href="/PrivacyPolicy">Privacy</a>
+            <a href="/CookiePolicy">Cookie Policy</a>
         </div>
     </div>
 </div>
 ```
+
+Only include footer links that point at real pages in your solution (for example `/PrivacyPolicy` and `/CookiePolicy` when those pages exist). Do not use placeholder `href="#"` links.
 
 If you are using **Top Menu Layout**, then you can change the namespace as follows:
 

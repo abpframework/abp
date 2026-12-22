@@ -28,7 +28,7 @@
                     <div class="card-body">
                         <div class="text-center">
                             <div class="position-relative d-inline-block">
-                                <img gravatar-email="@Model.User.Email" default-image="Identicon" id="profile-photo" class="post-member-img rounded-circle d-block mx-auto" />
+                                <img gravatar-hash="@Model.User.EmailHash" default-image="Identicon" id="profile-photo" class="post-member-img rounded-circle d-block mx-auto" />
                             </div>
                         </div>
                         <div class="d-inline-block align-top text-left ml-3">
@@ -118,7 +118,7 @@
                                         <div class="post-type-cont" style="text-align: center;">
 
                                             <a href="@Model.GetMemberProfileUrl(Model.User)" class="text-decoration-none">
-                                                <img gravatar-email="@Model.User.Email" default-image="Identicon" id="gravatar" class="post-member-img rounded-circle d-block"/>
+                                                <img gravatar-hash="@Model.User.EmailHash" default-image="Identicon" id="gravatar" class="post-member-img rounded-circle d-block"/>
                                             </a>
                                         </div>
 
@@ -207,7 +207,7 @@
                                     <div class="post-type-cont">
 
                                         <a href="@Model.GetMemberProfileUrl(Model.User)" class="text-decoration-none">
-                                            <img gravatar-email="@Model.User.Email" default-image="Identicon" class="post-member-img rounded-circle d-block"/>
+                                            <img gravatar-hash="@Model.User.EmailHash" default-image="Identicon" class="post-member-img rounded-circle d-block"/>
                                         </a>
                                     </div>
                                     <div class="post-detail-cont">

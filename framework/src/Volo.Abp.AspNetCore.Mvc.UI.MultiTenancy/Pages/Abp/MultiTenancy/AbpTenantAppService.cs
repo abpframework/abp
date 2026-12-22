@@ -19,6 +19,12 @@ public class AbpTenantAppService : ApplicationService, IAbpTenantAppService
 
     public virtual async Task<FindTenantResultDto> FindTenantByNameAsync(string name)
     {
+        // Anonymous callers choose the name; bound it before normalizing, like the tenant resolvers do.
+        if (name.IsNullOrEmpty() || name.Length > TenantConfigurationProvider.MaxTenantNameLength)
+        {
+            return new FindTenantResultDto { Success = false };
+        }
+
         var tenant = await TenantStore.FindAsync(TenantNormalizer.NormalizeName(name)!);
 
         if (tenant == null)

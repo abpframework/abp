@@ -25,7 +25,7 @@ public class EfCoreIdentityUserRepository : EfCoreRepository<IIdentityDbContext,
         bool includeDetails = true,
         CancellationToken cancellationToken = default)
     {
-        return await (await GetDbSetAsync())
+        return await (await GetQueryableAsync())
             .IncludeDetails(includeDetails)
             .OrderBy(x => x.Id)
             .FirstOrDefaultAsync(
@@ -40,10 +40,16 @@ public class EfCoreIdentityUserRepository : EfCoreRepository<IIdentityDbContext,
     {
         var dbContext = await GetDbContextAsync();
         var query = from userRole in dbContext.Set<IdentityUserRole>()
+                    join user in dbContext.Users on userRole.UserId equals user.Id
                     join role in dbContext.Roles on userRole.RoleId equals role.Id
                     where userRole.UserId == id
                     select role.Name;
-        var organizationUnitIds = dbContext.Set<IdentityUserOrganizationUnit>().Where(q => q.UserId == id).Select(q => q.OrganizationUnitId).ToArray();
+        var organizationUnitIds = await (
+            from userOu in dbContext.Set<IdentityUserOrganizationUnit>()
+            join user in dbContext.Users on userOu.UserId equals user.Id
+            where userOu.UserId == id
+            select userOu.OrganizationUnitId
+        ).ToArrayAsync(GetCancellationToken(cancellationToken));
 
         var organizationRoleIds = await (
             from ouRole in dbContext.Set<OrganizationUnitRole>()
@@ -63,6 +69,7 @@ public class EfCoreIdentityUserRepository : EfCoreRepository<IIdentityDbContext,
     {
         var dbContext = await GetDbContextAsync();
         var userRoles = await (from userRole in dbContext.Set<IdentityUserRole>()
+                               join user in dbContext.Users on userRole.UserId equals user.Id
                                join role in dbContext.Roles on userRole.RoleId equals role.Id
                                where userIds.Contains(userRole.UserId)
                                group new {
@@ -77,7 +84,9 @@ public class EfCoreIdentityUserRepository : EfCoreRepository<IIdentityDbContext,
                                }).ToListAsync(cancellationToken: cancellationToken);
 
         var orgUnitRoles = await (from userOu in dbContext.Set<IdentityUserOrganizationUnit>()
-                                  join roleOu in dbContext.Set<OrganizationUnitRole>() on userOu.OrganizationUnitId equals roleOu.OrganizationUnitId
+                                  join user in dbContext.Users on userOu.UserId equals user.Id
+                                  join ou in dbContext.OrganizationUnits on userOu.OrganizationUnitId equals ou.Id
+                                  join roleOu in dbContext.Set<OrganizationUnitRole>() on ou.Id equals roleOu.OrganizationUnitId
                                   join role in dbContext.Roles on roleOu.RoleId equals role.Id
                                   where userIds.Contains(userOu.UserId)
                                   group new {
@@ -94,12 +103,22 @@ public class EfCoreIdentityUserRepository : EfCoreRepository<IIdentityDbContext,
         return userRoles.Concat(orgUnitRoles).GroupBy(x => x.Id).Select(x => new IdentityUserIdWithRoleNames { Id = x.Key, RoleNames = x.SelectMany(y => y.RoleNames).Distinct().ToArray() }).ToList();
     }
 
+    public virtual async Task<IdentityUser> FindByPasskeyIdAsync(byte[] credentialId, bool includeDetails = true, CancellationToken cancellationToken = default)
+    {
+        return await (await GetQueryableAsync())
+            .IncludeDetails(includeDetails)
+            .Where(u => u.Passkeys.Any(x => x.CredentialId.SequenceEqual(credentialId)))
+            .OrderBy(x => x.Id)
+            .FirstOrDefaultAsync(GetCancellationToken(cancellationToken));
+    }
+
     public virtual async Task<List<string>> GetRoleNamesInOrganizationUnitAsync(
         Guid id,
         CancellationToken cancellationToken = default)
     {
         var dbContext = await GetDbContextAsync();
         var query = from userOu in dbContext.Set<IdentityUserOrganizationUnit>()
+                    join user in dbContext.Users on userOu.UserId equals user.Id
                     join roleOu in dbContext.Set<OrganizationUnitRole>() on userOu.OrganizationUnitId equals roleOu.OrganizationUnitId
                     join ou in dbContext.Set<OrganizationUnit>() on roleOu.OrganizationUnitId equals ou.Id
                     join userOuRoles in dbContext.Roles on roleOu.RoleId equals userOuRoles.Id
@@ -117,7 +136,7 @@ public class EfCoreIdentityUserRepository : EfCoreRepository<IIdentityDbContext,
         bool includeDetails = true,
         CancellationToken cancellationToken = default)
     {
-        return await (await GetDbSetAsync())
+        return await (await GetQueryableAsync())
             .IncludeDetails(includeDetails)
             .Where(u => u.Logins.Any(login => login.LoginProvider == loginProvider && login.ProviderKey == providerKey))
             .OrderBy(x => x.Id)
@@ -129,7 +148,7 @@ public class EfCoreIdentityUserRepository : EfCoreRepository<IIdentityDbContext,
         bool includeDetails = true,
         CancellationToken cancellationToken = default)
     {
-        return await (await GetDbSetAsync())
+        return await (await GetQueryableAsync())
             .IncludeDetails(includeDetails)
             .OrderBy(x => x.Id)
             .FirstOrDefaultAsync(u => u.NormalizedEmail == normalizedEmail, GetCancellationToken(cancellationToken));
@@ -140,7 +159,7 @@ public class EfCoreIdentityUserRepository : EfCoreRepository<IIdentityDbContext,
         bool includeDetails = false,
         CancellationToken cancellationToken = default)
     {
-        return await (await GetDbSetAsync())
+        return await (await GetQueryableAsync())
             .IncludeDetails(includeDetails)
             .Where(u => u.Claims.Any(c => c.ClaimType == claim.Type && c.ClaimValue == claim.Value))
             .ToListAsync(GetCancellationToken(cancellationToken));
@@ -185,8 +204,11 @@ public class EfCoreIdentityUserRepository : EfCoreRepository<IIdentityDbContext,
 
     public virtual async Task<List<Guid>> GetUserIdListByRoleIdAsync(Guid roleId, CancellationToken cancellationToken = default)
     {
-        return await (await GetDbContextAsync()).Set<IdentityUserRole>().Where(x => x.RoleId == roleId)
-            .Select(x => x.UserId).ToListAsync(GetCancellationToken(cancellationToken));
+        var dbContext = await GetDbContextAsync();
+        return await (from userRole in dbContext.Set<IdentityUserRole>()
+                      join user in dbContext.Users on userRole.UserId equals user.Id
+                      where userRole.RoleId == roleId
+                      select userRole.UserId).ToListAsync(GetCancellationToken(cancellationToken));
     }
 
     public virtual async Task<List<IdentityUser>> GetListAsync(
@@ -248,22 +270,24 @@ public class EfCoreIdentityUserRepository : EfCoreRepository<IIdentityDbContext,
         var dbContext = await GetDbContextAsync();
 
         var query = from userRole in dbContext.Set<IdentityUserRole>()
+                    join user in dbContext.Users on userRole.UserId equals user.Id
                     join role in dbContext.Roles.IncludeDetails(includeDetails) on userRole.RoleId equals role.Id
                     where userRole.UserId == id
                     select role;
 
         //TODO: Needs improvement
         var userOrganizationsQuery = from userOrg in dbContext.Set<IdentityUserOrganizationUnit>()
+                                     join user in dbContext.Users on userOrg.UserId equals user.Id
                                      join ou in dbContext.OrganizationUnits.IncludeDetails(includeDetails) on userOrg.OrganizationUnitId equals ou.Id
                                      where userOrg.UserId == id
                                      select ou;
 
-        var orgUserRoleQuery = dbContext.Set<OrganizationUnitRole>()
+        var orgUserRoleQuery = await dbContext.Set<OrganizationUnitRole>()
             .Where(q => userOrganizationsQuery
             .Select(t => t.Id)
             .Contains(q.OrganizationUnitId))
             .Select(t => t.RoleId)
-            .ToArray();
+            .ToArrayAsync(GetCancellationToken(cancellationToken));
 
         var orgRoles = dbContext.Roles.Where(q => orgUserRoleQuery.Contains(q.Id));
         var resultQuery = query.Union(orgRoles);
@@ -321,6 +345,7 @@ public class EfCoreIdentityUserRepository : EfCoreRepository<IIdentityDbContext,
         var dbContext = await GetDbContextAsync();
 
         var query = from userOu in dbContext.Set<IdentityUserOrganizationUnit>()
+                    join user in dbContext.Users on userOu.UserId equals user.Id
                     join ou in dbContext.OrganizationUnits.IncludeDetails(includeDetails) on userOu.OrganizationUnitId equals ou.Id
                     where userOu.UserId == id
                     select ou;
@@ -391,7 +416,7 @@ public class EfCoreIdentityUserRepository : EfCoreRepository<IIdentityDbContext,
         bool includeDetails = true,
         CancellationToken cancellationToken = default)
     {
-        return await (await GetDbSetAsync())
+        return await (await GetQueryableAsync())
             .IncludeDetails(includeDetails)
             .FirstOrDefaultAsync(
                 u => u.TenantId == tenantId && u.UserName == userName,
@@ -401,7 +426,7 @@ public class EfCoreIdentityUserRepository : EfCoreRepository<IIdentityDbContext,
 
     public virtual async Task<List<IdentityUser>> GetListByIdsAsync(IEnumerable<Guid> ids, bool includeDetails = false, CancellationToken cancellationToken = default)
     {
-        return await (await GetDbSetAsync())
+        return await (await GetQueryableAsync())
             .IncludeDetails(includeDetails)
             .Where(x => ids.Contains(x.Id))
             .ToListAsync(GetCancellationToken(cancellationToken));
@@ -446,6 +471,84 @@ public class EfCoreIdentityUserRepository : EfCoreRepository<IIdentityDbContext,
         }
     }
 
+    public virtual async Task<List<IdentityUser>> GetUsersByNormalizedUserNameAsync(string normalizedUserName, bool includeDetails = false, CancellationToken cancellationToken = default)
+    {
+        return await (await GetQueryableAsync())
+            .IncludeDetails(includeDetails)
+            .OrderBy(x => x.Id)
+            .Where(u => u.NormalizedUserName == normalizedUserName)
+            .ToListAsync(GetCancellationToken(cancellationToken));
+    }
+
+    public virtual async Task<List<IdentityUser>> GetUsersByNormalizedUserNamesAsync(string[] normalizedUserNames, bool includeDetails = false, CancellationToken cancellationToken = default)
+    {
+        return await (await GetQueryableAsync())
+            .IncludeDetails(includeDetails)
+            .OrderBy(x => x.Id)
+            .Where(u => normalizedUserNames.Contains(u.NormalizedUserName))
+            .Distinct()
+            .ToListAsync(GetCancellationToken(cancellationToken));
+    }
+
+    public virtual async Task<List<IdentityUser>> GetUsersByNormalizedEmailAsync(string normalizedEmail, bool includeDetails = false, CancellationToken cancellationToken = default)
+    {
+        return await (await GetQueryableAsync())
+            .IncludeDetails(includeDetails)
+            .OrderBy(x => x.Id)
+            .Where(u => u.NormalizedEmail == normalizedEmail)
+            .ToListAsync(GetCancellationToken(cancellationToken));
+    }
+
+    public virtual async Task<List<IdentityUser>> GetUsersByNormalizedEmailsAsync(string[] normalizedEmails, bool includeDetails = false, CancellationToken cancellationToken = default)
+    {
+        return await (await GetQueryableAsync())
+            .IncludeDetails(includeDetails)
+            .OrderBy(x => x.Id)
+            .Where(u => normalizedEmails.Contains(u.NormalizedEmail))
+            .Distinct()
+            .ToListAsync(GetCancellationToken(cancellationToken));
+    }
+
+    public virtual async Task<List<IdentityUser>> GetUsersByLoginAsync(string loginProvider, string providerKey, bool includeDetails = false, CancellationToken cancellationToken = default)
+    {
+        return await (await GetQueryableAsync())
+            .IncludeDetails(includeDetails)
+            .OrderBy(x => x.Id)
+            .Where(u => u.Logins.Any(login => login.LoginProvider == loginProvider && login.ProviderKey == providerKey))
+            .ToListAsync(GetCancellationToken(cancellationToken));
+    }
+
+    public virtual async Task<List<IdentityUser>> GetUsersByPasskeyIdAsync(byte[] credentialId, bool includeDetails = false, CancellationToken cancellationToken = default)
+    {
+        return await (await GetQueryableAsync())
+            .IncludeDetails(includeDetails)
+            .Where(u => u.Passkeys.Any(x => x.CredentialId.SequenceEqual(credentialId)))
+            .OrderBy(x => x.Id)
+            .ToListAsync(GetCancellationToken(cancellationToken));
+    }
+
+    public virtual async Task<IdentityUser> FindByNormalizedUserNameAsync(Guid? tenantId, string normalizedUserName, bool includeDetails = true, CancellationToken cancellationToken = default)
+    {
+        return await (await GetQueryableAsync())
+            .IncludeDetails(includeDetails)
+            .OrderBy(x => x.Id)
+            .FirstOrDefaultAsync(
+                u => u.TenantId == tenantId && u.NormalizedUserName == normalizedUserName,
+                GetCancellationToken(cancellationToken)
+            );
+    }
+
+    public virtual async Task<IdentityUser> FindByNormalizedEmailAsync(Guid? tenantId, string normalizedEmail, bool includeDetails = true, CancellationToken cancellationToken = default)
+    {
+        return await (await GetQueryableAsync())
+            .IncludeDetails(includeDetails)
+            .OrderBy(x => x.Id)
+            .FirstOrDefaultAsync(
+                u => u.TenantId == tenantId && u.NormalizedEmail == normalizedEmail,
+                GetCancellationToken(cancellationToken)
+            );
+    }
+
     protected virtual async Task<IQueryable<IdentityUser>> GetFilteredQueryableAsync(
         string filter = null,
         Guid? roleId = null,
@@ -468,11 +571,11 @@ public class EfCoreIdentityUserRepository : EfCoreRepository<IIdentityDbContext,
     {
         var upperFilter = filter?.ToUpperInvariant();
         var query = await GetQueryableAsync();
-        
+
         if (id.HasValue)
         {
             return query.Where(x => x.Id == id);
-        }        
+        }
 
         if (roleId.HasValue)
         {

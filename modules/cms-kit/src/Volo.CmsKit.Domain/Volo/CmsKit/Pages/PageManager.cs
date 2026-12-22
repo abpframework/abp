@@ -21,7 +21,8 @@ public class PageManager : DomainService
         [CanBeNull] string content = null,
         [CanBeNull] string script = null,
         [CanBeNull] string style = null,
-        [CanBeNull] string layoutName = null)
+        [CanBeNull] string layoutName = null,
+        PageStatus status = PageStatus.Draft)
     {
         Check.NotNullOrEmpty(title, nameof(title));
         Check.NotNullOrEmpty(slug, nameof(slug));
@@ -36,16 +37,25 @@ public class PageManager : DomainService
             script,
             style,
             layoutName,
-            CurrentTenant.Id);
+            CurrentTenant.Id,
+            status);
     }
 
     public virtual async Task SetSlugAsync(Page page, [NotNull] string newSlug)
     {
-        if (page.Slug != newSlug)
+        Check.NotNullOrEmpty(newSlug, nameof(newSlug));
+
+        if (page.Slug != SlugNormalizer.Normalize(newSlug))
         {
             await CheckPageSlugAsync(newSlug);
             page.SetSlug(newSlug);
         }
+    }
+
+    public virtual Task SetStatusAsync(Page page, PageStatus status)
+    {
+        page.SetStatus(status);
+        return Task.CompletedTask;
     }
 
     public virtual async Task SetHomePageAsync(Page page)
@@ -81,9 +91,11 @@ public class PageManager : DomainService
 
     protected virtual async Task CheckPageSlugAsync(string slug)
     {
-        if (await PageRepository.ExistsAsync(slug))
+        var normalizedSlug = SlugNormalizer.Normalize(slug);
+
+        if (await PageRepository.ExistsAsync(normalizedSlug))
         {
-            throw new PageSlugAlreadyExistsException(slug);
+            throw new PageSlugAlreadyExistsException(normalizedSlug);
         }
     }
 }

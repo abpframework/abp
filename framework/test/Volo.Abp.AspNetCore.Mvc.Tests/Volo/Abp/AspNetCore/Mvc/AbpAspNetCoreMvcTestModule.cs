@@ -11,9 +11,11 @@ using Volo.Abp.AspNetCore.Mvc.GlobalFeatures;
 using Volo.Abp.AspNetCore.Mvc.Libs;
 using Volo.Abp.AspNetCore.Mvc.Localization;
 using Volo.Abp.AspNetCore.Mvc.Localization.Resource;
+using Microsoft.AspNetCore.RequestLocalization;
 using Volo.Abp.AspNetCore.Security.Claims;
 using Volo.Abp.AspNetCore.TestBase;
 using Volo.Abp.Authorization;
+using Volo.Abp.AspNetCore.Mvc.Auditing;
 using Volo.Abp.Autofac;
 using Volo.Abp.GlobalFeatures;
 using Volo.Abp.Localization;
@@ -23,6 +25,7 @@ using Volo.Abp.TestApp;
 using Volo.Abp.TestApp.Application;
 using Volo.Abp.Threading;
 using Volo.Abp.Validation.Localization;
+using Volo.Abp.Http.FluentValidation;
 using Volo.Abp.VirtualFileSystem;
 
 namespace Volo.Abp.AspNetCore.Mvc;
@@ -31,7 +34,8 @@ namespace Volo.Abp.AspNetCore.Mvc;
     typeof(AbpAspNetCoreTestBaseModule),
     typeof(AbpMemoryDbTestModule),
     typeof(AbpAspNetCoreMvcModule),
-    typeof(AbpAutofacModule)
+    typeof(AbpAutofacModule),
+    typeof(AbpHttpFluentValidationModule)
     )]
 public class AbpAspNetCoreMvcTestModule : AbpModule
 {
@@ -47,6 +51,14 @@ public class AbpAspNetCoreMvcTestModule : AbpModule
             );
         });
 
+        context.Services.OnRegistered(registration =>
+        {
+            if (registration.ImplementationType == typeof(StreamingAppService))
+            {
+                registration.Interceptors.Add<AuditingConcernProbeInterceptor>();
+            }
+        });
+
         context.Services.PreConfigure<AbpAspNetCoreMvcOptions>(options =>
         {
             options.ConventionalControllers.Create(typeof(TestAppModule).Assembly, opts =>
@@ -56,7 +68,7 @@ public class AbpAspNetCoreMvcTestModule : AbpModule
                         ? "phones"
                         : urlActionNameNormalizerContext.ActionNameInUrl;
 
-                opts.TypePredicate = type => type != typeof(ConventionalAppService);
+                opts.TypePredicate = type => type != typeof(ConventionalAppService) && type != typeof(StreamingAppService);
             });
 
             options.ExposeIntegrationServices = true;
@@ -65,6 +77,15 @@ public class AbpAspNetCoreMvcTestModule : AbpModule
 
     public override void ConfigureServices(ServiceConfigurationContext context)
     {
+        // Configured like the startup templates (not in PreConfigure), so the controller keeps its dynamic proxy.
+        Configure<AbpAspNetCoreMvcOptions>(options =>
+        {
+            options.ConventionalControllers.Create(typeof(TestAppModule).Assembly, opts =>
+            {
+                opts.TypePredicate = type => type == typeof(StreamingAppService);
+            });
+        });
+
         OneTimeRunner.Run(() =>
         {
             GlobalFeatureManager.Instance.Modules.GetOrAdd(AbpAspNetCoreMvcTestFeatures.ModuleName,
@@ -117,6 +138,11 @@ public class AbpAspNetCoreMvcTestModule : AbpModule
             options.Languages.Add(new LanguageInfo("sk", "sk", "Slovak"));
             options.Languages.Add(new LanguageInfo("tr", "tr", "Türkçe"));
             options.Languages.Add(new LanguageInfo("el", "el", "Ελληνικά"));
+        });
+
+        Configure<AbpRequestLocalizationOptions>(options =>
+        {
+            options.UseRouteBasedCulture = true;
         });
 
         Configure<RazorPagesOptions>(options =>

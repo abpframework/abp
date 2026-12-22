@@ -22,6 +22,8 @@
     "CmsKit:Comments:0001": "इकाई {EntityType} उल्लेखनीय नहीं है।",
     "CmsKit:Media:0001": "'{Name}' एक मान्य मीडिया नाम नहीं है।",
     "CmsKit:Media:0002": "इकाई में मीडिया नहीं हो सकता।",
+    "CmsKit:Menu:0001": "एक मेनू में अधिकतम {MaxDepth} स्तर हो सकते हैं।",
+    "CmsKit:Menu:0002": "मेनू आइटम को उसके ही नीचे या उसके किसी चाइल्ड आइटम के नीचे नहीं ले जाया जा सकता।",
     "CmsKit:Page:0001": "दिया गया url ({Slug}) पहले से मौजूद है। कृपया अलग-अलग यूआरएल के साथ प्रयास करें।",
     "CmsKit:Rating:0001": "इकाई {EntityType} को रेट नहीं किया जा सकता।",
     "CmsKit:Reaction:0001": "इकाई {EntityType} में प्रतिक्रियाएं नहीं हो सकती हैं।",
@@ -59,7 +61,7 @@
     "Menu:CMS": "मुख्यमंत्रियों",
     "Menus": "मेनू",
     "MenuDeletionConfirmationMessage": "मेनू '{0}' हटा दिया जाएगा। क्या आपको यकीन है?",
-    "MenuItemDeletionConfirmationMessage": "क्या इस मेनू आइटम को हटाना सुनिश्चित है?",
+    "MenuItemDeletionConfirmationMessage": "क्या मेनू आइटम '{0}' को हटाना सुनिश्चित है?",
     "MenuItemMoveConfirmMessage": "क्या आप वाकई '{0}' को '{1}' के अंतर्गत ले जाना चाहते हैं?",
     "MenuItems": "विकल्प सूची की चीज़ें",
     "Message": "संदेश",
@@ -234,6 +236,8 @@
     "AssignBlogPostsToOtherBlog": "अन्य ब्लॉग को ब्लॉग पोस्ट असाइन करें",
     "SelectAnBlogToAssign": "असाइन करने के लिए एक ब्लॉग चुनें",
     "DeleteAllBlogPostsOfThisBlog": "इस ब्लॉग के सभी ब्लॉग पोस्ट हटाएं",
-    "RequiredPermissionName": "आवश्यक अनुमति नाम"
+    "RequiredPermissionName": "आवश्यक अनुमति नाम",
+    "AllPosts": "सभी पोस्ट",
+    "IsReadOnly": "केवल पढ़ने के लिए"
   }
 }

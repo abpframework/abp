@@ -1,38 +1,65 @@
 @if (visible) {
-  <abp-modal [(visible)]="visible" [busy]="modalBusy" [options]="{ size: 'lg' }">
+  <abp-modal [(visible)]="visible" [busy]="modalBusy()" [options]="{ size: 'lg' }">
     <ng-template #abpHeader>
       <h3>
         {{ 'AbpFeatureManagement::Features' | abpLocalization }}
-        @if (providerTitle) {
-          - {{ providerTitle }}
+        @if (providerTitle()) {
+          - {{ providerTitle() }}
         }
       </h3>
     </ng-template>
 
     <ng-template #abpBody>
       <div class="row">
-        @if (groups.length) {
-          <div class="col-md-4">
-            <ul
-              ngbNav
-              #nav="ngbNav"
-              [(activeId)]="selectedGroupDisplayName"
-              class="nav-pills"
-              orientation="vertical"
-            >
-              @for (group of groups; track group.name) {
-                <li [ngbNavItem]="group.displayName">
-                  <a ngbNavLink>{{ group.displayName }}</a>
-                  <ng-template ngbNavContent>
-                    <h4>{{ selectedGroupDisplayName }}</h4>
+        @if (groups().length) {
+          <div ngTabs orientation="vertical" class="row">
+            <div class="col-md-4">
+              <div
+                ngTabList
+                orientation="vertical"
+                selectionMode="follow"
+                [(selectedTab)]="selectedGroupName"
+                class="nav nav-pills flex-column"
+              >
+                @for (group of groups(); track group.name) {
+                  <button
+                    ngTab
+                    #tab="ngTab"
+                    type="button"
+                    [value]="group.name"
+                    class="nav-link text-start"
+                    [class.active]="tab.selected()"
+                  >
+                    {{ group.displayName }}
+                  </button>
+                }
+              </div>
+            </div>
+            <ng-template #descTmp let-description>
+              @if (description) {
+                <small class="d-block form-text text-muted">{{ description }}</small>
+              }
+            </ng-template>
+
+            <div class="col-md-8">
+              @for (group of groups(); track group.name) {
+                <div ngTabPanel [value]="group.name">
+                  <ng-template ngTabContent>
+                    <h4>{{ group.displayName }}</h4>
                     <hr class="mt-2 mb-3" />
 
-                    @for (feature of features[group.name]; track feature.id || i; let i = $index) {
+                    @for (
+                      feature of features()[group.name];
+                      track feature.name || i;
+                      let i = $index
+                    ) {
                       @let provider = feature.provider.name;
-                      @let isFeatureDisabled = !feature.parentName ? isParentDisabled(feature.name, group.name, provider) :
-                        (provider !== providerName && provider !== defaultProviderName);
+                      @let isFeatureDisabled =
+                        !feature.parentName
+                          ? isParentDisabled(feature.name, group.name, provider)
+                          : provider !== providerName() && provider !== defaultProviderName;
 
-                      <div class="mt-2" [ngStyle]="feature.style" (keyup.enter)="save()">
+                      <div class="mt-2" [style]="feature.style" (keyup.enter)="save()">
                         @switch (feature.valueType?.name) {
                           @case (valueTypes.ToggleStringValueType) {
                             <div class="form-check" [class.px-4]="!!feature.parentName">
@@ -56,7 +83,7 @@
                                   descTmp;
                                   context: { $implicit: feature.description }
                                 "
-                              ></ng-container>
+                              />
                             </div>
                           }
                           @case (valueTypes.FreeTextStringValueType) {
@@ -81,11 +108,11 @@
                                   descTmp;
                                   context: { $implicit: feature.description }
                                 "
-                              ></ng-container>
+                              />
                             </div>
                           }
                           @case (valueTypes.SelectionStringValueType) {
-                            @if (feature.valueType.itemSource?.items?.length) {
+                            @if (getSelectionItems(feature).length) {
                               <div class="mb-3 form-group" [class.px-2]="!!feature.parentName">
                                 <label [htmlFor]="feature.name" class="form-label">
                                   {{ feature.displayName }}
@@ -99,10 +126,7 @@
                                   [(ngModel)]="feature.value"
                                   [disabled]="isFeatureDisabled"
                                 >
-                                  @for (
-                                    item of feature.valueType.itemSource?.items;
-                                    track item.value
-                                  ) {
+                                  @for (item of getSelectionItems(feature); track item.value) {
                                     <option [ngValue]="item.value">
                                       {{
                                         item.displayText?.resourceName +
@@ -117,7 +141,7 @@
                                     descTmp;
                                     context: { $implicit: feature.description }
                                   "
-                                ></ng-container>
+                                />
                               </div>
                             }
                           }
@@ -128,21 +152,13 @@
                       </div>
                     }
                   </ng-template>
-                </li>
+                </div>
               }
-            </ul>
+            </div>
           </div>
-
-          <ng-template #descTmp let-description>
-            @if (description) {
-              <small class="d-block form-text text-muted">{{ description }}</small>
-            }
-          </ng-template>
-
-          <div class="col-md-8"><div class="py-0" [ngbNavOutlet]="nav"></div></div>
         }
 
-        @if (!groups.length) {
+        @if (!groups().length) {
           <div class="col">
             {{ 'AbpFeatureManagement::NoFeatureFoundMessage' | abpLocalization }}
           </div>
@@ -155,10 +171,10 @@
         {{ 'AbpFeatureManagement::Cancel' | abpLocalization }}
       </button>
 
-      @if (groups.length) {
+      @if (groups().length) {
         <abp-button
           buttonClass="btn btn-outline-primary"
-          [disabled]="modalBusy"
+          [disabled]="modalBusy()"
           (click)="resetToDefault()"
           aria-hidden="true"
         >
@@ -166,10 +182,10 @@
         </abp-button>
       }
 
-      @if (groups.length) {
+      @if (groups().length) {
         <abp-button
           iconClass="fa fa-check"
-          [disabled]="modalBusy"
+          [disabled]="modalBusy()"
           (click)="save()"
           aria-hidden="true"
         >

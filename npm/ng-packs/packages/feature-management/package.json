@@ -1,16 +1,20 @@
 {
   "name": "@abp/ng.feature-management",
-  "version": "10.0.3",
+  "version": "11.1.0-rc.1",
   "homepage": "https://abp.io",
   "repository": {
     "type": "git",
     "url": "https://github.com/abpframework/abp.git"
   },
   "dependencies": {
-    "@abp/ng.theme.shared": "~10.0.3",
+    "@abp/ng.theme.shared": "~11.1.0-rc.1",
     "tslib": "^2.0.0"
+  },
+  "peerDependencies": {
+    "@angular/aria": "~22.1.0"
   },
   "publishConfig": {
     "access": "public"
-  }
+  },
+  "license": "LGPL-3.0"
 }

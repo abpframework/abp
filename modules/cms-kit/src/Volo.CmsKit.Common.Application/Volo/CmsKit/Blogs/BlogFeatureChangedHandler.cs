@@ -22,7 +22,8 @@ public class BlogFeatureChangedHandler :
 
     public Task RemoveFromCacheAsync(Guid blogId, string featureName)
     {
-        return Cache.RemoveAsync(new BlogFeatureCacheKey(blogId, featureName));
+        // Remove after commit; removing before it lets a request cache the old value until the cache expires.
+        return Cache.RemoveAsync(new BlogFeatureCacheKey(blogId, featureName), considerUow: true);
     }
 
     public Task HandleEventAsync(EntityCreatedEventData<BlogFeature> eventData)

@@ -7,6 +7,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Web;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Extensions;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -17,6 +18,7 @@ using Volo.Abp.Authorization.Permissions;
 using Volo.Abp.Data;
 using Volo.Abp.Domain.Entities;
 using Volo.Abp.EventBus.Local;
+using Volo.Abp.Http.Client;
 using Volo.Docs.Common;
 using Volo.Docs.Common.Documents;
 using Volo.Docs.Common.Projects;
@@ -90,6 +92,29 @@ namespace Volo.Docs.Pages.Documents.Project
 
         public DocumentRenderParameters UserPreferences { get; set; } = new DocumentRenderParameters();
 
+        private HashSet<string>? _renderedParameterNamesCache;
+        private HashSet<string> RenderedParameterNames =>
+            _renderedParameterNamesCache ??= (DocumentPreferences?.Parameters?.Select(p => p.Name).ToHashSet() ?? new HashSet<string>());
+
+        public virtual bool IsParameterVisible(DocumentParameterDto parameter)
+        {
+            return IsParameterVisibleGiven(parameter, UserPreferences);
+        }
+
+        protected virtual bool IsParameterVisibleGiven(DocumentParameterDto parameter, IReadOnlyDictionary<string, string> selectedValues)
+        {
+            if (parameter.DependsOn == null || parameter.DependsOn.Count == 0)
+            {
+                return true;
+            }
+
+            return parameter.DependsOn.All(rule =>
+                rule.Value == null || !RenderedParameterNames.Contains(rule.Key)
+                || (rule.Value.Count > 0
+                    && selectedValues.TryGetValue(rule.Key, out var current)
+                    && rule.Value.Contains(current)));
+        }
+
         public List<string> AlternativeOptionLinkQueries { get; set; } = new List<string>();
 
         public bool FullSearchEnabled { get; set; }
@@ -99,6 +124,8 @@ namespace Volo.Docs.Pages.Documents.Project
         public bool HasDownloadPdf { get; set; }
 
         public DocumentNavigationsDto DocumentNavigationsDto { get; private set; }
+        
+        public DocumentSeoDto DocumentSeoDto { get; private set; }
 
         private const int MaxDescriptionMetaTagLength = 200;
         private const int TocLevelCount = 2;
@@ -141,17 +168,24 @@ namespace Volo.Docs.Pages.Documents.Project
 
         public virtual async Task<IActionResult> OnGetAsync()
         {
-            var displayUrl = Request.GetDisplayUrl();
-            var decodedUrl = HttpUtility.UrlDecode(displayUrl);
-            if (decodedUrl != displayUrl)
+            // The server has already decoded the path, except the encoded slashes. Decoding all of it again would change
+            // the names that contain a percent sign.
+            var path = Request.Path.Value ?? string.Empty;
+            var decodedPath = path.Replace("%2F", "/", StringComparison.OrdinalIgnoreCase);
+            if (decodedPath != path)
             {
-                return Redirect(decodedUrl);
+                var decodedUrl = Request.PathBase.Add(new PathString(decodedPath)).ToUriComponent() + Request.QueryString;
+
+                // A path that starts with an encoded slash becomes "//host", which is another site.
+                return Url.IsLocalUrl(decodedUrl) ? Redirect(decodedUrl) : NotFound();
             }
 
+            var displayUrl = Request.GetDisplayUrl();
             var redirectUrl = _uiOptions.GetRedirectUrlIfNeeded(displayUrl);
             if (redirectUrl != null)
             {
-                return RedirectPermanent(redirectUrl);
+                // The display URL is decoded, but the Location header must not contain non-ASCII characters.
+                return RedirectPermanent(Uri.TryCreate(redirectUrl, UriKind.Absolute, out var redirectUri) ? redirectUri.AbsoluteUri : redirectUrl);
             }
             
             return await SetPageAsync();
@@ -175,7 +209,7 @@ namespace Volo.Docs.Pages.Documents.Project
                 }
 
             }
-            catch (EntityNotFoundException e)
+            catch (Exception e) when (e is EntityNotFoundException || IsRemoteNotFound(e))
             {
                 Logger.LogWarning(e.Message);
                 ProjectFound = false;
@@ -289,12 +323,14 @@ namespace Volo.Docs.Pages.Documents.Project
 
         private IActionResult ReloadPageWithCulture()
         {
+            var returnUrl = DocsLinkGenerator.GenerateLink(ProjectName, LanguageCode,
+                LatestVersionInfo.IsSelected ? DocsAppConsts.Latest : Version, DocumentName) + Request.QueryString;
+
             return Redirect(
                 new StringBuilder()
                     .Append("/Abp/Languages/Switch?culture=")
                     .Append(LanguageCode).Append("&uiCulture=")
-                    .Append(LanguageCode).Append("&returnUrl=").Append(DocsLinkGenerator.GenerateLink(ProjectName, LanguageCode,
-                        LatestVersionInfo.IsSelected ? DocsAppConsts.Latest : Version, DocumentName)).ToString());
+                    .Append(LanguageCode).Append("&returnUrl=").Append(WebUtility.UrlEncode(returnUrl)).ToString());
         }
 
         public string GetFullUrlOfTheLatestDocument()
@@ -415,6 +451,11 @@ namespace Volo.Docs.Pages.Documents.Project
                 {
                     Version = RemoveVersionPrefix(Project.LatestVersionBranchName);
                 }
+                // Without a version list the URL value is rendered into document templates, so it must be a plain version name.
+                else if (!DocumentVersionHelper.IsValidUnlistedVersionName(Version))
+                {
+                    return false;
+                }
             }
 
             VersionSelectItems = versions.Select(v => new SelectListItem
@@ -491,10 +532,21 @@ namespace Volo.Docs.Pages.Documents.Project
                     }
                 );
             }
-            catch (DocumentNotFoundException) //TODO: What if called on a remote service which may return 404
+            catch (Exception e) when (IsDocumentNotFound(e))
             {
                 return;
             }
+        }
+
+        private static bool IsDocumentNotFound(Exception exception)
+        {
+            return exception is DocumentNotFoundException ||
+                   exception is AbpRemoteCallException { Code: DocsDomainErrorCodes.DocumentNotFound };
+        }
+
+        private static bool IsRemoteNotFound(Exception exception)
+        {
+            return exception is AbpRemoteCallException { HttpStatusCode: (int)HttpStatusCode.NotFound };
         }
         
         private void SetDocumentPageTitle()
@@ -546,7 +598,7 @@ namespace Volo.Docs.Pages.Documents.Project
 
                     return true;
                 }
-                catch (DocumentNotFoundException e)
+                catch (Exception e) when (IsDocumentNotFound(e))
                 {
                     Logger.LogWarning(e.Message);
                 }
@@ -587,6 +639,7 @@ namespace Volo.Docs.Pages.Documents.Project
                 var partialTemplates = await GetDocumentPartialTemplatesAsync();
 
                 DocumentNavigationsDto = await _webDocumentSectionRenderer.GetDocumentNavigationsAsync(Document.Content);
+                DocumentSeoDto = await _webDocumentSectionRenderer.GetDocumentSeoAsync(Document.Content);
 
                 try
                 {
@@ -600,6 +653,7 @@ namespace Volo.Docs.Pages.Documents.Project
             else
             {
                 DocumentNavigationsDto = new DocumentNavigationsDto();
+                DocumentSeoDto = new DocumentSeoDto();
             }
 
             if (Document != null && !Document.Content.IsNullOrEmpty())
@@ -823,7 +877,8 @@ namespace Volo.Docs.Pages.Documents.Project
                     {
                         Name = parameter.Name,
                         DisplayName = parameter.DisplayName,
-                        Values = new Dictionary<string, string>()
+                        Values = new Dictionary<string, string>(),
+                        DependsOn = parameter.DependsOn
                     };
 
                     foreach (var value in parameter.Values)
@@ -843,13 +898,13 @@ namespace Volo.Docs.Pages.Documents.Project
         {
             if (!DocumentPreferences?.Parameters?.Any() ?? true)
             {
-                return; 
+                return;
             }
 
-            AlternativeOptionLinkQueries = CollectAlternativeOptionLinksRecursively();
+            AlternativeOptionLinkQueries = CollectAlternativeOptionLinksRecursively(0, new Dictionary<string, string>());
         }
 
-        private List<string> CollectAlternativeOptionLinksRecursively(int index = 0)
+        private List<string> CollectAlternativeOptionLinksRecursively(int index, Dictionary<string, string> selected)
         {
             if (index >= DocumentPreferences.Parameters.Count)
             {
@@ -857,13 +912,20 @@ namespace Volo.Docs.Pages.Documents.Project
             }
 
             var option = DocumentPreferences.Parameters[index];
+
+            if (!IsParameterVisibleGiven(option, selected))
+            {
+                return CollectAlternativeOptionLinksRecursively(index + 1, selected);
+            }
+
             var queries = new List<string>();
 
             foreach (var key in option.Values.Keys)
             {
-                var linkQuery = new StringBuilder($"{option.Name}={key}");
+                var linkQuery = $"{option.Name}={key}";
 
-                var restOfQueries = CollectAlternativeOptionLinksRecursively(index + 1);
+                var nextSelected = new Dictionary<string, string>(selected) { [option.Name] = key };
+                var restOfQueries = CollectAlternativeOptionLinksRecursively(index + 1, nextSelected);
 
                 if (restOfQueries.Any())
                 {
@@ -874,7 +936,7 @@ namespace Volo.Docs.Pages.Documents.Project
                 }
                 else
                 {
-                    queries.Add($"{linkQuery}");
+                    queries.Add(linkQuery);
                 }
             }
 
@@ -886,6 +948,11 @@ namespace Volo.Docs.Pages.Documents.Project
             if (Document == null || Document.Content.IsNullOrWhiteSpace())
             {
                 return null;
+            }
+
+            if (DocumentSeoDto?.Description.IsNullOrWhiteSpace() == false)
+            {
+                return DocumentSeoDto.Description;
             }
 
             var firstParagraph = new Regex(@"<p>(.*?)</p>", RegexOptions.IgnoreCase);

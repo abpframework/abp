@@ -60,7 +60,6 @@ public static class JsonLocalizationDictionaryBuilder
         }
 
         var dictionary = new Dictionary<string, LocalizedString>();
-        var dublicateNames = new List<string>();
 
         foreach (var item in FlattenTexts(jsonFile.Texts))
         {
@@ -68,22 +67,53 @@ public static class JsonLocalizationDictionaryBuilder
             {
                 throw new AbpException("The key is empty in given json string.");
             }
-            if (dictionary.GetOrDefault(item.Key) != null)
-            {
-                dublicateNames.Add(item.Key);
-            }
+            
             dictionary[item.Key] = new LocalizedString(item.Key, item.Value.NormalizeLineEndings());
-        }
-
-        if (dublicateNames.Count > 0)
-        {
-            throw new AbpException(
-                "A dictionary can not contain same key twice. There are some duplicated names: " +
-                dublicateNames.JoinAsString(", "));
         }
 
         return new StaticLocalizationDictionary(cultureCode, dictionary);
     }
+
+    /// <summary>
+    ///     Reads the culture of a localization json without reading its texts.
+    ///     Returns null if the json has no culture, and throws if it is invalid.
+    /// </summary>
+    internal static string? GetCultureNameOrNull(Stream stream)
+    {
+        var json = new ReadOnlySpan<byte>(stream.GetAllBytes());
+        if (json.StartsWith(Utf8Bom))
+        {
+            json = json.Slice(Utf8Bom.Length);
+        }
+
+        var reader = new Utf8JsonReader(json, new JsonReaderOptions
+        {
+            CommentHandling = JsonCommentHandling.Skip,
+            AllowTrailingCommas = true
+        });
+
+        if (!reader.Read() || reader.TokenType != JsonTokenType.StartObject)
+        {
+            return null;
+        }
+
+        while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
+        {
+            var isCulture = string.Equals(reader.GetString(), nameof(JsonLocalizationFile.Culture), StringComparison.OrdinalIgnoreCase);
+            reader.Read();
+
+            if (isCulture)
+            {
+                return reader.TokenType == JsonTokenType.String ? reader.GetString() : null;
+            }
+
+            reader.Skip();
+        }
+
+        return null;
+    }
+
+    private static readonly byte[] Utf8Bom = [0xEF, 0xBB, 0xBF];
 
     private static Dictionary<string, string> FlattenTexts(Dictionary<string, object> texts, string prefix = "")
     {

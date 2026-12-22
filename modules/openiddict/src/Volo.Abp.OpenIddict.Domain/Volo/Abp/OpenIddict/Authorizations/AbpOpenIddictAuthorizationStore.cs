@@ -52,7 +52,8 @@ public class AbpOpenIddictAuthorizationStore : AbpOpenIddictStoreBase<IOpenIddic
     {
         Check.NotNull(authorization, nameof(authorization));
 
-        await Repository.InsertAsync(authorization.ToEntity(), autoSave: true, cancellationToken: cancellationToken);
+        var entity = await Repository.InsertAsync(authorization.ToEntity(), autoSave: true, cancellationToken: cancellationToken);
+        authorization.ConcurrencyStamp = entity.ConcurrencyStamp;
     }
 
     public virtual async ValueTask DeleteAsync(OpenIddictAuthorizationModel authorization, CancellationToken cancellationToken)
@@ -387,11 +388,16 @@ public class AbpOpenIddictAuthorizationStore : AbpOpenIddictStoreBase<IOpenIddic
     {
         Check.NotNull(authorization, nameof(authorization));
 
-        var entity = await Repository.GetAsync(authorization.Id, cancellationToken: cancellationToken);
+        var entity = authorization.ToEntity(await Repository.GetAsync(authorization.Id, cancellationToken: cancellationToken));
+
+        // Check the stamp the authorization was read with, so a concurrent update or revoke is detected.
+        // Cached authorizations written by an older version have no stamp.
+        entity.SetConcurrencyStampIfNotNull(authorization.ConcurrencyStamp);
 
         try
         {
-            await Repository.UpdateAsync(authorization.ToEntity(entity), autoSave: true, cancellationToken: cancellationToken);
+            await Repository.UpdateAsync(entity, autoSave: true, cancellationToken: cancellationToken);
+            authorization.ConcurrencyStamp = entity.ConcurrencyStamp;
         }
         catch (AbpDbConcurrencyException e)
         {

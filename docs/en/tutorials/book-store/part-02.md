@@ -10,7 +10,8 @@
 //[doc-params]
 {
     "UI": ["MVC","Blazor","BlazorServer", "BlazorWebApp", "NG", "MAUIBlazor"],
-    "DB": ["EF","Mongo"]
+    "DB": ["EF","Mongo"],
+    "BlazorUI": ["Blazorise", "MudBlazor"]
 }
 ````
 ````json
@@ -315,7 +316,7 @@ This is a fully working, server side paged, sorted and localized table of books.
 
 ## Install NPM packages
 
-> Notice: This tutorial is based on the ABP v3.1.0+ If your project version is older, then please upgrade your solution. Check the [migration guide](../../framework/ui/angular/migration-guide-v3.md) if you are upgrading an existing project with v2.x.
+> Notice: This tutorial is based on the ABP v9.3.0+ If your project version is older, then please upgrade your solution. Check the [migration guide](../../framework/ui/angular/migration-guide-v3.md) if you are upgrading an existing project with v2.x.
 
 If you haven't done it before, open a new command line interface (terminal window) and go to your `angular` folder and then run the `yarn` command to install the NPM packages:
 
@@ -330,69 +331,44 @@ It's time to create something visible and usable! There are some tools that we w
 - [Ng Bootstrap](https://ng-bootstrap.github.io/#/home) will be used as the UI component library.
 - [Ngx-Datatable](https://swimlane.gitbook.io/ngx-datatable/) will be used as the datatable library.
 
-Run the following command line to create a new module, named `BookModule` in the root folder of the angular application:
+Run the following command line to create a new component, named `BookComponent` in the root folder of the angular application:
 
 ```bash
-yarn ng generate module book --module app --routing --route books
+yarn ng generate component book --type=component
 ```
+
+> The `--type=component` option keeps the `.component` suffix in the file and class names (`book.component.ts`, `BookComponent`). Newer Angular CLI versions omit this suffix by default, while this tutorial uses it.
 
 This command should produce the following output:
 
 ````bash
-> yarn ng generate module book --module app --routing --route books
+> yarn ng generate component book --type=component
 
-yarn run v1.19.1
-$ ng generate module book --module app --routing --route books
-CREATE src/app/book/book-routing.module.ts (336 bytes)
-CREATE src/app/book/book.module.ts (335 bytes)
-CREATE src/app/book/book.component.html (19 bytes)
-CREATE src/app/book/book.component.spec.ts (614 bytes)
-CREATE src/app/book/book.component.ts (268 bytes)
+yarn run v1.22.22
+$ ng generate component book --type=component
 CREATE src/app/book/book.component.scss (0 bytes)
-UPDATE src/app/app-routing.module.ts (1289 bytes)
+CREATE src/app/book/book.component.spec.ts (581 bytes)
+CREATE src/app/book/book.component.ts (208 bytes)
+CREATE src/app/book/book.component.html (19 bytes)
 Done in 3.88s.
 ````
 
-### BookModule
-
-Open the `/src/app/book/book.module.ts` and replace the content as shown below:
-
-````js
-import { NgModule } from '@angular/core';
-import { SharedModule } from '../shared/shared.module';
-import { BookRoutingModule } from './book-routing.module';
-import { BookComponent } from './book.component';
-
-@NgModule({
-  declarations: [BookComponent],
-  imports: [
-    BookRoutingModule,
-    SharedModule
-  ]
-})
-export class BookModule { }
-
-````
-
-* Added the `SharedModule`. `SharedModule` exports some common modules needed to create user interfaces.
-* `SharedModule` already exports the `CommonModule`, so we've removed the `CommonModule`.
-
 ### Routing
 
-The generated code places the new route definition to the `src/app/app-routing.module.ts` file as shown below:
+Open the `src/app/app.routes.ts` file and add a route definition for the new component as shown below:
 
 ````js
-const routes: Routes = [
+export const APP_ROUTES: Routes = [
   // other route definitions...
-  { path: 'books', loadChildren: () => import('./book/book.module').then(m => m.BookModule) },
+  { path : 'books', loadComponent: () => import('./book/book.component').then(c => c.BookComponent) },
 ];
 ````
 
 Now, open the `src/app/route.provider.ts` file and replace the `configureRoutes` function declaration as shown below:
 
 ```js
-function configureRoutes(routes: RoutesService) {
-  return () => {
+function configureRoutes() {
+    const routes = inject(RoutesService);
     routes.add([
       {
         path: '/',
@@ -416,7 +392,6 @@ function configureRoutes(routes: RoutesService) {
       },
     ]);
   };
-}
 ```
 
 `RoutesService` is a service provided by the ABP to configure the main menu and the routes.
@@ -452,27 +427,29 @@ This command will create the following files under the `/src/app/proxy/books` fo
 Open the `/src/app/book/book.component.ts` file and replace the content as below:
 
 ```js
-import { ListService, PagedResultDto } from '@abp/ng.core';
-import { Component, OnInit, inject } from '@angular/core';
-import { BookService, BookDto } from '@proxy/books';
+import { CoreModule, ListService, PagedAndSortedResultRequestDto, PagedResultDto } from '@abp/ng.core';
+import { Component, OnInit, inject, signal } from '@angular/core';
+import { ThemeSharedModule } from '@abp/ng.theme.shared';
+import { BookService, BookDto } from '../proxy/books';
 
 @Component({
   selector: 'app-book',
   templateUrl: './book.component.html',
   styleUrls: ['./book.component.scss'],
+  imports: [CoreModule, ThemeSharedModule],
   providers: [ListService],
 })
 export class BookComponent implements OnInit {
-  book = { items: [], totalCount: 0 } as PagedResultDto<BookDto>;
+  book = signal({ items: [], totalCount: 0 } as PagedResultDto<BookDto>);
 
   public readonly list = inject(ListService);
   private readonly bookService = inject(BookService);
 
   ngOnInit() {
-    const bookStreamCreator = (query) => this.bookService.getList(query);
+    const bookStreamCreator = (query: PagedAndSortedResultRequestDto) => this.bookService.getList(query);
 
     this.list.hookToQuery(bookStreamCreator).subscribe((response) => {
-      this.book = response;
+      this.book.set(response);
     });
   }
 }
@@ -480,6 +457,8 @@ export class BookComponent implements OnInit {
 
 * We imported and injected the generated `BookService`.
 * We are using the [ListService](../../framework/ui/angular/list-service.md), a utility service from the ABP which provides easy pagination, sorting and searching.
+* `BookComponent` is a standalone component, so the template dependencies are added to the `imports` array. `CoreModule` provides the `abpLocalization` pipe and the common Angular pipes (like `date` and `currency`), and `ThemeSharedModule` provides the `ngx-datatable` component and the ABP directives used with it.
+* `book` is a [signal](https://angular.dev/guide/signals). Starting with Angular 22, components use the `OnPush` change detection strategy by default, so the view is not refreshed when a plain property is changed inside a `subscribe` callback. Updating a signal refreshes the view.
 
 Open the `/src/app/book/book.component.html` and replace the content as shown below:
 
@@ -496,8 +475,8 @@ Open the `/src/app/book/book.component.html` and replace the content as shown be
     </div>
   </div>
   <div class="card-body">
-    <ngx-datatable [rows]="book.items" [count]="book.totalCount" [list]="list" default>
-      <ngx-datatable-column [name]="'::Name' | abpLocalization" prop="name"></ngx-datatable-column>
+    <ngx-datatable [rows]="book().items" [count]="book().totalCount" [list]="list" default>
+      <ngx-datatable-column [name]="'::Name' | abpLocalization" prop="name" />
       <ngx-datatable-column [name]="'::Type' | abpLocalization" prop="type">
         <ng-template let-row="row" ngx-datatable-cell-template>
           {%{{{ '::Enum:BookType.' + row.type | abpLocalization }}}%}
@@ -577,6 +556,8 @@ When you click on the Books menu item under the Book Store parent, you will be r
 
 ### Book List
 
+{{if BlazorUI == "Blazorise"}}
+
 We will use the [Blazorise library](https://blazorise.com/) as the UI component kit. It is a very powerful library that supports major HTML/CSS frameworks, including Bootstrap.
 
 ABP provides a generic base class - `AbpCrudPageBase<...>`, to create CRUD style pages. This base class is compatible with the `ICrudAppService` that was used to build the `IBookAppService`. So, we can inherit from the `AbpCrudPageBase` to automate the code behind for the standard CRUD stuff.
@@ -609,14 +590,14 @@ Open the `Books.razor` and replace the content as the following:
                                 Field="@nameof(BookDto.Type)"
                                 Caption="@L["Type"]">
                     <DisplayTemplate>
-                        @L[$"Enum:BookType.{context.Type}"]
+                        @L[$"Enum:BookType.{(int)context.Item.Type}"]
                     </DisplayTemplate>
                 </DataGridColumn>
                 <DataGridColumn TItem="BookDto"
                                 Field="@nameof(BookDto.PublishDate)"
                                 Caption="@L["PublishDate"]">
                     <DisplayTemplate>
-                        @context.PublishDate.ToShortDateString()
+                        @context.Item.PublishDate.ToShortDateString()
                     </DisplayTemplate>
                 </DataGridColumn>
                 <DataGridColumn TItem="BookDto"
@@ -627,7 +608,7 @@ Open the `Books.razor` and replace the content as the following:
                                 Field="@nameof(BookDto.CreationTime)"
                                 Caption="@L["CreationTime"]">
                     <DisplayTemplate>
-                        @context.CreationTime.ToLongDateString()
+                        @context.Item.CreationTime.ToLongDateString()
                     </DisplayTemplate>
                 </DataGridColumn>
             </DataGridColumns>
@@ -652,6 +633,89 @@ Open the `Books.razor` and replace the content as the following:
 
 While the code above is pretty easy to understand, you can check the Blazorise [Card](https://blazorise.com/docs/components/card/) and [DataGrid](https://blazorise.com/docs/extensions/datagrid/) documents to understand them better.
 
+{{end}}
+
+{{if BlazorUI == "MudBlazor"}}
+
+We will use the [MudBlazor library](https://mudblazor.com/) as the UI component kit. It is a Material Design component library built natively for Blazor.
+
+ABP provides a generic base class — `AbpMudCrudPageBase<...>`, to create CRUD style pages. This base class is compatible with the `ICrudAppService` that was used to build the `IBookAppService`. So, we can inherit from the `AbpMudCrudPageBase` to automate the code behind for the standard CRUD stuff.
+
+Open the `Books.razor` and replace the content as the following:
+
+````razor
+@page "/books"
+@using Volo.Abp.Application.Dtos
+@using Acme.BookStore.Books
+@using Acme.BookStore.Localization
+@inherits AbpMudCrudPageBase<IBookAppService, BookDto, Guid, PagedAndSortedResultRequestDto, CreateUpdateBookDto>
+
+<MudCard>
+    <MudCardHeader>
+        <CardHeaderContent>
+            <MudText Typo="Typo.h4">@L["Books"]</MudText>
+        </CardHeaderContent>
+    </MudCardHeader>
+    <MudCardContent>
+        <MudDataGrid @ref="_booksDataGrid"
+                     T="BookDto"
+                     ServerData="OnDataGridReadAsync"
+                     RowsPerPage="@PageSize"
+                     SortMode="SortMode.None">
+            <Columns>
+                <PropertyColumn Property="x => x.Name"
+                                Title="@L["Name"]" />
+                <PropertyColumn Property="x => x.Type"
+                                Title="@L["Type"]">
+                    <CellTemplate>
+                        @L[$"Enum:BookType.{(int)context.Item.Type}"]
+                    </CellTemplate>
+                </PropertyColumn>
+                <PropertyColumn Property="x => x.PublishDate"
+                                Title="@L["PublishDate"]">
+                    <CellTemplate>
+                        @context.Item.PublishDate.ToShortDateString()
+                    </CellTemplate>
+                </PropertyColumn>
+                <PropertyColumn Property="x => x.Price"
+                                Title="@L["Price"]" />
+                <PropertyColumn Property="x => x.CreationTime"
+                                Title="@L["CreationTime"]">
+                    <CellTemplate>
+                        @context.Item.CreationTime.ToLongDateString()
+                    </CellTemplate>
+                </PropertyColumn>
+            </Columns>
+            <PagerContent>
+                <MudDataGridPager T="BookDto" />
+            </PagerContent>
+        </MudDataGrid>
+    </MudCardContent>
+</MudCard>
+
+@code
+{
+    private MudDataGrid<BookDto> _booksDataGrid = default!;
+
+    public Books() // Constructor
+    {
+        LocalizationResource = typeof(BookStoreResource);
+    }
+}
+````
+
+> If you see some syntax errors, you can ignore them if your application is properly built and running. Visual Studio still has some bugs with Blazor.
+
+* Inherited from `AbpMudCrudPageBase<IBookAppService, BookDto, Guid, PagedAndSortedResultRequestDto, CreateUpdateBookDto>` which implements all the CRUD details for us.
+* `Entities`, `TotalCount`, `PageSize`, `OnDataGridReadAsync` are defined in the base class.
+* `LocalizationResource` is set to the `BookStoreResource` to localize the texts.
+* This page uses the standard MudBlazor `MudDataGrid` with `<PropertyColumn>` definitions. ABP also ships an `AbpMudExtensibleDataGrid` that integrates with the [data table column extension system](../../framework/ui/blazor/data-table-column-extensions.md) when you need to extend module pages.
+* `AbpMudCrudPageBase` uses its own `AbpMudExtensibleDataGrid` to reload the data and to resolve the sort columns. Since this page uses the standard `MudDataGrid`, it keeps a reference to the grid (`_booksDataGrid`) to reload it after the create, update and delete operations in the next part, and disables sorting with `SortMode.None`.
+
+While the code above is pretty easy to understand, you can check the MudBlazor [Card](https://mudblazor.com/components/card) and [DataGrid](https://mudblazor.com/components/datagrid) documents to understand them better.
+
+{{end}}
+
 #### About the AbpCrudPageBase
 
 We will continue benefitting from  `AbpCrudPageBase` for the books page. You could just inject the `IBookAppService` and perform all the server side calls yourself (thanks to the [Dynamic C# HTTP API Client Proxy](../../framework/api-development/dynamic-csharp-clients.md) system of the ABP). We will do it manually for the authors page to demonstrate how to call the server side HTTP APIs in your Blazor applications.
@@ -662,6 +726,14 @@ You can run the application! The final UI of this part is shown below:
 
 ![blazor-bookstore-book-list](images/blazor-bookstore-book-list-2.png)
 
+{{if BlazorUI == "MudBlazor"}}
+
+This is a fully working, server side paged and localized table of books.
+
+{{else}}
+
 This is a fully working, server side paged, sorted and localized table of books.
+
+{{end}}
 
 {{end # UI }}

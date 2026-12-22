@@ -341,6 +341,10 @@
                   "path": "studio/monitoring-applications.md"
                 },
                 {
+                  "text": "Model Context Protocol (MCP)",
+                  "path": "studio/model-context-protocol.md"
+                },
+                {
                   "text": "Working with Kubernetes",
                   "path": "studio/kubernetes.md"
                 },
@@ -351,6 +355,57 @@
                 {
                   "text": "Custom Commands",
                   "path": "studio/custom-commands.md"
+                }
+              ]
+            },
+            {
+              "text": "AI Agent",
+              "items": [
+                {
+                  "text": "Overview",
+                  "path": "studio/ai-agent.md",
+                  "isIndex": true
+                },
+                {
+                  "text": "Configuration",
+                  "path": "studio/ai-agent-configuration.md"
+                },
+                {
+                  "text": "Workflows",
+                  "path": "studio/ai-agent-workflows.md"
+                },
+                {
+                  "text": "Built-in Capabilities",
+                  "path": "studio/ai-agent-built-in-capabilities.md"
+                },
+                {
+                  "text": "Git Integration",
+                  "path": "studio/ai-agent-git-integration.md"
+                },
+                {
+                  "text": "Coding with AI Agent",
+                  "path": "studio/coding-with-ai-agent.md"
+                }
+              ]
+            },
+            {
+              "text": "AI Testing",
+              "items": [
+                {
+                  "text": "Overview",
+                  "path": "studio/ai-testing.md"
+                },
+                {
+                  "text": "UI/UX Test",
+                  "path": "studio/ui-ux-test.md"
+                },
+                {
+                  "text": "Security Test",
+                  "path": "studio/security-test.md"
+                },
+                {
+                  "text": "Running the AI Tests from the CLI and on CI",
+                  "path": "studio/ai-testing-on-ci.md"
                 }
               ]
             },
@@ -462,12 +517,16 @@
               "items": [
                 {
                   "text": "Overview",
-                  "path": "framework/fundamentals/authorization.md",
+                  "path": "framework/fundamentals/authorization/index.md",
                   "isIndex": true
                 },
                 {
                   "text": "Dynamic Claims",
                   "path": "framework/fundamentals/dynamic-claims.md"
+                },
+                {
+                  "text": "Resource Based Authorization",
+                  "path": "framework/fundamentals/authorization/resource-based-authorization.md"
                 }
               ]
             },
@@ -575,8 +634,46 @@
                 {
                   "text": "Semantic Kernel",
                   "path": "framework/infrastructure/artificial-intelligence/microsoft-semantic-kernel.md"
+                },
+                {
+                  "text": "Agent Tools",
+                  "items": [
+                    {
+                      "text": "Overview",
+                      "path": "framework/infrastructure/artificial-intelligence/agent-tools/index.md",
+                      "isIndex": true
+                    },
+                    {
+                      "text": "Exposing Tools",
+                      "path": "framework/infrastructure/artificial-intelligence/agent-tools/exposing-tools.md"
+                    },
+                    {
+                      "text": "Using Tools from Your Own Chat Client",
+                      "path": "framework/infrastructure/artificial-intelligence/agent-tools/chat-clients.md"
+                    },
+                    {
+                      "text": "Tool Policy",
+                      "path": "framework/infrastructure/artificial-intelligence/agent-tools/policy.md"
+                    },
+                    {
+                      "text": "MCP Endpoint",
+                      "path": "framework/infrastructure/artificial-intelligence/agent-tools/mcp.md"
+                    },
+                    {
+                      "text": "OpenIddict Setup",
+                      "path": "framework/infrastructure/artificial-intelligence/agent-tools/openiddict.md"
+                    },
+                    {
+                      "text": "Security Notes and Known Limits",
+                      "path": "framework/infrastructure/artificial-intelligence/agent-tools/security.md"
+                    }
+                  ]
                 }
               ]
+            },
+            {
+              "text": "Application URLs",
+              "path": "framework/infrastructure/app-urls.md"
             },
             {
               "text": "Background Jobs",
@@ -597,6 +694,10 @@
                 {
                   "text": "Quartz Integration",
                   "path": "framework/infrastructure/background-jobs/quartz.md"
+                },
+                {
+                  "text": "TickerQ Integration",
+                  "path": "framework/infrastructure/background-jobs/tickerq.md"
                 }
               ]
             },
@@ -615,6 +716,10 @@
                 {
                   "text": "Hangfire Integration",
                   "path": "framework/infrastructure/background-workers/hangfire.md"
+                },
+                {
+                  "text": "TickerQ Integration",
+                  "path": "framework/infrastructure/background-workers/tickerq.md"
                 }
               ]
             },
@@ -670,6 +775,14 @@
                       "path": "framework/infrastructure/blob-storing/custom-provider.md"
                     }
                   ]
+                },
+                {
+                  "text": "Content Pipeline",
+                  "path": "framework/infrastructure/blob-storing/pipeline.md"
+                },
+                {
+                  "text": "Encryption",
+                  "path": "framework/infrastructure/blob-storing/encryption.md"
                 }
               ]
             },
@@ -1024,7 +1137,7 @@
                   ]
                 }
               ]
-            },
+            }
           ]
         },
         {
@@ -1064,6 +1177,10 @@
             {
               "text": "Dynamic C# API Clients",
               "path": "framework/api-development/dynamic-csharp-clients.md"
+            },
+            {
+              "text": "IdentityModel Clients",
+              "path": "framework/api-development/identitymodel-clients.md"
             },
             {
               "text": "Integration Services",
@@ -1307,6 +1424,10 @@
                     {
                       "text": "Auth",
                       "path": "framework/ui/mvc-razor-pages/javascript-api/auth.md"
+                    },
+                    {
+                      "text": "Clock",
+                      "path": "framework/ui/mvc-razor-pages/javascript-api/clock.md"
                     },
                     {
                       "text": "Current User",
@@ -1566,6 +1687,10 @@
                       "path": "framework/ui/angular/ssr-configuration.md"
                     },
                     {
+                      "text": "AI Tools Configuration",
+                      "path": "framework/ui/angular/ai-config.md"
+                    },
+                    {
                       "text": "PWA Configuration",
                       "path": "framework/ui/angular/pwa-configuration.md"
                     },
@@ -1606,6 +1731,14 @@
                     {
                       "text": "Localization",
                       "path": "framework/ui/angular/localization.md"
+                    },
+                    {
+                      "text": "Document Title Strategy",
+                      "path": "framework/ui/angular/title-strategy.md"
+                    },
+                    {
+                      "text": "Hybrid Localization",
+                      "path": "framework/ui/angular/hybrid-localization.md"
                     },
                     {
                       "text": "Form Validation",
@@ -1649,7 +1782,7 @@
                       "path": "framework/ui/angular/list-service.md"
                     },
                     {
-                      "text": "Easy *ngFor trackBy",
+                      "text": "Easy @for() track",
                       "path": "framework/ui/angular/track-by-service.md"
                     },
                     {
@@ -1823,8 +1956,24 @@
                       "path": "framework/ui/angular/card-component.md"
                     },
                     {
+                      "text": "Tree",
+                      "path": "framework/ui/angular/tree-component.md"
+                    },
+                    {
+                      "text": "Lookup Search",
+                      "path": "framework/ui/angular/lookup-search-component.md"
+                    },
+                    {
+                      "text": "Dynamic Forms",
+                      "path": "framework/ui/angular/dynamic-form-module.md"
+                    },
+                    {
                       "text": "Password Complexity Indicator",
                       "path": "framework/ui/angular/password-complexity-indicator-component.md"
+                    },
+                    {
+                      "text": "Commercial UI Components (Pro)",
+                      "path": "framework/ui/angular/commercial-ui.md"
                     },
                     {
                       "text": "Lookup Components(Pro)",
@@ -1839,12 +1988,94 @@
               ]
             },
             {
+              "text": "React",
+              "items": [
+                {
+                  "text": "Overview",
+                  "path": "framework/ui/react/index.md",
+                  "isIndex": true
+                },
+                {
+                  "text": "Configuration and Development",
+                  "items": [
+                    {
+                      "text": "Environment Variables",
+                      "path": "framework/ui/react/environment-variables.md"
+                    },
+                    {
+                      "text": "Unit Testing",
+                      "path": "framework/ui/react/unit-testing.md"
+                    }
+                  ]
+                },
+                {
+                  "text": "Core Features",
+                  "items": [
+                    {
+                      "text": "Authorization",
+                      "path": "framework/ui/react/authorization.md"
+                    },
+                    {
+                      "text": "Localization",
+                      "path": "framework/ui/react/localization.md"
+                    },
+                    {
+                      "text": "Permission Management",
+                      "path": "framework/ui/react/permission-management.md"
+                    },
+                    {
+                      "text": "HTTP Requests",
+                      "path": "framework/ui/react/http-requests.md"
+                    }
+                  ]
+                },
+                {
+                  "text": "Customization and Components",
+                  "items": [
+                    {
+                      "text": "Customization",
+                      "path": "framework/ui/react/customization.md"
+                    },
+                    {
+                      "text": "Components",
+                      "path": "framework/ui/react/components/index.md",
+                      "isIndex": true
+                    }
+                  ]
+                },
+                {
+                  "text": "Admin Console",
+                  "path": "framework/ui/react/admin-console.md"
+                }
+              ]
+            },
+            {
               "text": "React Native",
               "items": [
                 {
                   "text": "Overview",
                   "path": "framework/ui/react-native",
                   "isIndex": true
+                },
+                {
+                  "text": "Running on Web",
+                  "path": "framework/ui/react-native/running-on-web.md"
+                },
+                {
+                  "text": "Running on Device",
+                  "path": "framework/ui/react-native/running-on-device.md"
+                },
+                {
+                  "text": "Manual Backend Configuration",
+                  "path": "framework/ui/react-native/manual-backend-configuration.md"
+                },
+                {
+                  "text": "Android Emulator Setup",
+                  "path": "framework/ui/react-native/setting-up-android-emulator.md"
+                },
+                {
+                  "text": "Styling with NativeWind",
+                  "path": "framework/ui/react-native/styling-with-nativewind.md"
                 }
               ]
             },
@@ -1941,6 +2172,10 @@
               "path": "framework/data/mongodb"
             },
             {
+              "text": "In-Memory Database",
+              "path": "framework/data/memorydb"
+            },
+            {
               "text": "Dapper",
               "path": "framework/data/dapper"
             }
@@ -1962,6 +2197,108 @@
       ]
     },
     {
+      "text": "Low-Code System",
+      "items": [
+        {
+          "text": "Overview",
+          "path": "low-code",
+          "isIndex": true
+        },
+        {
+          "text": "Low-Code Designer",
+          "path": "low-code/designer.md"
+        },
+        {
+          "text": "Data Modeling and Page Behavior",
+          "path": "low-code/data-modeling.md"
+        },
+        {
+          "text": "Data Import",
+          "path": "low-code/data-import.md"
+        },
+        {
+          "text": "Model History and Recovery",
+          "path": "low-code/model-history.md"
+        },
+        {
+          "text": "Deleted Objects",
+          "path": "low-code/deleted-objects.md"
+        },
+        {
+          "text": "Calculated and Rollup Properties",
+          "path": "low-code/formula-properties.md"
+        },
+        {
+          "text": "Low-Code Expression Language",
+          "path": "low-code/expression-language.md"
+        },
+        {
+          "text": "React Runtime",
+          "path": "low-code/react-runtime.md"
+        },
+        {
+          "text": "Add to an Existing Solution",
+          "path": "low-code/add-to-existing-solution.md"
+        },
+        {
+          "text": "Use Low-Code from a Non-React Application",
+          "path": "low-code/non-react-ui-integration.md"
+        },
+        {
+          "text": "Health",
+          "path": "low-code/health.md"
+        },
+        {
+          "text": "Dashboards",
+          "path": "low-code/dashboards.md"
+        },
+        {
+          "text": "Page Groups",
+          "path": "low-code/page-groups.md"
+        },
+        {
+          "text": "MCP Integration",
+          "path": "low-code/mcp.md"
+        },
+        {
+          "text": "Attributes & Fluent API",
+          "path": "low-code/fluent-api.md"
+        },
+        {
+          "text": "Model Descriptor Files",
+          "path": "low-code/model-json.md"
+        },
+        {
+          "text": "Reference Entities",
+          "path": "low-code/reference-entities.md"
+        },
+        {
+          "text": "Code Integration",
+          "path": "low-code/code-integration.md"
+        },
+        {
+          "text": "Foreign Access",
+          "path": "low-code/foreign-access.md"
+        },
+        {
+          "text": "Interceptors",
+          "path": "low-code/interceptors.md"
+        },
+        {
+          "text": "Custom Endpoints",
+          "path": "low-code/custom-endpoints.md"
+        },
+        {
+          "text": "Script Actions",
+          "path": "low-code/script-actions.md"
+        },
+        {
+          "text": "Scripting API",
+          "path": "low-code/scripting-api.md"
+        }
+      ]
+    },
+    {
       "text": "Solution Templates",
       "items": [
         {
@@ -1972,6 +2309,10 @@
         {
           "text": "Template Guide",
           "path": "solution-templates/guide.md"
+        },
+        {
+          "text": "Modern vs Classic Templates",
+          "path": "solution-templates/modern-vs-classic.md"
         },
         {
           "text": "Single-Layer Solution",
@@ -2171,6 +2512,10 @@
           ]
         },
         {
+          "text": "Modular Monolith",
+          "path": "solution-templates/modular-monolith"
+        },
+        {
           "text": "Microservice Solution",
           "isLazyExpandable": true,
           "path": "solution-templates/microservice/index.md",
@@ -2303,7 +2648,7 @@
               "path": "solution-templates/microservice/helm-charts-and-kubernetes.md"
             },
             {
-              "text": ".NET Aspire Integration",
+              "text": "Aspire Integration",
               "path": "solution-templates/microservice/aspire-integration.md"
             },
             {
@@ -2368,12 +2713,42 @@
               "isIndex": true
             },
             {
+              "text": "Idle Session Timeout",
+              "path": "modules/account/idle-session-timeout.md"
+            },
+            {
               "text": "Tenant impersonation & User impersonation",
               "path": "modules/account/impersonation.md"
             },
             {
-              "text": "Idle Session Timeout",
-              "path": "modules/account/idle-session-timeout.md"
+              "text": "Web Authentication API (WebAuthn) passkeys",
+              "path": "modules/account/passkey.md"
+            }
+          ]
+        },
+        {
+          "text": "Agent Tools (Pro)",
+          "items": [
+            {
+              "text": "Overview",
+              "path": "modules/agent-tools/index.md",
+              "isIndex": true
+            },
+            {
+              "text": "Installation",
+              "path": "modules/agent-tools/installation.md"
+            },
+            {
+              "text": "Tool Policy and Management Page",
+              "path": "modules/agent-tools/policy.md"
+            },
+            {
+              "text": "AI Management Integration",
+              "path": "modules/agent-tools/ai-management.md"
+            },
+            {
+              "text": "MCP Client Preset",
+              "path": "modules/agent-tools/openiddict-preset.md"
             }
           ]
         },
@@ -2392,6 +2767,10 @@
         {
           "text": "Background Jobs",
           "path": "modules/background-jobs.md"
+        },
+        {
+          "text": "Blogging",
+          "path": "modules/blogging.md"
         },
         {
           "text": "Chat (Pro)",
@@ -2469,7 +2848,7 @@
             },
             {
               "text": "URL Forwarding System",
-              "path": "modules/cms-kit-pro/URL-forwarding.md"
+              "path": "modules/cms-kit-pro/url-forwarding.md"
             },
             {
               "text": "Poll System",
@@ -2511,7 +2890,19 @@
         },
         {
           "text": "Identity",
-          "path": "modules/identity.md"
+          "isLazyExpandable": true,
+          "path": "modules/identity.md",
+          "items": [
+            {
+              "text": "Overview",
+              "path": "modules/identity.md",
+              "isIndex": true
+            },
+            {
+              "text": "User Lookup and Synchronization",
+              "path": "modules/identity/user-synchronization.md"
+            }
+          ]
         },
         {
           "text": "Identity (Pro)",
@@ -2540,6 +2931,10 @@
         {
           "text": "Language Management (Pro)",
           "path": "modules/language-management.md"
+        },
+        {
+          "text": "Operation Rate Limiting (Pro)",
+          "path": "modules/operation-rate-limiting.md"
         },
         {
           "text": "OpenIddict",

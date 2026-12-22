@@ -22,6 +22,8 @@
     "CmsKit:Comments:0001": "Entiteta {EntityType} ni mogoče komentirati.",
     "CmsKit:Media:0001": "»{Name}« ni veljavno ime medija.",
     "CmsKit:Media:0002": "Subjekt ne more imeti medijev.",
+    "CmsKit:Menu:0001": "Meni ima lahko največ {MaxDepth} ravni.",
+    "CmsKit:Menu:0002": "Elementa menija ni mogoče premakniti pod samega sebe ali pod enega od njegovih podrejenih elementov.",
     "CmsKit:Page:0001": "Podani URL ({Slug}) že obstaja. Poskusite z drugim URL-jem.",
     "CmsKit:Rating:0001": "Entitete {EntityType} ni mogoče oceniti.",
     "CmsKit:Reaction:0001": "Entiteta {EntityType} ne more imeti reakcij.",
@@ -59,7 +61,7 @@
     "Menu:CMS": "CMS",
     "Menus": "Meniji",
     "MenuDeletionConfirmationMessage": "Meni »{0}« bo izbrisan. Ali si prepričan?",
-    "MenuItemDeletionConfirmationMessage": "Ali ste prepričani, da želite izbrisati ta element menija?",
+    "MenuItemDeletionConfirmationMessage": "Ali ste prepričani, da želite izbrisati element menija »{0}«?",
     "MenuItemMoveConfirmMessage": "Ali ste prepričani, da želite premakniti »{0}« pod »{1}«?",
     "MenuItems": "Elementi menija",
     "Message": "Sporočilo",
@@ -234,6 +236,8 @@
     "AssignBlogPostsToOtherBlog": "Dodeli objave v blogu drugemu blogu",
     "SelectAnBlogToAssign": "Izberite blog, ki mu želite dodeliti objave",
     "DeleteAllBlogPostsOfThisBlog": "Izbriši vse objave v tem blogu",
-    "RequiredPermissionName": "Ime zahtevane dovoljenja"
+    "RequiredPermissionName": "Ime zahtevane dovoljenja",
+    "AllPosts": "Vse objave",
+    "IsReadOnly": "Samo za branje"
   }
 }

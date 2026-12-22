@@ -26,9 +26,9 @@ public partial class PermissionManagementModal
 
     protected string _entityDisplayName;
     protected List<PermissionGroupDto> _allGroups;
-    protected List<PermissionGroupDto> _groups;
 
-    protected List<PermissionGrantInfoDto> _disabledPermissions = new List<PermissionGrantInfoDto>();
+    protected Dictionary<string, bool> _loadedPermissionValues = new Dictionary<string, bool>();
+    protected List<PermissionGroupDto> _groups;
 
     protected string _selectedTabName;
 
@@ -59,6 +59,10 @@ public partial class PermissionManagementModal
             _entityDisplayName = entityDisplayName ?? result.EntityDisplayName;
             _allGroups = result.Groups.OrderBy(x => x.DisplayName).ToList();
             _groups = _allGroups.ToList();
+
+            _loadedPermissionValues = _allGroups
+                .SelectMany(x => x.Permissions)
+                .ToDictionary(x => x.Name, x => x.IsGranted);
 
             NormalizePermissionGroup();
 
@@ -102,19 +106,6 @@ public partial class PermissionManagementModal
     {
         _selectAllDisabled = _groups.All(IsPermissionGroupDisabled);
 
-        if (checkDisabledPermissions)
-        {
-            _disabledPermissions.Clear();
-        }
-
-        foreach (var permission in _groups.SelectMany(x => x.Permissions))
-        {
-            if (checkDisabledPermissions && permission.IsGranted && permission.GrantedProviders.All(x => x.ProviderName != _providerName))
-            {
-                _disabledPermissions.Add(permission);
-            }
-        }
-
         foreach (var group in _groups)
         {
             SetPermissionDepths(group.Permissions, null, 0);
@@ -136,15 +127,14 @@ public partial class PermissionManagementModal
         try
         {
 
-            var updateDto = new UpdatePermissionsDto
-            {
-                Permissions = _allGroups
-                    .SelectMany(g => g.Permissions)
-                    .Select(p => new UpdatePermissionDto { IsGranted = p.IsGranted, Name = p.Name })
-                    .ToArray()
-            };
+            var permissions = _allGroups.SelectMany(g => g.Permissions).ToList();
 
-            if (!updateDto.Permissions.Any(x => x.IsGranted))
+            var changedPermissions = permissions
+                .Where(p => !_loadedPermissionValues.TryGetValue(p.Name, out var loadedValue) || loadedValue != p.IsGranted)
+                .Select(p => new UpdatePermissionDto { IsGranted = p.IsGranted, Name = p.Name })
+                .ToArray();
+
+            if (!permissions.Any(p => p.IsGranted))
             {
                 if (!await Message.Confirm(L["SaveWithoutAnyPermissionsWarningMessage"].Value))
                 {
@@ -152,15 +142,21 @@ public partial class PermissionManagementModal
                 }
             }
 
-            await PermissionAppService.UpdateAsync(_providerName, _providerKey, updateDto);
-
-            Guid? userId = null;
-            if (_providerName == UserPermissionValueProvider.ProviderName && Guid.TryParse(_providerKey, out var parsedUserId))
+            if (changedPermissions.Any())
             {
-                userId = parsedUserId;
-            }
+                await PermissionAppService.UpdateAsync(_providerName, _providerKey, new UpdatePermissionsDto
+                {
+                    Permissions = changedPermissions
+                });
 
-            await CurrentApplicationConfigurationCacheResetService.ResetAsync(userId);
+                Guid? userId = null;
+                if (_providerName == UserPermissionValueProvider.ProviderName && Guid.TryParse(_providerKey, out var parsedUserId))
+                {
+                    userId = parsedUserId;
+                }
+
+                await CurrentApplicationConfigurationCacheResetService.ResetAsync(userId);
+            }
 
             await InvokeAsync(_modal.Hide);
             await Notify.Success(L["SavedSuccessfully"]);
@@ -285,12 +281,29 @@ public partial class PermissionManagementModal
 
     protected virtual bool IsDisabledPermission(PermissionGrantInfoDto permissionGrantInfo)
     {
-        return _disabledPermissions.Any(x => x == permissionGrantInfo);
+        if (!permissionGrantInfo.IsEditable)
+        {
+            return true;
+        }
+
+        return permissionGrantInfo.IsGranted &&
+               permissionGrantInfo.GrantedProviders.Any() &&
+               permissionGrantInfo.GrantedProviders.All(p => p.ProviderName != _providerName);
     }
 
     protected virtual string GetShownName(PermissionGrantInfoDto permissionGrantInfo)
     {
-        if (!IsDisabledPermission(permissionGrantInfo))
+        if (permissionGrantInfo.GrantedProviders.All(p => p.ProviderName == _providerName))
+        {
+            return permissionGrantInfo.DisplayName;
+        }
+
+        var grantedByOtherProviders = permissionGrantInfo.GrantedProviders
+            .Where(p => p.ProviderName != _providerName)
+            .Select(p => p.ProviderName)
+            .ToList();
+
+        if (!grantedByOtherProviders.Any())
         {
             return permissionGrantInfo.DisplayName;
         }
@@ -298,10 +311,7 @@ public partial class PermissionManagementModal
         return string.Format(
             "{0} ({1})",
             permissionGrantInfo.DisplayName,
-            permissionGrantInfo.GrantedProviders
-                .Where(p => p.ProviderName != _providerName)
-                .Select(p => p.ProviderName)
-                .JoinAsString(", ")
+            grantedByOtherProviders.JoinAsString(", ")
         );
     }
 
@@ -313,10 +323,7 @@ public partial class PermissionManagementModal
 
     protected virtual bool IsPermissionGroupDisabled(PermissionGroupDto group)
     {
-        var permissions = group.Permissions;
-        var grantedProviders = permissions.SelectMany(x => x.GrantedProviders);
-
-        return permissions.All(x => x.IsGranted) && grantedProviders.Any(p => p.ProviderName != _providerName);
+        return group.Permissions.All(IsDisabledPermission);
     }
 
     protected virtual async Task ResetSearchTextAsync()

@@ -8,6 +8,8 @@ namespace Volo.Abp.Http.Modeling;
 [Serializable]
 public class TypeApiDescriptionModel
 {
+    public string? AssemblyName { get; set; }
+
     public string? BaseType { get; set; }
 
     public bool IsEnum { get; set; }
@@ -19,6 +21,14 @@ public class TypeApiDescriptionModel
     public string[]? GenericArguments { get; set; }
 
     public PropertyApiDescriptionModel[]? Properties { get; set; }
+
+    public string? Summary { get; set; }
+
+    public string? Remarks { get; set; }
+
+    public string? Description { get; set; }
+
+    public string? DisplayName { get; set; }
 
     public TypeApiDescriptionModel()
     {
@@ -35,6 +45,7 @@ public class TypeApiDescriptionModel
 
         var typeModel = new TypeApiDescriptionModel
         {
+            AssemblyName = type.Assembly.GetName().Name,
             IsEnum = type.IsEnum,
             BaseType = baseType != null ? TypeHelper.GetFullNameHandlingNullableAndGenerics(baseType) : null
         };

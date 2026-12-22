@@ -4,6 +4,7 @@ import {
   Controller,
   Import,
   Method,
+  ParameterInBody,
   Property,
   Service,
   ServiceGeneratorParams,
@@ -35,6 +36,7 @@ export function createControllerToServiceMapper({
   solution,
   types,
   apiName,
+  resourceApi,
 }: ServiceGeneratorParams) {
   const mapActionToMethod = createActionToMethodMapper();
 
@@ -49,11 +51,26 @@ export function createControllerToServiceMapper({
     );
     imports.push(new Import({ path: '@abp/ng.core', specifiers: ['RestService', 'Rest'] }));
     imports.push(new Import({ path: '@angular/core', specifiers: ['Injectable', 'inject'] }));
+    if (resourceApi) {
+      appendImportSpec(imports, '@angular/core', 'computed');
+      appendImportSpec(imports, '@angular/core', 'Signal');
+      appendImportSpec(imports, '@angular/core', 'ResourceRef');
+    }
     sortImports(imports);
     const methods = actions.map(mapActionToMethod);
     sortMethods(methods);
     return new Service({ apiName, imports, methods, name, namespace });
   };
+}
+
+function appendImportSpec(imports: Import[], path: string, specifier: string) {
+  const existing = imports.find(x => x.path === path);
+  if (!existing) {
+    imports.push(new Import({ path, specifiers: [specifier] }));
+    return;
+  }
+
+  existing.specifiers = [...new Set([...existing.specifiers, specifier])];
 }
 
 function getTypesWithoutIRemoteStreamContent(types: Record<string, Type>) {
@@ -82,7 +99,9 @@ export function createActionToMethodMapper() {
 export function createActionToBodyMapper() {
   const adaptType = createTypeAdapter();
 
-  return ({ httpMethod, parameters, returnValue, url }: Action) => {
+  return (action: Action) => {
+    const { httpMethod, returnValue, url } = action;
+    const parameters = bindVersionParameterToSignature(action);
     let responseType = adaptType(returnValue.typeSimple);
     if (responseType.includes('enum')) {
       const type = returnValue.typeSimple.replace('enum', returnValue.type);
@@ -96,13 +115,133 @@ export function createActionToBodyMapper() {
         responseType = adaptType(normalizedType);
       }
     }
+    if (isRemoteStreamContentArray(returnValue.typeSimple)) {
+      responseType = 'any[]';
+    }
     const responseTypeWithNamespace = returnValue.typeSimple;
-    const body = new Body({ method: httpMethod, responseType, url, responseTypeWithNamespace });
+    const { httpResponseType, acceptHeader } = resolveHttpResponseAndAccept(
+      responseType,
+      responseTypeWithNamespace,
+      returnValue.contentTypes,
+      returnValue.isRemoteStream,
+    );
+    const body = new Body({
+      method: httpMethod,
+      responseType,
+      url,
+      responseTypeWithNamespace,
+      httpResponseType,
+      acceptHeader,
+    });
 
-    parameters.forEach(body.registerActionParameter);
+    const uploadMethodArgNames = new Set(
+      parameters
+        .filter(p => p.bindingSourceId === eBindingSourceId.FormFile)
+        .map(p => p.nameOnMethod),
+    );
+    if (uploadMethodArgNames.size > 0) {
+      body.body = camelizeHyphen([...uploadMethodArgNames][0]);
+      parameters
+        .filter(p => {
+          if (uploadMethodArgNames.has(p.nameOnMethod)) {
+            return false;
+          }
+          return (
+            p.bindingSourceId !== eBindingSourceId.Form &&
+            p.bindingSourceId !== eBindingSourceId.FormFile
+          );
+        })
+        .forEach(body.registerActionParameter);
+    } else {
+      parameters.forEach(body.registerActionParameter);
+    }
 
     return body;
   };
+}
+
+function normalizeMediaType(mediaType: string): string {
+  const semi = mediaType.indexOf(';');
+  return (semi < 0 ? mediaType : mediaType.slice(0, semi)).trim().toLowerCase();
+}
+
+function isJsonMediaType(normalized: string): boolean {
+  return normalized === 'application/json' || normalized === 'text/json' || normalized.endsWith('+json');
+}
+
+function isBinaryMediaType(mediaType: string): boolean {
+  const m = normalizeMediaType(mediaType);
+  if (
+    m === 'application/octet-stream' ||
+    m === 'application/pdf' ||
+    m === 'application/zip' ||
+    m === 'application/x-zip-compressed' ||
+    m === 'application/gzip' ||
+    m === 'application/x-tar' ||
+    m === 'application/x-7z-compressed' ||
+    m === 'application/wasm' ||
+    m === 'application/x-msdownload' ||
+    m === 'application/x-msdos-program' ||
+    m === 'application/rtf' ||
+    m === 'application/x-rar-compressed' ||
+    m === 'application/x-rar' ||
+    m === 'application/x-bzip2' ||
+    m === 'application/x-iso9660-image' ||
+    m === 'application/x-apple-diskimage' ||
+    m === 'application/java-archive' ||
+    m === 'application/epub+zip' ||
+    m === 'model/gltf-binary'
+  ) {
+    return true;
+  }
+  if (m.startsWith('image/') || m.startsWith('video/') || m.startsWith('audio/') || m.startsWith('font/')) {
+    return true;
+  }
+  // Office / OpenDocument / generic vnd.* (excluding +json / +xml which are structured text)
+  if (
+    m.startsWith('application/vnd.openxmlformats-') ||
+    m.startsWith('application/vnd.ms-') ||
+    m.startsWith('application/vnd.oasis.opendocument.')
+  ) {
+    return true;
+  }
+  if (m.startsWith('application/vnd.') && !m.endsWith('+json') && !m.endsWith('+xml')) {
+    return true;
+  }
+  return false;
+}
+
+function resolveHttpResponseAndAccept(
+  responseType: string,
+  responseTypeWithNamespace: string,
+  contentTypes: string[] | undefined,
+  isRemoteStreamFlag: boolean | undefined,
+): { httpResponseType?: 'json' | 'text' | 'blob' | 'arraybuffer'; acceptHeader?: string } {
+  if (isRemoteStreamFlag || isRemoteStreamContent(responseTypeWithNamespace)) {
+    return { httpResponseType: 'blob', acceptHeader: 'application/octet-stream' };
+  }
+
+  if (contentTypes && contentTypes.length > 0) {
+    const normalized = contentTypes.map(normalizeMediaType);
+
+    const firstJsonShaped = normalized.find(isJsonMediaType);
+    if (firstJsonShaped) {
+      return { httpResponseType: 'json', acceptHeader: firstJsonShaped };
+    }
+    if (normalized.every(ct => ct.startsWith('text/'))) {
+      return { httpResponseType: 'text', acceptHeader: normalized[0] };
+    }
+    if (normalized.every(isBinaryMediaType)) {
+      return { httpResponseType: 'blob', acceptHeader: normalized[0] };
+    }
+    return { acceptHeader: normalized[0] };
+  }
+
+  if (responseType === 'string') {
+    return { httpResponseType: 'text' };
+  }
+
+  return {};
 }
 
 export function createActionToSignatureMapper() {
@@ -118,7 +257,16 @@ export function createActionToSignatureMapper() {
       ...(versionParameter ? [versionParameter] : []),
     ];
 
+    const uploadMethodArgNames = new Set(
+      (action.parameters ?? [])
+        .filter(p => p.bindingSourceId === eBindingSourceId.FormFile)
+        .map(p => p.nameOnMethod),
+    );
+
     signature.parameters = parameters.map(p => {
+      if (uploadMethodArgNames.has(p.name)) {
+        return new Property({ name: p.name, type: 'FormData' });
+      }
       const isFormData = isRemoteStreamContent(p.type);
       const isFormArray = isRemoteStreamContentArray(p.type);
       if (isFormData || isFormArray) {
@@ -128,6 +276,12 @@ export function createActionToSignatureMapper() {
       let type = adaptType(p.typeSimple);
       if (p.typeSimple === 'enum' || p.typeSimple === '[enum]' || p.typeSimple === 'enum?' || p.typeSimple === '[enum]?') {
         type = adaptType(p.type);
+      }
+
+      // Array params are only forwarded to the HTTP client and never mutated, so declare them
+      // `readonly` to also accept readonly arrays from callers without a type error.
+      if (type.endsWith('[]')) {
+        type = `readonly ${type}`;
       }
 
       const parameter = new Property({ name: p.name, type });
@@ -146,13 +300,18 @@ export function isRemoteStreamContent(type: string) {
 }
 
 export function isRemoteStreamContentArray(type: string) {
-  // Check for array types like Volo.Abp.Content.IRemoteStreamContent[]
   if (VOLO_REMOTE_STREAM_CONTENT.map(x => `${x}[]`).some(x => x === type)) {
     return true;
   }
 
-  // Check for collection types like List<T>, IEnumerable<T>, ICollection<T>, Collection<T>, IList<T>
-  // This matches any generic type from System.Collections.Generic that implements IEnumerable<T>
+  // ABP serialises collections as `[T]` (see ApiTypeNameHelper.GetSimpleTypeName).
+  if (type.startsWith('[') && type.endsWith(']')) {
+    const inner = type.slice(1, -1);
+    if (VOLO_REMOTE_STREAM_CONTENT.includes(inner)) {
+      return true;
+    }
+  }
+
   if (isCollectionType(type)) {
     const { generics } = extractGenerics(type);
     if (generics.length > 0 && VOLO_REMOTE_STREAM_CONTENT.includes(generics[0])) {
@@ -167,20 +326,36 @@ function getMethodNameFromAction(action: Action): string {
   return action.uniqueName.split('Async')[0];
 }
 
-function getVersionParameter(action: Action) {
-  const versionParameter = action.parameters.find(
-    p =>
-      (p.name == 'apiVersion' && p.bindingSourceId == eBindingSourceId.Path) ||
-      (p.name == 'api-version' && p.bindingSourceId == eBindingSourceId.Query),
+function isVersionParameter(parameter: ParameterInBody) {
+  return (
+    (parameter.name == 'apiVersion' && parameter.bindingSourceId == eBindingSourceId.Path) ||
+    (parameter.name == 'api-version' && parameter.bindingSourceId == eBindingSourceId.Query)
   );
+}
+
+function getVersionParameter(action: Action) {
+  const versionParameter = action.parameters.find(isVersionParameter);
   const bestVersion = findBestApiVersion(action);
   return versionParameter && bestVersion
     ? {
         ...versionParameter,
         name: camelizeHyphen(versionParameter.name),
-        defaultValue: `"${bestVersion}"`,
+        defaultValue: bestVersion,
       }
     : null;
+}
+
+// The API definition reports the input DTO as `nameOnMethod` of the version parameter when the
+// action takes a DTO, so the value has to come from the `apiVersion` argument of the signature.
+function bindVersionParameterToSignature(action: Action) {
+  const versionParameter = getVersionParameter(action);
+  if (!versionParameter) {
+    return action.parameters;
+  }
+
+  return action.parameters.map(p =>
+    isVersionParameter(p) ? { ...p, nameOnMethod: versionParameter.name } : p,
+  );
 }
 
 // Implementation of https://github.com/abpframework/abp/commit/c3f77c1229508279015054a9b4f5586404a88a14#diff-a4dbf6be9a1aa21d8294f11047774949363ee6b601980bf3225e8046c0748c9eR101

@@ -22,6 +22,8 @@
     "CmsKit:Comments:0001": "Nu se poate comenta la entitatea {EntityType}.",
     "CmsKit:Media:0001": "'{Name}' nu este un nume valid de media.",
     "CmsKit:Media:0002": "Entitatea nu poate avea media.",
+    "CmsKit:Menu:0001": "Un meniu poate avea cel mult {MaxDepth} niveluri.",
+    "CmsKit:Menu:0002": "Un element de meniu nu poate fi mutat sub el însuși sau sub unul dintre copiii săi.",
     "CmsKit:Page:0001": "Url-ul dat ({Slug}) există deja. Vă rugăm să reîncercaţi cu un alt url.",
     "CmsKit:Rating:0001": "Entititatea {EntityType} nu poate fi evaluată.",
     "CmsKit:Reaction:0001": "Entitatea {EntityType} nu poate avea reacţii.",
@@ -59,7 +61,7 @@
     "Menu:CMS": "CMS",
     "Menus": "Meniuri",
     "MenuDeletionConfirmationMessage": "Meniul '{0}' va fi şters. Sunteţi sigur(ă)?",
-    "MenuItemDeletionConfirmationMessage": "Sunteţi sigur(ă) că vreţi să ştergeţi acest element de meniu?",
+    "MenuItemDeletionConfirmationMessage": "Sunteţi sigur(ă) că vreţi să ştergeţi elementul de meniu '{0}'?",
     "MenuItemMoveConfirmMessage": "Sunteţi sigur că vreţi să mutaţi '{0}' sub '{1}'?",
     "MenuItems": "Elementele meniului",
     "Message": "Mesaj",
@@ -234,6 +236,8 @@
     "AssignBlogPostsToOtherBlog": "Atribuiţi postările de blog la alt blog",
     "SelectAnBlogToAssign": "Selectaţi un blog pentru a atribui postările de blog",
     "DeleteAllBlogPostsOfThisBlog": "Ştergeţi toate postările de blog ale acestui blog",
-    "RequiredPermissionName": "Numele permisiunii necesare"
+    "RequiredPermissionName": "Numele permisiunii necesare",
+    "AllPosts": "Toate postările",
+    "IsReadOnly": "Doar citire"
   }
 }

@@ -101,6 +101,12 @@ The following commands are for creating Blazor WASM projects:
   abp new Acme.BookStore -t app -u blazor --mobile none
   ```
 
+* **Blazorise** UI library instead of the default MudBlazor:
+
+  ```bash
+  abp new Acme.BookStore -u blazor -bul blazorise
+  ```
+
 * **Entity Framework Core**, **separate Auth Server**, mobile app included:
   
   ```bash
@@ -171,7 +177,7 @@ It's a template of a basic .NET console application with ABP module architecture
 * This project consists of the following files: `Acme.BookStore.csproj`, `appsettings.json`, `BookStoreHostedService.cs`, `BookStoreModule.cs`, `HelloWorldService.cs` and `Program.cs`.
 
   ```bash
-  abp new Acme.BookStore -t console -csf
+  abp new Acme.BookStore -t console -csf --old
   ```
 
 ## Module
@@ -269,10 +275,11 @@ To prepare a config file, you can check the records in `solution-creation-histor
         "uiFramework": "angular",
         "theme": "leptonx",
         "themeStyle": "system",
+        "themeMenuPlacement": "side",
         "mobileFramework": "none",
         "databaseManagementSystem": "sqlserver",
         "databaseManagementSystemBuilderExtensionMethod": "UseSqlServer",
-        "connectionString": "Server=(LocalDb)\\\\MSSQLLocalDB;Database=BookStore;Trusted_Connection=True;TrustServerCertificate=true",
+        "connectionString": "Server=(LocalDb)\\MSSQLLocalDB;Database=BookStore;Trusted_Connection=True;TrustServerCertificate=true",
         "mauiBlazorApplicationIdGuid": "d3499a09-f3d4-4bb7-9d58-4c7b1caee331",
         "tiered": false,
         "publicWebsite": false,
@@ -298,6 +305,8 @@ To prepare a config file, you can check the records in `solution-creation-histor
         "templateName": "app"
       }
 ```
+
+For a Blazor UI, a configuration file without `blazorUiLibrary` creates a Blazorise solution, as it did before MudBlazor became the default. Add `"blazorUiLibrary": "mudblazor"` to create a MudBlazor solution.
 
 
 

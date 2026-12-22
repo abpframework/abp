@@ -31,6 +31,7 @@ namespace Volo.Docs.Documents
         private readonly IDocumentSourceFactory _documentStoreFactory;
         protected IDistributedCache<DocumentResource> ResourceCache { get; }
         protected IDistributedCache<DocumentUpdateInfo> DocumentUpdateCache { get; }
+        protected IDistributedCache<DocumentUrlsCacheItem> DocumentUrlsCache { get; }
         protected IHostEnvironment HostEnvironment { get; }
         private readonly IDocumentFullSearch _documentFullSearch;
         private readonly DocsElasticSearchOptions _docsElasticSearchOptions;
@@ -45,6 +46,7 @@ namespace Volo.Docs.Documents
             IDocumentSourceFactory documentStoreFactory,
             IDistributedCache<DocumentResource> resourceCache,
             IDistributedCache<DocumentUpdateInfo> documentUpdateCache,
+            IDistributedCache<DocumentUrlsCacheItem> documentUrlsCache,
             IHostEnvironment hostEnvironment,
             IDocumentFullSearch documentFullSearch,
             IOptions<DocsElasticSearchOptions> docsElasticSearchOptions,
@@ -55,6 +57,7 @@ namespace Volo.Docs.Documents
             _documentStoreFactory = documentStoreFactory;
             ResourceCache = resourceCache;
             DocumentUpdateCache = documentUpdateCache;
+            DocumentUrlsCache = documentUrlsCache;
             HostEnvironment = hostEnvironment;
             _documentFullSearch = documentFullSearch;
             _configuration = configuration;
@@ -159,6 +162,11 @@ namespace Volo.Docs.Documents
             input.Version = string.IsNullOrWhiteSpace(input.Version) ? project.LatestVersionBranchName : input.Version;
             input.Version = GetProjectVersionPrefixIfExist(project) + input.Version;
 
+            if (!_documentStoreFactory.IsUnderDocumentRoot(project, input.Version, input.LanguageCode, input.Name))
+            {
+                throw new ResourceNotFoundException(input.Name);
+            }
+
             var cacheKey =
                 CacheKeyGenerator.GenerateDocumentResourceCacheKey(project, input.Name, input.LanguageCode,
                     input.Version);
@@ -204,7 +212,8 @@ namespace Volo.Docs.Documents
                     LanguageCode = esDoc.LanguageCode,
                     Highlight = esDoc.Highlight
                 }).Where(x =>
-                    x.FileName != project.NavigationDocumentName && x.FileName != project.ParametersDocumentName)
+                    x.FileName != project.NavigationDocumentName && x.FileName != project.ParametersDocumentName &&
+                    _documentStoreFactory.IsUnderDocumentRoot(project, input.Version, input.LanguageCode, x.Name))
                 .ToList());
         }
 
@@ -215,58 +224,56 @@ namespace Volo.Docs.Documents
 
         public virtual async Task<List<string>> GetUrlsAsync(string prefix)
         {
-            var documentUrls = new List<string>();
+            var hasFailedVersion = false;
+            var cacheItem = await DocumentUrlsCache.GetOrAddAsync(
+                DocumentUrlsCacheItem.CacheKey,
+                () => CreateDocumentUrlsCacheItemAsync(() => hasFailedVersion = true),
+                () => new DistributedCacheEntryOptions
+                {
+                    AbsoluteExpirationRelativeToNow = hasFailedVersion ? TimeSpan.FromMinutes(5) : TimeSpan.FromHours(1)
+                }
+            );
+
+            return cacheItem.Urls.Select(url => prefix + url).ToList();
+        }
+
+        private async Task<DocumentUrlsCacheItem> CreateDocumentUrlsCacheItemAsync(Action onVersionFailed)
+        {
+            var urls = new HashSet<string>();
             var projects = await _projectRepository.GetListAsync();
 
             foreach (var project in projects)
             {
-                var documentWithoutDetailsList = await _documentRepository.GetListWithoutDetailsByProjectId(project.Id);
+                var documents = await _documentRepository.GetListWithoutDetailsByProjectId(project.Id);
 
-                foreach (var document in documentWithoutDetailsList)
+                foreach (var version in documents.GroupBy(x => new { x.LanguageCode, x.Version }))
                 {
                     try
                     {
-                        await AddDocumentToUrls(prefix, project, document, documentUrls);
+                        var navigationNodes = await GetNavigationNodesAsync(project, version.Key.LanguageCode, version.Key.Version);
+                        foreach (var format in version.Select(x => x.Format).Distinct())
+                        {
+                            AddDocumentUrls(navigationNodes, urls, project, version.Key.LanguageCode, version.Key.Version, format);
+                        }
                     }
                     catch (Exception ex)
                     {
                         Logger.LogException(ex);
+                        onVersionFailed();
                     }
                 }
             }
 
-            return documentUrls;
+            return new DocumentUrlsCacheItem { Urls = urls.ToList() };
         }
 
-        private async Task AddDocumentToUrls(string prefix, Project project, DocumentWithoutDetails document,
-            List<string> documentUrls)
+        private async Task<List<NavigationNode>> GetNavigationNodesAsync(Project project, string languageCode, string version)
         {
-            var navigationNodes = await GetNavigationNodesAsync(project, document);
-            AddDocumentUrls(prefix, navigationNodes, documentUrls, project, document);
-        }
-
-        private void AddDocumentUrls(string prefix,
-            List<NavigationNode> navigationNodes,
-            List<string> documentUrls,
-            Project project,
-            DocumentWithoutDetails document)
-        {
-            navigationNodes?.ForEach(node =>
-            {
-                documentUrls.AddIfNotContains(
-                    GetDocumentLinks(node, documentUrls, prefix, project.ShortName, document)
-                );
-            });
-        }
-
-        private async Task<List<NavigationNode>> GetNavigationNodesAsync(Project project,
-            DocumentWithoutDetails document)
-        {
-            var version = GetProjectVersionPrefixIfExist(project) + document.Version;
+            // The stored version already contains the version prefix.
             var navigationDocument = await GetDocumentWithDetailsDtoAsync(
                 project,
                 project.NavigationDocumentName,
-                document.LanguageCode,
+                languageCode,
                 version
             );
 
@@ -280,33 +287,24 @@ namespace Volo.Docs.Documents
             return navigationNode.Items;
         }
 
-        private List<string> GetDocumentLinks(NavigationNode node, List<string> documentUrls, string prefix,
-            string shortName, DocumentWithoutDetails document)
+        private void AddDocumentUrls(List<NavigationNode> navigationNodes, HashSet<string> urls, Project project,
+            string languageCode, string version, string format)
         {
-            if (!UrlHelper.IsExternalLink(node.Path))
+            navigationNodes?.ForEach(node =>
             {
-                documentUrls.AddIfNotContains(
-                    NormalizePath(prefix, node.Path, shortName, document)
-                );
-            }
+                if (!UrlHelper.IsExternalLink(node.Path))
+                {
+                    urls.Add($"{languageCode}/{project.ShortName}/{RemoveVersionPrefix(project, version)}/{RemoveFileExtensionFromPath(node.Path, format)}");
+                }
 
-            node.Items?.ForEach(childNode =>
-            {
-                GetDocumentLinks(childNode, documentUrls, prefix, shortName, document);
+                AddDocumentUrls(node.Items, urls, project, languageCode, version, format);
             });
-
-            return documentUrls;
         }
 
-        private string NormalizePath(string prefix, string path, string shortName, DocumentWithoutDetails document)
+        private string RemoveVersionPrefix(Project project, string version)
         {
-            var pathWithoutFileExtension = RemoveFileExtensionFromPath(path, document.Format);
-
-            var normalizedPathStringBuilder = new StringBuilder();
-            normalizedPathStringBuilder.Append(prefix).Append(document.LanguageCode).Append("/").Append(shortName)
-                .Append("/").Append(document.Version).Append("/").Append(pathWithoutFileExtension);
-
-            return normalizedPathStringBuilder.ToString();
+            var versionPrefix = GetProjectVersionPrefixIfExist(project);
+            return string.IsNullOrEmpty(versionPrefix) ? version : version.RemovePreFix(versionPrefix);
         }
 
         private static string RemoveFileExtensionFromPath(string path, string format)
@@ -364,6 +362,11 @@ namespace Volo.Docs.Documents
             string version)
         {
             version = string.IsNullOrWhiteSpace(version) ? project.LatestVersionBranchName : version;
+
+            if (GetPossibleNames(documentName, project.Format).Any(name => !_documentStoreFactory.IsUnderDocumentRoot(project, version, languageCode, name)))
+            {
+                throw new DocumentNotFoundException(documentName);
+            }
 
             if (HostEnvironment.IsDevelopment())
             {

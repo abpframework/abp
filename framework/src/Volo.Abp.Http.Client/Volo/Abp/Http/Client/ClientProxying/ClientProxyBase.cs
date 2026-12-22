@@ -3,8 +3,10 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
+using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
@@ -29,6 +31,9 @@ namespace Volo.Abp.Http.Client.ClientProxying;
 
 public class ClientProxyBase<TService> : ITransientDependency
 {
+    // Passes the token of a streaming request to RequestAsync without modifying its (possibly shared) context.
+    private readonly AsyncLocal<StreamingRequest?> _streamingRequest = new();
+
     public IAbpLazyServiceProvider LazyServiceProvider { get; set; } = default!;
 
     protected IClientProxyApiDescriptionFinder ClientProxyApiDescriptionFinder => LazyServiceProvider.LazyGetRequiredService<IClientProxyApiDescriptionFinder>();
@@ -50,7 +55,9 @@ public class ClientProxyBase<TService> : ITransientDependency
 
     protected virtual async Task RequestAsync(string methodName, ClientProxyRequestTypeValue? arguments = null)
     {
-        await RequestAsync(BuildHttpProxyClientProxyContext(methodName, arguments));
+        using (await RequestAsync(BuildHttpProxyClientProxyContext(methodName, arguments)))
+        {
+        }
     }
 
     protected virtual async Task<T> RequestAsync<T>(string methodName, ClientProxyRequestTypeValue? arguments = null)
@@ -58,18 +65,57 @@ public class ClientProxyBase<TService> : ITransientDependency
         return await RequestAsync<T>(BuildHttpProxyClientProxyContext(methodName, arguments));
     }
 
-    protected virtual async IAsyncEnumerable<T> RequestAsyncEnumerable<T>(string methodName, ClientProxyRequestTypeValue? arguments = null)
+    protected virtual IAsyncEnumerable<T> RequestAsyncEnumerable<T>(string methodName, ClientProxyRequestTypeValue? arguments = null)
     {
-        var requestContext = BuildHttpProxyClientProxyContext(methodName, arguments);
-        var responseContent = await RequestAsync(requestContext);
-        var options = SystemTextJsonSerializerOptions?.Value.JsonSerializerOptions;
-        var stream = await responseContent.ReadAsStreamAsync();
-        var items = options != null
-            ? System.Text.Json.JsonSerializer.DeserializeAsyncEnumerable<T>(stream, options)
-            : System.Text.Json.JsonSerializer.DeserializeAsyncEnumerable<T>(stream);
-        await foreach (var item in items)
+        return RequestAsyncEnumerableWithNewContext<T>(methodName, arguments);
+    }
+
+    private async IAsyncEnumerable<T> RequestAsyncEnumerableWithNewContext<T>(string methodName, ClientProxyRequestTypeValue? arguments, [EnumeratorCancellation] CancellationToken cancellationToken = default)
+    {
+        await foreach (var item in RequestAsyncEnumerable<T>(BuildHttpProxyClientProxyContext(methodName, arguments)).WithCancellation(cancellationToken))
         {
-            yield return item!;
+            yield return item;
+        }
+    }
+
+    protected virtual async IAsyncEnumerable<T> RequestAsyncEnumerable<T>(ClientProxyRequestContext requestContext, [EnumeratorCancellation] CancellationToken cancellationToken = default)
+    {
+        using (var linkedCancellationTokenSource = CancellationTokenSource.CreateLinkedTokenSource(
+            requestContext.CancellationToken ?? GetCancellationToken(requestContext.Arguments),
+            cancellationToken))
+        {
+            var linkedCancellationToken = linkedCancellationTokenSource.Token;
+
+            HttpContent responseContent;
+            _streamingRequest.Value = new StreamingRequest(requestContext, linkedCancellationToken);
+            try
+            {
+                using (CancellationTokenProvider.Use(linkedCancellationToken))
+                {
+                    responseContent = await RequestAsync(requestContext);
+                }
+            }
+            finally
+            {
+                _streamingRequest.Value = null;
+            }
+
+            using (responseContent)
+            {
+                var options = SystemTextJsonSerializerOptions?.Value.JsonSerializerOptions;
+#if NET5_0_OR_GREATER
+                using (var stream = await responseContent.ReadAsStreamAsync(linkedCancellationToken))
+#else
+                using (var stream = await responseContent.ReadAsStreamAsync())
+#endif
+                {
+                    var items = System.Text.Json.JsonSerializer.DeserializeAsyncEnumerable<T>(stream, options, linkedCancellationToken);
+                    await foreach (var item in items.WithCancellation(linkedCancellationToken))
+                    {
+                        yield return item!;
+                    }
+                }
+            }
         }
     }
 
@@ -94,20 +140,32 @@ public class ClientProxyBase<TService> : ITransientDependency
             actionArguments.RemoveAll(x => x.Key == "api-version" || x.Key == "apiVersion");
         }
 
-        return new ClientProxyRequestContext(
+        // A CancellationToken argument has no request parameter, so it must not shift the arguments after it.
+        var cancellationTokenArgument = arguments.Values.FirstOrDefault(x => x.Key == typeof(CancellationToken));
+        var requestArguments = cancellationTokenArgument.Key != null
+            ? arguments.Values.Where(x => x.Key != typeof(CancellationToken)).ToList()
+            : arguments.Values;
+
+        var requestContext = new ClientProxyRequestContext(
             action,
                 actionArguments
-                .Select((x, i) => new KeyValuePair<string, object?>(x.Key, arguments.Values[i].Value))
+                .Select((x, i) => new KeyValuePair<string, object?>(x.Key, requestArguments[i].Value))
                 .ToDictionary(x => x.Key, x => x.Value),
             typeof(TService));
+
+        if (cancellationTokenArgument.Value is CancellationToken { CanBeCanceled: true } cancellationToken)
+        {
+            requestContext.CancellationToken = cancellationToken;
+        }
+
+        return requestContext;
     }
 
     protected virtual async Task<T> RequestAsync<T>(ClientProxyRequestContext requestContext)
     {
         var responseContent = await RequestAsync(requestContext);
 
-        if (typeof(T) == typeof(IRemoteStreamContent) ||
-            typeof(T) == typeof(RemoteStreamContent))
+        if (typeof(T) == typeof(IRemoteStreamContent) || typeof(T) == typeof(RemoteStreamContent))
         {
             /* returning a class that holds a reference to response
              * content just to be sure that GC does not dispose of
@@ -120,18 +178,55 @@ public class ClientProxyBase<TService> : ITransientDependency
                 responseContent.Headers?.ContentLength);
         }
 
-        var stringContent = await responseContent.ReadAsStringAsync();
-        if (typeof(T) == typeof(string))
+        using (responseContent)
         {
-            return (T)(object)stringContent;
+            var stringContent = await responseContent.ReadAsStringAsync();
+            if (typeof(T) == typeof(string))
+            {
+                var unwrapped = UnwrapStringResponse(stringContent, responseContent.Headers?.ContentType?.MediaType);
+                return (T)(object)unwrapped!;
+            }
+
+            if (stringContent.IsNullOrWhiteSpace())
+            {
+                return default!;
+            }
+
+            return JsonSerializer.Deserialize<T>(stringContent);
+        }
+    }
+
+    protected virtual string? UnwrapStringResponse(string body, string? contentType)
+    {
+        if (body.IsNullOrEmpty() || contentType.IsNullOrWhiteSpace())
+        {
+            return body;
         }
 
-        if (stringContent.IsNullOrWhiteSpace())
+        if (!IsJsonMediaType(NormalizeMediaType(contentType!)))
         {
-            return default!;
+            return body;
         }
 
-        return JsonSerializer.Deserialize<T>(stringContent);
+        try
+        {
+            var parsed = JsonSerializer.Deserialize<string>(body);
+            return parsed ?? string.Empty;
+        }
+        catch
+        {
+            return body;
+        }
+    }
+
+    protected static string NormalizeMediaType(string mediaType)
+    {
+        if (mediaType.IsNullOrWhiteSpace())
+        {
+            return string.Empty;
+        }
+        var semi = mediaType.IndexOf(';');
+        return (semi < 0 ? mediaType : mediaType.Substring(0, semi)).Trim().ToLowerInvariant();
     }
 
     protected virtual async Task<HttpContent> RequestAsync(ClientProxyRequestContext requestContext)
@@ -163,6 +258,12 @@ public class ClientProxyBase<TService> : ITransientDependency
             );
         }
 
+        // Other requests sent meanwhile (e.g. by an overridden RequestAsync) keep their own token.
+        var streamingRequest = _streamingRequest.Value;
+        var cancellationToken = streamingRequest != null && ReferenceEquals(streamingRequest.Context, requestContext)
+            ? streamingRequest.CancellationToken
+            : requestContext.CancellationToken ?? GetCancellationToken(requestContext.Arguments);
+
         HttpResponseMessage response;
         try
         {
@@ -174,7 +275,7 @@ public class ClientProxyBase<TService> : ITransientDependency
             response = await client.SendAsync(
                 requestMessage,
                 HttpCompletionOption.ResponseHeadersRead /*this will buffer only the headers, the content will be used as a stream*/,
-                GetCancellationToken(requestContext.Arguments)
+                cancellationToken
             );
         }
         catch (Exception ex)
@@ -184,7 +285,19 @@ public class ClientProxyBase<TService> : ITransientDependency
 
         if (!response.IsSuccessStatusCode)
         {
-            await ThrowExceptionForResponseAsync(response);
+            try
+            {
+                // The error is read with the token of the request.
+                using (CancellationTokenProvider.Use(cancellationToken))
+                {
+                    await ThrowExceptionForResponseAsync(response);
+                }
+            }
+            catch
+            {
+                response.Dispose();
+                throw;
+            }
         }
 
         return response.Content;
@@ -242,6 +355,24 @@ public class ClientProxyBase<TService> : ITransientDependency
             .GetConfigurationOrDefaultOrNullAsync(clientConfig.RemoteServiceName))?.Version;
     }
 
+    protected virtual string? GetAccessTokenHash(HttpResponseMessage response)
+    {
+        if (response.StatusCode != HttpStatusCode.Unauthorized)
+        {
+            return null;
+        }
+
+        var authorization = response.RequestMessage?.Headers.Authorization;
+        if (authorization == null ||
+            !string.Equals(authorization.Scheme, "Bearer", StringComparison.OrdinalIgnoreCase) ||
+            authorization.Parameter.IsNullOrWhiteSpace())
+        {
+            return null;
+        }
+
+        return authorization.Parameter.ToSha256();
+    }
+
     protected virtual async Task ThrowExceptionForResponseAsync(HttpResponseMessage response)
     {
         var wwwAuthenticate = response.Headers.WwwAuthenticate.ToString() ?? string.Empty;
@@ -259,6 +390,7 @@ public class ClientProxyBase<TService> : ITransientDependency
             Error = error,
             ErrorDescription = errorDescription,
             ErrorUri = errorUri,
+            AccessTokenHash = GetAccessTokenHash(response)
         });
 
         if (response.Headers.Contains(AbpHttpConsts.AbpErrorFormat))
@@ -267,7 +399,11 @@ public class ClientProxyBase<TService> : ITransientDependency
             try
             {
                 errorResponse = JsonSerializer.Deserialize<RemoteServiceErrorResponse>(
+#if NET5_0_OR_GREATER
+                    await response.Content.ReadAsStringAsync(CancellationTokenProvider.Token)
+#else
                     await response.Content.ReadAsStringAsync()
+#endif
                 );
             }
             catch (Exception ex)
@@ -313,14 +449,7 @@ public class ClientProxyBase<TService> : ITransientDependency
         HttpRequestMessage requestMessage,
         ApiVersionInfo apiVersion)
     {
-        //API Version
-        if (!apiVersion.Version.IsNullOrEmpty())
-        {
-            //TODO: What about other media types?
-            requestMessage.Headers.Add("accept", $"{MimeTypes.Text.Plain}; v={apiVersion.Version}");
-            requestMessage.Headers.Add("accept", $"{MimeTypes.Application.Json}; v={apiVersion.Version}");
-            requestMessage.Headers.Add("api-version", apiVersion.Version);
-        }
+        AddAcceptHeaders(action, requestMessage, apiVersion);
 
         //Header parameters
         var headers = action.Parameters.Where(p => p.BindingSourceId == ParameterBindingSources.Header).ToArray();
@@ -365,6 +494,57 @@ public class ClientProxyBase<TService> : ITransientDependency
         }
     }
 
+    protected virtual void AddAcceptHeaders(
+        ActionApiDescriptionModel action,
+        HttpRequestMessage requestMessage,
+        ApiVersionInfo apiVersion)
+    {
+        var acceptForReturn = GetAcceptForActionReturn(action);
+        var versionSuffix = apiVersion.Version.IsNullOrEmpty() ? string.Empty : $"; v={apiVersion.Version}";
+
+        if (!acceptForReturn.IsNullOrEmpty())
+        {
+            requestMessage.Headers.Add("accept", acceptForReturn + versionSuffix);
+        }
+        else
+        {
+            requestMessage.Headers.Add("accept", MimeTypes.Text.Plain + versionSuffix);
+            requestMessage.Headers.Add("accept", MimeTypes.Application.Json + versionSuffix);
+        }
+
+        if (!apiVersion.Version.IsNullOrEmpty())
+        {
+            requestMessage.Headers.Add("api-version", apiVersion.Version);
+        }
+    }
+
+    protected virtual string? GetAcceptForActionReturn(ActionApiDescriptionModel action)
+    {
+        if (action.ReturnValue.IsRemoteStream ||
+            action.ReturnValue.Type == typeof(IRemoteStreamContent).FullName ||
+            action.ReturnValue.Type == typeof(RemoteStreamContent).FullName)
+        {
+            return MimeTypes.Application.OctetStream;
+        }
+
+        var contentTypes = action.ReturnValue.ContentTypes;
+        if (contentTypes == null || contentTypes.Count == 0)
+        {
+            return null;
+        }
+
+        var normalized = contentTypes.Select(NormalizeMediaType).ToList();
+
+        return normalized.FirstOrDefault(IsJsonMediaType) ?? normalized[0];
+    }
+
+    private static bool IsJsonMediaType(string normalizedMediaType)
+    {
+        return normalizedMediaType.Equals(MimeTypes.Application.Json, StringComparison.OrdinalIgnoreCase) ||
+               normalizedMediaType.Equals("text/json", StringComparison.OrdinalIgnoreCase) ||
+               normalizedMediaType.EndsWith("+json", StringComparison.OrdinalIgnoreCase);
+    }
+
     protected virtual StringSegment RemoveQuotes(StringSegment input)
     {
         if (!StringSegment.IsNullOrEmpty(input) && input.Length >= 2 && input[0] == '"' && input[input.Length - 1] == '"')
@@ -388,5 +568,18 @@ public class ClientProxyBase<TService> : ITransientDependency
         }
 
         return CancellationTokenProvider.Token;
+    }
+
+    private class StreamingRequest
+    {
+        public ClientProxyRequestContext Context { get; }
+
+        public CancellationToken CancellationToken { get; }
+
+        public StreamingRequest(ClientProxyRequestContext context, CancellationToken cancellationToken)
+        {
+            Context = context;
+            CancellationToken = cancellationToken;
+        }
     }
 }

@@ -42,7 +42,7 @@ Automatically begins and commits/rolls back a database transaction when entering
 
 Input DTOs are automatically validated against data annotation attributes and custom validation rules before executing the service logic, providing consistent validation behavior across all services.
 
-### [Authorization](../fundamentals/authorization.md)
+### [Authorization](../fundamentals/authorization/index.md)
 
 Checks user permissions before allowing the execution of application service methods, ensuring security policies are enforced consistently.
 
@@ -152,6 +152,95 @@ public override void PreConfigureServices(ServiceConfigurationContext context)
 }
 ````
 
+## Advanced Topics
+
+### Intercepting Methods Returning ValueTask
+
+A method returning `ValueTask` or `ValueTask<T>` is intercepted like a method returning `Task` or `Task<T>`: the interceptor runs until the returned `ValueTask` completes, and `invocation.ReturnValue` contains the result of the method. A method with a `ref`, `out` or `in` parameter is intercepted synchronously, because the proxy has to set these parameters when the method returns.
+
+### Intercepting Methods Returning IAsyncEnumerable
+
+A method returning `IAsyncEnumerable<T>` is intercepted like a method returning `Task<T>`: the interceptor runs when the method is called, and `invocation.ProceedAsync()` only creates the sequence. The sequence does its work later, when the caller enumerates it, so an interceptor does not cover the enumeration by default. If an interceptor throws (for example, an authorization or validation error), the exception is thrown when the sequence is enumerated.
+
+To also cover the enumeration, inherit your interceptor from `AbpScopeInterceptor` and return an `IAbpInterceptionScope` from the `BeginScope` method. The scope runs around the method call, and a new scope runs around each enumeration of the returned sequence. For example, you can change the `ExecutionTimeLogInterceptor` above as below to also measure the enumerations:
+
+````csharp
+using System;
+using System.Diagnostics;
+using System.Threading;
+using System.Threading.Tasks;
+using Microsoft.Extensions.Logging;
+using Volo.Abp.DependencyInjection;
+using Volo.Abp.DynamicProxy;
+
+public class ExecutionTimeLogInterceptor : AbpScopeInterceptor, ITransientDependency
+{
+    private readonly ILogger<ExecutionTimeLogInterceptor> _logger;
+
+    public ExecutionTimeLogInterceptor(ILogger<ExecutionTimeLogInterceptor> logger)
+    {
+        _logger = logger;
+    }
+
+    protected override IAbpInterceptionScope BeginScope(IAbpMethodInvocation invocation)
+    {
+        return new ExecutionTimeLogScope(_logger, invocation.Method.Name);
+    }
+}
+
+public class ExecutionTimeLogScope : IAbpInterceptionScope
+{
+    private readonly ILogger _logger;
+    private readonly string _methodName;
+    private readonly Stopwatch _stopwatch = Stopwatch.StartNew();
+
+    public ExecutionTimeLogScope(ILogger logger, string methodName)
+    {
+        _logger = logger;
+        _methodName = methodName;
+    }
+
+    public Task CompleteAsync(CancellationToken cancellationToken)
+    {
+        _logger.LogInformation($"Executed {_methodName} in {_stopwatch.ElapsedMilliseconds} ms");
+        return Task.CompletedTask;
+    }
+
+    public Task FailAsync(Exception exception)
+    {
+        _logger.LogWarning($"{_methodName} failed after {_stopwatch.ElapsedMilliseconds} ms");
+        return Task.CompletedTask;
+    }
+
+    public void Dispose()
+    {
+    }
+}
+````
+
+* `CompleteAsync` is called when the method call or the enumeration completes, including when the caller stops enumerating early (for example, with `break`).
+* `FailAsync` is called when the method or the sequence throws an exception.
+* `Dispose` is always called at the end.
+
+`AbpInterceptionScope` is a default implementation that disposes a given object, which is useful to change an ambient value during the scope. For example, `new AbpInterceptionScope(_currentTenant.Change(tenantId))` switches the current tenant during the method call and each enumeration.
+
+If your interceptor can not inherit from `AbpScopeInterceptor`, call the `ProceedInScopeAsync` extension method in the `InterceptAsync` method instead of `invocation.ProceedAsync()`:
+
+````csharp
+public override async Task InterceptAsync(IAbpMethodInvocation invocation)
+{
+    await invocation.ProceedInScopeAsync(() => BeginScope(invocation));
+}
+````
+
+ABP's [Unit of Work](../architecture/domain-driven-design/unit-of-work.md), [Auditing](./audit-logging.md) and entity change tracking interceptors work this way, while the authorization, validation and feature checks are only performed when the method is called.
+
+> `BeginScope` must set its async local values synchronously (for example, it should not be an `async` method). Otherwise, the values are not available to the method and to the enumeration.
+
+> Since the authorization and other checks are performed when the method is called, you should enumerate the returned sequence in the same context (the same user and tenant) as the method call.
+
+> A method with a `ref`, `out` or `in` parameter is intercepted only when it is called, so its enumerations are not covered by a scope.
+
 ## Restrictions and Important Notes
 
 ### Always use asynchronous methods
@@ -202,6 +291,26 @@ Castle DynamicProxy can negatively impact performance for certain components, no
 ABP uses interceptors for features like UOW, auditing, and authorization, which rely on dynamic proxy classes. For controllers, prefer implementing cross-cutting concerns with middleware or MVC/Page filters instead of dynamic proxies.
 
 To avoid generating dynamic proxies for specific types, use the static class `DynamicProxyIgnoreTypes` and add the base classes of the types to the list. Subclasses of any listed base class are also ignored. ABP framework already adds some base classes to the list (`ComponentBase, ControllerBase, PageModel, ViewComponent`); you can add more base classes if needed.
+
+You can also disable ABP class interceptors for all registrations or for types selected by a predicate:
+
+````csharp
+// Disable all class interceptors.
+context.Services.DisableAbpClassInterceptors();
+
+// Or disable them only for selected types. The predicate runs for class
+// service registrations and receives the exposed class service type,
+// which is the exposed base class rather than the implementation type
+// when a class is exposed through a base class.
+context.Services.DisableAbpClassInterceptors(
+    new NamedTypeSelector(
+        "MyHotPathServices",
+        type => type.Namespace == "MyProject.HotPath"
+    )
+);
+````
+
+These methods control class interception. Interface-based interception is configured separately.
 
 > Always use interface-based proxies instead of class-based proxies for better performance.
 

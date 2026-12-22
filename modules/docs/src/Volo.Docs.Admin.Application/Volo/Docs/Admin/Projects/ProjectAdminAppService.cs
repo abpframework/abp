@@ -24,13 +24,15 @@ namespace Volo.Docs.Admin.Projects
         private readonly IDocumentFullSearch _elasticSearchService;
         private readonly IGuidGenerator _guidGenerator;
         private readonly IProjectPdfFileStore _projectPdfFileStore;
+        private readonly IDocumentSourceFactory _documentSourceFactory;
 
         public ProjectAdminAppService(
             IProjectRepository projectRepository,
             IDocumentRepository documentRepository,
             IDocumentFullSearch elasticSearchService,
             IGuidGenerator guidGenerator,
-            IProjectPdfFileStore projectPdfFileStore)
+            IProjectPdfFileStore projectPdfFileStore,
+            IDocumentSourceFactory documentSourceFactory)
         {
             ObjectMapperContext = typeof(DocsAdminApplicationModule);
             LocalizationResource = typeof(DocsResource);
@@ -40,6 +42,7 @@ namespace Volo.Docs.Admin.Projects
             _elasticSearchService = elasticSearchService;
             _guidGenerator = guidGenerator;
             _projectPdfFileStore = projectPdfFileStore;
+            _documentSourceFactory = documentSourceFactory;
         }
 
         public virtual async Task<PagedResultDto<ProjectDto>> GetListAsync(PagedAndSortedResultRequestDto input)
@@ -155,12 +158,20 @@ namespace Volo.Docs.Admin.Projects
             while(skipCount < docsCount)
             {
                 var docs = await _documentRepository.GetUniqueDocumentsByProjectIdPagedAsync(projectId, skipCount, maxResultCount);
-                docs = docs.Where(doc => doc.FileName != project.NavigationDocumentName && doc.FileName != project.ParametersDocumentName).ToList();
-                if (!docs.Any())
+                var pageCount = docs.Count;
+                if (pageCount == 0)
                 {
                     return;
                 }
-                await _elasticSearchService.AddOrUpdateManyAsync(docs);
+
+                docs = docs.Where(doc => doc.FileName != project.NavigationDocumentName &&
+                                         doc.FileName != project.ParametersDocumentName &&
+                                         _documentSourceFactory.IsUnderDocumentRoot(project, doc.Version, doc.LanguageCode, doc.Name)).ToList();
+                if (docs.Any())
+                {
+                    await _elasticSearchService.AddOrUpdateManyAsync(docs);
+                }
+
                 skipCount += maxResultCount;
             }
         }

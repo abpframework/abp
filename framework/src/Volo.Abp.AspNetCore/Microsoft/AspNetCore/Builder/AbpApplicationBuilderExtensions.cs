@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.RequestLocalization;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.StaticAssets;
+using Microsoft.AspNetCore.StaticAssets.Infrastructure;
 using Microsoft.AspNetCore.Timing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
@@ -38,6 +39,18 @@ public static class AbpApplicationBuilderExtensions
         Check.NotNull(app, nameof(app));
 
         app.ApplicationServices.GetRequiredService<ObjectAccessor<IApplicationBuilder>>().Value = app;
+        if (app is WebApplication webApplication)
+        {
+            app.ApplicationServices.GetRequiredService<ObjectAccessor<WebApplication>>().Value = webApplication;
+        }
+        if (app is IHost host)
+        {
+            app.ApplicationServices.GetRequiredService<ObjectAccessor<IHost>>().Value = host;
+        }
+        if (app is IEndpointRouteBuilder endpointRouteBuilder)
+        {
+            app.ApplicationServices.GetRequiredService<ObjectAccessor<IEndpointRouteBuilder>>().Value = endpointRouteBuilder;
+        }
         var application = app.ApplicationServices.GetRequiredService<IAbpApplicationWithExternalServiceProvider>();
         var applicationLifetime = app.ApplicationServices.GetRequiredService<IHostApplicationLifetime>();
 
@@ -59,6 +72,18 @@ public static class AbpApplicationBuilderExtensions
         Check.NotNull(app, nameof(app));
 
         app.ApplicationServices.GetRequiredService<ObjectAccessor<IApplicationBuilder>>().Value = app;
+        if (app is WebApplication webApplication)
+        {
+            app.ApplicationServices.GetRequiredService<ObjectAccessor<WebApplication>>().Value = webApplication;
+        }
+        if (app is IHost host)
+        {
+            app.ApplicationServices.GetRequiredService<ObjectAccessor<IHost>>().Value = host;
+        }
+        if (app is IEndpointRouteBuilder endpointRouteBuilder)
+        {
+            app.ApplicationServices.GetRequiredService<ObjectAccessor<IEndpointRouteBuilder>>().Value = endpointRouteBuilder;
+        }
         var application = app.ApplicationServices.GetRequiredService<IAbpApplicationWithExternalServiceProvider>();
         var applicationLifetime = app.ApplicationServices.GetRequiredService<IHostApplicationLifetime>();
 
@@ -189,7 +214,9 @@ public static class AbpApplicationBuilderExtensions
 
         app.UseVirtualStaticFiles();
 
-        return endpoints.MapStaticAssets(staticAssetsManifestPath);
+        var builder = endpoints.MapStaticAssets(staticAssetsManifestPath);
+        AbpStaticAssetLabelFixer.FixDuplicateLabels(StaticAssetsEndpointDataSourceHelper.ResolveStaticAssetDescriptors(endpoints, staticAssetsManifestPath));
+        return builder;
     }
 
     /// <summary>

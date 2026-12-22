@@ -1,4 +1,11 @@
 ```json
+//[doc-params]
+{
+    "BlazorUI": ["Blazorise", "MudBlazor"]
+}
+```
+
+```json
 //[doc-seo]
 {
     "Description": "Explore ABP's Blazor UI integration, simplifying your development with various hosting models for building interactive web applications."
@@ -95,6 +102,8 @@ Currently, three themes are **officially provided**:
 
 There are a set of standard libraries that comes pre-installed and supported by all the themes:
 
+{{if BlazorUI == "Blazorise"}}
+
 * [Twitter Bootstrap](https://getbootstrap.com/) as the fundamental HTML/CSS framework.
 * [Blazorise](https://github.com/stsrki/Blazorise) as a component library that supports the Bootstrap and adds extra components like Data Grid and Tree.
 * [FontAwesome](https://fontawesome.com/) as the fundamental CSS font library.
@@ -105,6 +114,22 @@ These libraries are selected as the base libraries and available to the applicat
 > Bootstrap's JavaScript part is not used since the Blazorise library already provides the necessary functionalities to the Bootstrap components in a native way.
 
 > Blazorise offers both open-source and commercial licensing options. Depending on your eligibility, you may need to purchase a commercial license directly from Blazorise. For more information, see the [ABP FAQ](https://abp.io/faq#do-we-need-to-buy-a-blazorise-license) and [Blazorise Announcement](https://blazorise.com/blog/blazorise-licensing-for-abp-customers).
+
+{{end}}
+
+{{if BlazorUI == "MudBlazor"}}
+
+* [MudBlazor](https://mudblazor.com/) as the component library, providing a complete set of Material Design components built natively for Blazor (form controls, data grid, dialogs, snackbars, dates, etc.).
+* [FontAwesome](https://fontawesome.com/) as the fundamental CSS font library.
+* [Flag Icon](https://github.com/lipis/flag-icons) as a library to show flags of countries.
+
+These libraries are selected as the base libraries and available to the applications and modules.
+
+The MudBlazor variant ships its own theming, dialog, snackbar and popover providers (see [Theming](theming.md)). The MudBlazor library is MIT-licensed and is bundled with ABP at no extra cost.
+
+> Bootstrap is **not** required when using MudBlazor; MudBlazor brings its own layout and component styles.
+
+{{end}}
 
 ### The Layout
 

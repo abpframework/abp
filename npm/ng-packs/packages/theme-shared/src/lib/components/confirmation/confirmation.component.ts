@@ -1,15 +1,16 @@
-import { NgClass, AsyncPipe } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { AsyncPipe } from '@angular/common';
+import {Component, inject, ChangeDetectionStrategy,} from '@angular/core';
 import { ReplaySubject } from 'rxjs';
 import { Confirmation } from '../../models/confirmation';
 import { CONFIRMATION_ICONS, ConfirmationIcons } from '../../tokens/confirmation-icons.token';
 import { LocalizationPipe } from '@abp/ng.core';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'abp-confirmation',
   templateUrl: './confirmation.component.html',
   styleUrls: ['./confirmation.component.scss'],
-  imports: [NgClass, AsyncPipe, LocalizationPipe],
+  imports: [AsyncPipe, LocalizationPipe],
 })
 export class ConfirmationComponent {
   private icons = inject<ConfirmationIcons>(CONFIRMATION_ICONS);

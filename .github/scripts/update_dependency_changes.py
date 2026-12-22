@@ -7,6 +7,82 @@ import xml.etree.ElementTree as ET
 
 HEADER = "# Package Version Changes\n"
 DOC_PATH = os.environ.get("DOC_PATH", "docs/en/package-version-changes.md")
+# Kept on its own line below the heading (not in the heading itself) so that adding or
+# removing it on an older rel-x.y branch still auto-merges into newer branches, which
+# insert their own sections right above it.
+UNRELEASED_NOTE = "> This version has not been released yet."
+
+
+def extract_preamble(content):
+    """Extract content before the '# Package Version Changes' heading."""
+    header_pattern = re.compile(r"^# Package Version Changes\s*$", re.MULTILINE)
+    match = header_pattern.search(content)
+    if match:
+        return content[: match.start()]
+    return ""
+
+
+def normalize_version(version):
+    """Normalize a -preview version to the first version that will be published.
+
+    Only major versions get release candidates: 12.0.0-preview becomes 12.0.0-rc.1,
+    while 11.1.0-preview becomes 11.1.0.
+    """
+    if version and version.endswith("-preview"):
+        release = version[: -len("-preview")]
+        if re.fullmatch(r"\d+\.0\.0", release):
+            return release + "-rc.1"
+        return release
+    return version
+
+
+def check_tag_exists(tag):
+    """Check if a git tag exists on the remote."""
+    result = subprocess.run(
+        ["git", "ls-remote", "--exit-code", "--tags", "origin", f"refs/tags/{tag}"],
+        capture_output=True,
+        text=True,
+    )
+    if result.returncode == 0:
+        return True
+    if result.returncode == 2:
+        return False
+
+    stderr = (result.stderr or "").strip()
+    raise RuntimeError(
+        f"Failed to check whether git tag '{tag}' exists on remote 'origin' "
+        f"(exit code {result.returncode}): {stderr or 'No error output provided.'}"
+    )
+
+
+def bump_patch_if_released(version, tag_exists_fn=None):
+    """If the version tag already exists, bump the patch version.
+
+    Only applies to stable versions (no pre-release suffix like -rc.N).
+    """
+    if tag_exists_fn is None:
+        tag_exists_fn = check_tag_exists
+
+    # Only bump stable versions (no pre-release suffix)
+    if "-" in version:
+        return version
+
+    parts = version.split(".")
+    if len(parts) != 3:
+        return version
+
+    major, minor = parts[0], parts[1]
+    try:
+        patch = int(parts[2])
+    except ValueError:
+        return version
+
+    current = version
+    while tag_exists_fn(current):
+        patch += 1
+        current = f"{major}.{minor}.{patch}"
+
+    return current
 
 
 def get_version():
@@ -200,9 +276,12 @@ def merge_changes(existing, new):
     return merged_updated, merged_added, merged_removed
 
 
-def render_section(version, updated, added, removed):
+def render_section(version, updated, added, removed, unreleased=False):
     """Render a version section as markdown."""
     lines = [f"## {version}\n"]
+
+    if unreleased:
+        lines.append(UNRELEASED_NOTE + "\n")
 
     if updated:
         lines.append("| Package | Old Version | New Version | PR |")
@@ -255,9 +334,61 @@ def parse_document(content):
     return sections
 
 
+def remove_unreleased_note(content, version):
+    """Remove the unreleased note below the given version's heading.
+
+    Only the note line and the blank line after it are removed; the rest of the
+    content, including line endings, is kept as is.
+    """
+    pattern = re.compile(
+        rf"^(## {re.escape(version)}[ \t]*\r?\n\r?\n){re.escape(UNRELEASED_NOTE)}[ \t]*(?:\r?\n|\Z)(?:[ \t]*\r?\n)?",
+        re.MULTILINE,
+    )
+    return pattern.sub(r"\1", content, count=1)
+
+
+def mark_sections_released(sections, is_released_fn):
+    """Drop the unreleased note from sections whose version has been released."""
+    result = []
+    for version, text in sections:
+        released_text = remove_unreleased_note(text, version)
+        if released_text != text and is_released_fn(version):
+            text = released_text
+        result.append((version, text))
+    return result
+
+
+def mark_released(version):
+    """Remove the unreleased note of the given version from DOC_PATH."""
+    if not re.fullmatch(r"[0-9A-Za-z.-]+", version):
+        print("Invalid version; contains invalid characters.")
+        sys.exit(1)
+
+    if not os.path.exists(DOC_PATH):
+        print(f"{DOC_PATH} not found; nothing to update.")
+        return
+
+    with open(DOC_PATH, newline="") as f:
+        content = f.read()
+
+    updated_content = remove_unreleased_note(content, version)
+    if updated_content == content:
+        print(f"No unreleased note found for version {version}.")
+        return
+
+    with open(DOC_PATH, "w", newline="") as f:
+        f.write(updated_content)
+    print(f"Marked version {version} as released in {DOC_PATH}")
+
+
 def main():
+    if len(sys.argv) == 3 and sys.argv[1] == "--mark-released":
+        mark_released(sys.argv[2])
+        return
+
     if len(sys.argv) < 3:
         print("Usage: update_dependency_changes.py <base-ref> <pr-number>")
+        print("       update_dependency_changes.py --mark-released <version>")
         sys.exit(1)
 
     base_ref = sys.argv[1]
@@ -275,10 +406,13 @@ def main():
     
     pr_number = f"#{pr_arg}"
 
-    version = get_version()
+    version = normalize_version(get_version())
     if not version:
         print("Could not read version from common.props.")
         sys.exit(1)
+
+    version = bump_patch_if_released(version)
+    print(f"Resolved version: {version}")
 
     diff = get_diff(base_ref)
     if not diff:
@@ -297,7 +431,13 @@ def main():
 
     # Load existing document from the base branch
     existing_content = get_existing_doc_from_base(base_ref)
+    preamble = extract_preamble(existing_content) if existing_content else ""
     sections = parse_document(existing_content) if existing_content else []
+
+    # Clean up notes left behind when the release workflow did not run
+    sections = mark_sections_released(sections, check_tag_exists)
+
+    unreleased = not check_tag_exists(version)
 
     # Find existing section for this version
     version_index = None
@@ -309,10 +449,10 @@ def main():
     if version_index is not None:
         existing = parse_existing_section(sections[version_index][1])
         merged = merge_changes(existing, (new_updated, new_added, new_removed))
-        section_text = render_section(version, *merged)
+        section_text = render_section(version, *merged, unreleased=unreleased)
         sections[version_index] = (version, section_text)
     else:
-        section_text = render_section(version, new_updated, new_added, new_removed)
+        section_text = render_section(version, new_updated, new_added, new_removed, unreleased=unreleased)
         sections.insert(0, (version, section_text))
 
     # Write document
@@ -320,6 +460,8 @@ def main():
     if doc_dir:
         os.makedirs(doc_dir, exist_ok=True)
     with open(DOC_PATH, "w") as f:
+        if preamble:
+            f.write(preamble)
         f.write(HEADER + "\n")
         for _, text in sections:
             f.write(text.rstrip("\n") + "\n\n")

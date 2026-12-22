@@ -9,45 +9,288 @@
 
 This document contains **brief release notes** for each ABP Studio release. Release notes only include **major features** and **visible enhancements**. Therefore, they don't include all the development done in the related version. 
 
-## 2.1.9 (2026-01-30) Latest
+## 4.0.0 (2026-11-23) Latest
 
-* Fixed an issue where the Studio MCP server CLI output was corrupted.
+* Fix empty last page and missing messages in MudBlazor sample pages
+* Speed up macOS release pipeline by publishing on the Windows agent
+* Remove the browser-cache warning after HTTPS certificate trust
+* Copying the fix on the tenant impersonation for the react templates
+* Count attached images as visual tokens
+* Refactoring E2E tests to improve handling of agent turns and model streaming
+* Fix Windows unit tests that miss paths and share process environment
+* Point campaign banner to the volosoft/cdn repository
+
+## 3.1.6 (2026-10-21)
+
+* Fix generated book tests failing on the required author foreign key
+* Replace UseUnitOfWork with UseAbpExceptionHandling in templates
+* Stop initialize scripts from seeding before EF migrations exist
+* Reject solution names that are not valid C# identifiers
+* Use request `PathBase` for Blazor `<base href>` and keep home links app-relative
+* Suggest a random solution name in Development
+* Fix Claude tool arguments, model list loading, monitoring commands, and review notes
+* Fix `NullReferenceException` when editing a run profile in Solution Runner
+
+## 3.1.5 (2026-10-15)
+
+* Pin jQuery 4.0.0 in solution templates
+* Sync role delete reassignment to the React admin console template
+* Render object extension properties in the admin console
+* Sync React Admin Console time zone support to templates
+* Make the "Back to the application" links leave the admin console
+* Upgrade Blazorise to version 2.3.0 in solution templates
+* Focus the first input of MudBlazor dialogs in the sample CRUD pages
+* Update the React Admin Console claims modal
+
+## 3.1.4 (2026-10-05)
+
+* Update built-in AI Assistant default models
+* Fix sidebar flyout backdrop so Switch branch dimming works
+* Support running several ABP Studio instances side
+* Show .abpignore paths to the AI without exposing contents
+* Open macOS folders in Finder instead of Terminal
+* Fix Containers Start staying disabled after bind
+* Fix missing scroll on the browser start page application list
+* Use classic console colors for the light-theme terminal palette
+## 3.1.3 (2026-09-22)
+
+* Upgrade Studio to Avalonia 12
+* Bump ABP Studio version to 3.1.3 and update related properties
+
+## 3.1.2 (2026-09-22)
+
+* UI/UX Improvements
+* Auto-merge forward rel-3.0 → rel-3.1 by: //github.com/volosoft/abp-studio/pull/5335
+* Add grouped sidebar navigation to classic and modern solution wizards
+* Fix update toasts and assistant response copy actions
+* Add notification for human authors on merge conflicts in auto-merge w…
+* Studio browser: persistent profiles, history, pinning, find, and device preview
+* Hide provider dashboard links from AI error messages
+* Fix macOS .zshrc corruption from interactive shell env capture
+
+## 3.1.1 (2026-08-28)
+
+* Refactor release version resolution logic to ensure proper tag handling
+* Fix chmod command syntax in set-executable-permissions scripts for Li…
+* Restore macOS signing env values used by the 3.0 pipelines
+* Show preparing-solution banner only after creation
+* Add top spacing above the browser address bar
+* Improve fullscreen flyout interaction and small-window clipping
+* Fix Admin Console command input export
+* Prefer Docker Compose v2 when starting containers
+
+## 3.1.0 (2026-08-24)
+
+* Clarify CLI tracked-process stop method: //github.com/volosoft/abp-studio/pull/4517
+* Action of studio template test is working with self hosted agent
+* Add missing using directive for System in ModernWizardOptionDescripti…
+* Chore(coverage): improve build and test steps in coverage workflow
+* Kill CLI process tree on stop
+* Update code coverage report by [bot] in: //github.com/volosoft/abp-studio/pull/5020
+* Fixed failing unit tests
+* Add license-info command and expiry checker
+
+## 3.0.10 (2026-08-10)
+
+* Align dashboard refresh button with date picker in MudBlazor templates
+* ABP Agent: Fix context compression problem
+* Update version to release 3.0.10
+
+## 3.0.9 (2026-08-06)
+
+* Sync React admin console template with OpenIddict generate access token UI
+* Angular - Updating the version to 22 and fixing bugs on samples
+* Use a per-connection in-memory SQLite database in template tests
+* Fix MudBlazor MAUI Blazor template referencing Blazorise UI packages
+* Add disk cleanup step to Azure DevOps pipelines
+* Update version to 10.6.0
+* Fix author select showing `Guid.Empty` in MudBlazor Books sample
+* Sync Admin Console PathBase support to React modern template
+
+## 3.0.8 (2026-07-28)
+
+* Add BLOB storage provider options
+* Improve custom LLM provider connection UX
+* Upgrade vulnerable NuGet packages to patched versions
+* ABP Agent: Support Custom LLM/BYOK for Enterprise users
+* Fix oversized images and card layout on MudBlazor home page
+* ABP Agent: ABP Suite integration for crud page generation
+* Monitoring: Add option to send exception details to ABP Agent
+* Implement true same-run AI agent steering
+
+## 3.0.7 (2026-07-13)
+
+* Upgrade Blazorise packages to version 2.1.3
+* Skip extension check for install-libs and wait for restarted CLI
+* Enhance admin console with exports, themes, and locale entries for ms template
+* Add localization to React public website templates
+* Optimize AI agent search token usage
+* Fix Mermaid diagram contrast in dark the: //github.com/volosoft/abp-studio/pull/5083
+* Fix Angular installation modal overflow when project list is long
+* ABP Agent: Add auto-delete option for inactive sessions
+
+## 3.0.6 (2026-06-18)
+
+* Stabilize Domain.Tests across platforms and fix ReactNative test regression
+* [Linux-x64 Support] Align Linux publish with RID-based packaging
+* Fix GitHub integration problem on production caused
+* Use deferred UI scheduler and marshal CEF updates
+
+## 3.0.5 (2026-06-17)
+
+* Set `DOTNET_INSTALL_DIR` on self-hosted runners in template build workflow
+* Fix mudblazor template delete conditions for dashboard pages
+* Replace modern template AppUser bulk seed backfill with admin bootstrap
+* Fix login button URL in app-nolayers Blazor.WebAssembly template
+* Improve `#blazor-error-ui` visibility on Blazor templates
+* Remove leftover `github-mud-test` source and npm rc patch from templates
+* Improve modern React template error handling
+* Remove sample CRUD from modern microservice template
+
+## 3.0.4 (2026-06-03)
+
+* Blazor UI Selector: Added a built-in choice between MudBlazor and Blazorise for Blazor solution templates
+* React Native Updates: Upgraded Expo to the latest version, improved keyboard handling, and ensured UI consistency
+* Linux Support Enhancements: Improved system tool detection, terminal launching, and added full Linux publish/runtime support
+* React Admin Security: Secured the React Admin Console sidebar menu by enforcing permission-based access gating
+* Mobile Documentation: Added comprehensive setup guides and rules for React Native mobile templates
+* Angular Microservice Fix: Resolved missing audit logging configurations and imports in microservice templates
+* Modern Templates Licensing: Updated Modern architecture templates to be available exclusively for commercial/paid tiers
+* Code & UI Stability: Fixed TypeScript compilation errors in React templates and resolved various minor system bugs
+
+## 3.0.3 (2026-05-20)
+
+* AI Agent Upgrades: Added browser automation tools and overall performance fixes
+* React Language Fix: Fixed language and localization settings being ignored in React templates
+* Admin Console Polish: Added icon support and visual enhancements to the React sidebar
+* Admin Mode Drag & Drop: Fixed solution file drag-and-drop when running as Administrator on Windows
+* Project Wizard Improvements: Added helpful guidance texts for modularity and options steps
+* User & Security Fixes: Enhanced user management and fixed account-linking login permissions
+* UI & System Tweaks: Polished modal window styles and resolved minor background template issues
+
+## 3.0.2 (2026-05-12)
+
+* AI Agent Enhancements: Optimized the core system prompt and continued overall agent improvements
+* Elsa Workflow Integration: Added Volo.Abp.Elsa to the available module selection list
+* Enhanced Security: Added automatic reCAPTCHA registration for CMS Kit contact forms in API templates
+* macOS Template Fix: Resolved compatibility issues specifically affecting modern templates on macOS
+* Dark Theme Polish: Updated the dark mode with a lighter, more balanced background color contrast
+* Template Configuration Fixes: Automatically configured missing root URL settings and improved initial task warning handling
+
+## 3.0.1 (2026-05-06)
+
+* Enhanced Project Wizard: Fixed the optional module selection step for a smoother project setup experience
+* React Admin Console Improvements: Resolved identified issues in the React administration templates for better stability
+* MacOS Performance: Optimized the internal build pipeline for a more reliable experience on Apple devices
+* Stability Fixes: Improved core UI components to ensure parameter consistency across updates
+
+## 3.0.0 (2026-05-06)
+
+* Introducing ABP AI Agent: A next-generation smart assistant to accelerate your development
+* Enhanced ABP Coding Agent: Smarter code generation and guidance integrated directly into your workflow
+* Modern UI Redesign: New "Bento-style" dashboard and a streamlined single sidebar for better focus
+* Drag & Drop Support: Easily open your projects by dragging .sln, .slnx, or .abpsln files into the app
+* Improved React Templates: Optimized authentication, local debugging, and a new "Thin UI" layered template option
+* CMS Kit Newsletter Integration: Ready-to-use newsletter component for public websites
+* Faster CLI Experience: Simplified abp login process and improved help output for better usability
+* Enhanced Solution Runner: Smarter project management and more reliable configuration handling
+* Simplified Project Structure: Legacy systems renamed to "Classic" for a cleaner transition to modern architectures
+* System Stability: Significant reduction in background noise/errors and optimized performance
+* Global Platform Update: Fully updated to the latest underlying framework versions (v10.3.0)
+
+## 2.2.7 (2026-04-20)
+
+* Improved Blazor WebApp template setup for easier tiered application development
+* Added application version tracking in analytics events
+* Fixed issues in Basic Theme public website templates
+* Improved PostgreSQL vector database support in templates
+* Enhanced Blazor CRUD support with built-in Book management example
+* Modernized React Native template components
+* Updated to ABP 10.3 and Blazorise 2.0.4
+* Improved run profile and PowerShell execution reliability
+* Added AI Management and Rate Limiting modules to available module options  
+
+
+## 2.2.6 (2026-04-08)
+
+* Disable Scriban 7.0 cumulative output limit for template rendering
+
+## 2.2.5 (2026-04-08)
+
+* Upgraded GPT-5 → GPT-5.4 and improved AI management (providers, blob storage, CLI options)
+* Fixed critical build issues (MongoDB, MAUI) and improved overall stability
+* Enhanced monitoring (HTTP requests & exceptions)
+* Added DBMS auto-detection from connection string
+* Upgraded to ABP 10.2 and Scriban 7.0.0
+* Improved developer experience and telemetry (PostHog)
+* Minor UI fixes and workflow adjustments (manual build trigger)
+
+## 2.2.4 (2026-03-25)
+
+* Add `Template Create and Build` workflow
+* Disable NuGetAudit in template common.props to prevent CLI deadlock during initial migration
+
+## 2.2.3 (2026-03-24)
+
+* Fix PostHog environment detection
+
+## 2.2.1 (2026-02-20)
+
+* Fix tiered Blazor WebApp template HttpApi reference
+* Add LeptonX theme templates AuthServer and HttpApi projects
+* Enable razor runtime compilation on templates
+* Configure HttpClientFactoryOptions for CLI client
+* Bump ABP to 10.1.1 and LeptonX to 5.1.1
+* Blazor & Angular UIs: Add AI Management option to the Startup Templates (app-nolayers, app, ms templates)
+* Handle docker container start failures in solution runner
+* Fix import module version dropdown ordering
+* Add PostHog integration for Studio and CLI
+
+
+## 2.2.1 (2026-02-20)
+
+* Added `abp run` and `abp watch` commands to Studio CLI.
+* Added "Start and wait for ready" option in Solution Runner.
+* Added Angular support to standard solution and module templates, with Angular templates upgraded to v21.
+* Updated ABP Framework to `10.1.0` and LeptonX to `5.0.3`.
+* Fixed various Solution Runner issues, including tooltips, log rendering, and stability problems.
+
+## 2.1.9 (2026-01-30)
+
+* Fixed MCP server CLI output problem.
 
 ## 2.1.8 (2026-01-29)
 
-* Added Studio MCP server support so AI tools can monitor applications linked to ABP Studio.
-* Added AI rules for ABP Studio templates.
-* Added "Open with > Cursor" option.
-* Improved task failure experience by showing logs on failures and enhancing error messages.
-* Added option to terminate application-related processes.
-* Fixed Solution Runner stability issues and log scrolling problems.
+* Added Studio MCP server support to allow AI monitoring of applications linked to ABP Studio.
+* Added `Open with > Cursor` option.
+* Improved task failure handling and related log visibility.
+* Fixed various Solution Runner issues, including memory/crash and log scrolling problems.
 
 ## 2.1.7 (2026-01-23)
 
 * Added management UI for custom solution commands.
-* Added ability to show logs of background jobs.
-* Updated Aspire to `13.1`.
-* Fixed Host Dashboard page route issue.
+* Showed logs of background jobs.
+* Updated Aspire to version `13.1`.
 
 ## 2.1.6 (2026-01-13)
 
 * Enhanced runnable task logs window.
-* Fixed tooltip line height problem.
+* Fixed tooltip line-height problem.
 
 ## 2.1.5 (2026-01-13)
 
-* Added `version` command to the CLI.
+* Added `version` command to Studio CLI.
 * Updated ABP Framework to `10.0.2` and LeptonX to `5.0.2`.
-* Solution Runner: don't try to re-run the app if there is a build error.
-* Improved license information window and Community License visuals.
-* Replaced "Clear Cookies" with "Clear site data".
+* Fixed microservice solution build errors for Blazor Server and Angular.
+* Improved Solution Runner behavior to avoid re-running applications after build errors.
+* Replaced "Clear Cookies" with "Clear site data" in the tools section.
 
 ## 2.1.4 (2025-12-30)
 
-* Set SQLite as default DB for Community Edition.
-* Improved task panel experience and task log visibility.
-* Fixed Kubernetes cluster deployment issues for microservices and application solutions.
-* Fixed UI theme switching and tooltip placement issues.
+* Fixed books sample for blazor-webapp tiered solution.
+* Fixed K8s cluster deployment issues for microservices.
+* Fixed docker build problem on microservice template.
+* Showed logs of the executed tasks.
 
 ## 2.1.3 (2025-12-15)
 
@@ -78,7 +321,7 @@ This document contains **brief release notes** for each ABP Studio release. Rele
 * Added `AI Management` option to Startup Templates (app-nolayers, app).
 * Added support for new `SLNX` solution file format.
 * Enhanced modularity step in solution creation process.
-* Fixed Swagger authorization issues when projects run via .NET Aspire.
+* Fixed Swagger authorization issues when projects run via Aspire.
 * Fixed browser notification overlay problems.
 * Added missing `Unit of Work` namespace in solution templates.
 * Fixed JSON file formatting issues.
@@ -171,7 +414,7 @@ This document contains **brief release notes** for each ABP Studio release. Rele
 ## 1.3.0 (2025-09-22)
 
 * Upgraded template dependencies for ABP Framework and LeptonX. (targeting ABP `9.3.4`)
-* **Added .NET Aspire Integration** to ABP Studio and Microservice Startup Template.
+* **Added Aspire Integration** to ABP Studio and Microservice Startup Template.
 * **Introduced AI Support Assistant** for enhanced development experience.
 * Added new package option: **C# Console Application (With ABP)**.
 * Enhanced Solution Runner with double-click browse functionality.

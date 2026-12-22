@@ -119,6 +119,19 @@ public class MyService : ITransientDependency
 
 This sample injects the `IBookAppService` service interface defined above. The dynamic client proxy implementation makes an HTTP call whenever a service method is called by the client.
 
+### Streaming with IAsyncEnumerable
+
+Service methods returning `IAsyncEnumerable<T>` are also supported. The HTTP request is sent when the returned sequence is enumerated, and the items are read from the response as they arrive. For example, if `IBookAppService` has an `IAsyncEnumerable<BookDto> GetStreamAsync()` method:
+
+````csharp
+await foreach (var book in _bookService.GetStreamAsync().WithCancellation(cancellationToken))
+{
+    Console.WriteLine($"[BOOK {book.Id}] Name={book.Name}");
+}
+````
+
+You can cancel the request with the token passed to the enumeration (like `WithCancellation` above) or with a `CancellationToken` parameter of the service method.
+
 ### IHttpClientProxy Interface
 
 While you can inject `IBookAppService` like above to use the client proxy, you could inject `IHttpClientProxy<IBookAppService>` for a more explicit usage. In this case you will use the `Service` property of the `IHttpClientProxy<T>` interface.
@@ -208,6 +221,46 @@ context.Services.AddHttpClientProxies(
 Using `asDefaultServices: false` may only be needed if your application has already an implementation of the service and you do not want to override/replace the other implementation by your client proxy.
 
 > If you disable `asDefaultServices`, you can only use `IHttpClientProxy<T>` interface to use the client proxies. See the *IHttpClientProxy Interface* section above.
+
+### Before Sending a Proxy Request
+
+`AbpHttpClientOptions.AddPreSendAction` registers an action for a named remote service. It receives the proxy configuration, the current request context and the `HttpClient`, and runs immediately before each proxy request is sent.
+
+````csharp
+Configure<AbpHttpClientOptions>(options =>
+{
+    options.AddPreSendAction(
+        "BookStore",
+        (_, requestContext, httpClient) =>
+        {
+            if (requestContext.Action.Name == "GetReportAsync")
+            {
+                httpClient.Timeout = TimeSpan.FromMinutes(2);
+            }
+        }
+    );
+});
+````
+
+### Custom Parameter Converters
+
+Dynamic proxies normally use the built-in conversion rules for query-string, form-data and path values. Implement `IObjectToQueryString<T>`, `IObjectToFormData<T>` or `IObjectToPath<T>` when a type requires custom serialization, register the implementation in dependency injection, and map the value type to the converter:
+
+````csharp
+context.Services.AddTransient<MyFilterToQueryString>();
+context.Services.AddTransient<MyUploadMetadataToFormData>();
+context.Services.AddTransient<MyStrongIdToPath>();
+
+Configure<AbpHttpClientProxyingOptions>(options =>
+{
+    options.QueryStringConverts[typeof(MyFilter)] =
+        typeof(MyFilterToQueryString);
+    options.FormDataConverts[typeof(MyUploadMetadata)] =
+        typeof(MyUploadMetadataToFormData);
+    options.PathConverts[typeof(MyStrongId)] =
+        typeof(MyStrongIdToPath);
+});
+````
 
 ### Retry/Failure Logic & Polly Integration
 

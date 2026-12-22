@@ -1,22 +1,38 @@
-﻿using System.Threading.Tasks;
+﻿using System;
+using System.Threading.Tasks;
 using Microsoft.AspNetCore.Components;
+using Volo.Abp.Account.Settings;
 using Volo.Abp.AspNetCore.Components.Messages;
 using Volo.Abp.Identity;
+using Volo.Abp.Identity.Settings;
 using Volo.Abp.ObjectExtending;
+using Volo.Abp.Settings;
 
 namespace Volo.Abp.Account.Blazor.Pages.Account;
 
 public partial class AccountManage
 {
+    [Parameter]
+    public string? Culture { get; set; }
+
     [Inject] protected IProfileAppService ProfileAppService { get; set; }
 
     [Inject] protected IUiMessageService UiMessageService { get; set; }
+
+    [Inject] protected ISettingProvider SettingProvider { get; set; }
 
     protected string SelectedTab = "Password";
 
     protected ChangePasswordModel ChangePasswordModel;
 
     protected PersonalInfoModel PersonalInfoModel;
+
+    protected string OriginalEmail;
+
+    protected bool IsPasswordRequiredToChangeEmail;
+
+    protected bool ShowCurrentPasswordToChangeEmail => IsPasswordRequiredToChangeEmail && ChangePasswordModel is { HideOldPasswordInput: false } &&
+        !string.Equals(PersonalInfoModel.Email, OriginalEmail, StringComparison.InvariantCultureIgnoreCase);
 
     protected override async Task OnInitializedAsync()
     {
@@ -33,11 +49,15 @@ public partial class AccountManage
         };
 
         PersonalInfoModel = ObjectMapper.Map<ProfileDto, PersonalInfoModel>(user);
+        OriginalEmail = user.Email;
+        IsPasswordRequiredToChangeEmail =
+            await SettingProvider.IsTrueAsync(IdentitySettingNames.User.IsEmailUpdateEnabled) &&
+            await SettingProvider.IsTrueAsync(AccountSettingNames.RequirePasswordToChangeEmail);
     }
 
     protected async Task ChangePasswordAsync()
     {
-        if (string.IsNullOrWhiteSpace(ChangePasswordModel.CurrentPassword))
+        if (!ChangePasswordModel.HideOldPasswordInput && string.IsNullOrWhiteSpace(ChangePasswordModel.CurrentPassword))
         {
             return;
         }
@@ -60,6 +80,9 @@ public partial class AccountManage
             NewPassword = ChangePasswordModel.NewPassword
         });
 
+        // The password change updates the user, so reload the profile to get its new concurrency stamp and password state.
+        await GetUserInformations();
+
         ChangePasswordModel.Clear();
 
         await UiMessageService.Success(L["PasswordChanged"]);
@@ -67,11 +90,27 @@ public partial class AccountManage
 
     protected virtual async Task UpdatePersonalInfoAsync()
     {
-        await ProfileAppService.UpdateAsync(
-            ObjectMapper.Map<PersonalInfoModel, UpdateProfileDto>(PersonalInfoModel)
-            );
+        try
+        {
+            var input = ObjectMapper.Map<PersonalInfoModel, UpdateProfileDto>(PersonalInfoModel);
+            if (!ShowCurrentPasswordToChangeEmail)
+            {
+                input.CurrentPassword = null;
+            }
 
-        await UiMessageService.Success(L["PersonalSettingsSaved"]);
+            var profile = await ProfileAppService.UpdateAsync(input);
+
+            PersonalInfoModel.Email = profile.Email;
+            PersonalInfoModel.ConcurrencyStamp = profile.ConcurrencyStamp;
+            OriginalEmail = profile.Email;
+            PersonalInfoModel.CurrentPassword = null;
+
+            await UiMessageService.Success(L["PersonalSettingsSaved"]);
+        }
+        catch (Exception ex)
+        {
+            await HandleErrorAsync(ex);
+        }
     }
 }
 
@@ -110,4 +149,6 @@ public class PersonalInfoModel : ExtensibleObject
     public bool EmailConfirmed { get; set; }
 
     public string ConcurrencyStamp { get; set; }
+
+    public string CurrentPassword { get; set; }
 }

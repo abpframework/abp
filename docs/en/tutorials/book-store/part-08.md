@@ -183,7 +183,7 @@ public class AuthorAppService : BookStoreAppService, IAuthorAppService
 }
 ````
 
-* `[Authorize(BookStorePermissions.Authors.Default)]` is a declarative way to check a permission (policy) to authorize the current user. See the [authorization document](../../framework/fundamentals/authorization.md) for more. `BookStorePermissions` class will be updated below, don't worry for the compile error for now.
+* `[Authorize(BookStorePermissions.Authors.Default)]` is a declarative way to check a permission (policy) to authorize the current user. See the [authorization document](../../framework/fundamentals/authorization/index.md) for more. `BookStorePermissions` class will be updated below, don't worry for the compile error for now.
 * Derived from the `BookStoreAppService`, which is a simple base class comes with the startup template. It is derived from the standard `ApplicationService` class.
 * Implemented the `IAuthorAppService` which was defined above.
 * Injected the `IAuthorRepository` and `AuthorManager` to use in the service methods.
@@ -362,6 +362,8 @@ Finally, add the following entries to the `Localization/BookStore/en.json` insid
 Open the `BookStoreApplicationMappers` class inside the `Acme.BookStore.Application` project and define the following mapping class:
 
 ````csharp
+using Acme.BookStore.Authors;
+
 [Mapper]
 public partial class AuthorToAuthorDtoMapper : MapperBase<Author, AuthorDto>
 {

@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations.Schema;
-using System.Globalization;
 using System.Linq;
 using System.Linq.Expressions;
 using System.Reflection;
@@ -105,6 +104,13 @@ public abstract class AbpDbContext<TDbContext> : DbContext, IAbpEfCoreDbContext,
                 BindingFlags.Instance | BindingFlags.NonPublic
             )!;
 
+    private static readonly MethodInfo CreateDerivedTypeFilterExpressionMethodInfo
+        = typeof(AbpDbContext<TDbContext>)
+            .GetMethod(
+                nameof(CreateDerivedTypeFilterExpression),
+                BindingFlags.Instance | BindingFlags.NonPublic
+            )!;
+
     protected readonly DbContextOptions DbContextOptions;
 
     protected AbpDbContext(DbContextOptions<TDbContext> options)
@@ -197,29 +203,7 @@ public abstract class AbpDbContext<TDbContext> : DbContext, IAbpEfCoreDbContext,
 
     protected virtual EfCoreDatabaseProvider? GetDatabaseProviderOrNull(ModelBuilder modelBuilder)
     {
-        switch (Database.ProviderName)
-        {
-            case "Microsoft.EntityFrameworkCore.SqlServer":
-                return EfCoreDatabaseProvider.SqlServer;
-            case "Npgsql.EntityFrameworkCore.PostgreSQL":
-                return EfCoreDatabaseProvider.PostgreSql;
-            case "Pomelo.EntityFrameworkCore.MySql":
-            case "MySql.Data.MySqlClient":
-                return EfCoreDatabaseProvider.MySql;
-            case "Oracle.EntityFrameworkCore":
-            case "Devart.Data.Oracle.Entity.EFCore":
-                return EfCoreDatabaseProvider.Oracle;
-            case "Microsoft.EntityFrameworkCore.Sqlite":
-                return EfCoreDatabaseProvider.Sqlite;
-            case "Microsoft.EntityFrameworkCore.InMemory":
-                return EfCoreDatabaseProvider.InMemory;
-            case "FirebirdSql.EntityFrameworkCore.Firebird":
-                return EfCoreDatabaseProvider.Firebird;
-            case "Microsoft.EntityFrameworkCore.Cosmos":
-                return EfCoreDatabaseProvider.Cosmos;
-            default:
-                return null;
-        }
+        return EfCoreDatabaseProviderHelper.GetDatabaseProviderOrNull(Database.ProviderName);
     }
 
     public async override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
@@ -277,7 +261,19 @@ public abstract class AbpDbContext<TDbContext> : DbContext, IAbpEfCoreDbContext,
         finally
         {
             ChangeTracker.AutoDetectChangesEnabled = true;
-            AbpEfCoreNavigationHelper.RemoveChangedEntityEntries();
+            AbpEfCoreNavigationHelper.ResetChangedFlags();
+            if (UnitOfWorkManager.Current != null)
+            {
+                UnitOfWorkManager.Current.OnCompleted(() =>
+                {
+                    AbpEfCoreNavigationHelper.Clear();
+                    return Task.CompletedTask;
+                });
+            }
+            else
+            {
+                AbpEfCoreNavigationHelper.Clear();
+            }
         }
     }
 
@@ -294,7 +290,7 @@ public abstract class AbpDbContext<TDbContext> : DbContext, IAbpEfCoreDbContext,
                     continue;
                 }
 
-                if (EntityChangeOptions.Value.UpdateAggregateRootWhenNavigationChanges &&
+                if (IsUpdateAggregateRootWhenNavigationChangesEnabled() &&
                     EntityChangeOptions.Value.IgnoredUpdateAggregateRootSelectors.All(selector => !selector.Predicate(entityEntry.Entity.GetType())) &&
                     entityEntry.State == EntityState.Unchanged)
                 {
@@ -310,7 +306,7 @@ public abstract class AbpDbContext<TDbContext> : DbContext, IAbpEfCoreDbContext,
                     EntityChangeEventHelper.PublishEntityUpdatedEvent(entityEntry.Entity);
                 }
             }
-            else if (entityEntry.Properties.Any(x => x.IsModified && (x.Metadata.ValueGenerated == ValueGenerated.Never || x.Metadata.ValueGenerated == ValueGenerated.OnAdd)))
+            else if (GetAllPropertyEntries(entityEntry).Any(x => x.IsModified && (x.Metadata.ValueGenerated == ValueGenerated.Never || x.Metadata.ValueGenerated == ValueGenerated.OnAdd)))
             {
                 if (IsOnlyForeignKeysModified(entityEntry))
                 {
@@ -446,7 +442,7 @@ public abstract class AbpDbContext<TDbContext> : DbContext, IAbpEfCoreDbContext,
                 break;
 
             case EntityState.Modified:
-                if (entry.Properties.Any(x => x.IsModified && (x.Metadata.ValueGenerated == ValueGenerated.Never || x.Metadata.ValueGenerated == ValueGenerated.OnAdd)))
+                if (GetAllPropertyEntries(entry).Any(x => x.IsModified && (x.Metadata.ValueGenerated == ValueGenerated.Never || x.Metadata.ValueGenerated == ValueGenerated.OnAdd)))
                 {
                     if (IsOnlyForeignKeysModified(entry))
                     {
@@ -454,7 +450,7 @@ public abstract class AbpDbContext<TDbContext> : DbContext, IAbpEfCoreDbContext,
                         break;
                     }
 
-                    var modifiedProperties = entry.Properties.Where(x => x.IsModified).ToList();
+                    var modifiedProperties = GetAllPropertyEntries(entry).Where(x => x.IsModified).ToList();
                     var disableAuditingAttributes = modifiedProperties.Select(x => x.Metadata.PropertyInfo?.GetCustomAttribute<DisableAuditingAttribute>()).ToList();
                     if (disableAuditingAttributes.Any(x => x == null || x.UpdateModificationProps))
                     {
@@ -477,7 +473,7 @@ public abstract class AbpDbContext<TDbContext> : DbContext, IAbpEfCoreDbContext,
                          EntityChangeOptions.Value.IgnoredNavigationEntitySelectors.All(selector => !selector.Predicate(entry.Entity.GetType())) &&
                          AbpEfCoreNavigationHelper.IsNavigationEntryModified(entry))
                 {
-                    if (EntityChangeOptions.Value.UpdateAggregateRootWhenNavigationChanges &&
+                    if (IsUpdateAggregateRootWhenNavigationChangesEnabled() &&
                         EntityChangeOptions.Value.IgnoredUpdateAggregateRootSelectors.All(selector => !selector.Predicate(entry.Entity.GetType())))
                     {
                         ApplyAbpConceptsForModifiedEntity(entry, true);
@@ -501,10 +497,43 @@ public abstract class AbpDbContext<TDbContext> : DbContext, IAbpEfCoreDbContext,
         }
     }
 
+    protected virtual IEnumerable<PropertyEntry> GetAllPropertyEntries(EntityEntry entry)
+    {
+        return entry.Properties.Concat(GetAllComplexPropertyEntries(entry.ComplexProperties));
+    }
+
+    protected virtual IEnumerable<PropertyEntry> GetAllComplexPropertyEntries(IEnumerable<ComplexPropertyEntry> complexPropertyEntries)
+    {
+        foreach (var complexPropertyEntry in complexPropertyEntries)
+        {
+            var complexPropertyInfo = complexPropertyEntry.Metadata.PropertyInfo;
+            if (complexPropertyInfo != null && complexPropertyInfo.IsDefined(typeof(DisableAuditingAttribute), true))
+            {
+                continue;
+            }
+
+            foreach (var propertyEntry in complexPropertyEntry.Properties)
+            {
+                yield return propertyEntry;
+            }
+
+            foreach (var nestedPropertyEntry in GetAllComplexPropertyEntries(complexPropertyEntry.ComplexProperties))
+            {
+                yield return nestedPropertyEntry;
+            }
+        }
+    }
+
     protected virtual bool IsOnlyForeignKeysModified(EntityEntry entry)
     {
-        return entry.Properties.Where(x => x.IsModified).All(x => x.Metadata.IsForeignKey() &&
+        return GetAllPropertyEntries(entry).Where(x => x.IsModified).All(x => x.Metadata.IsForeignKey() &&
                                          (x.CurrentValue == null || x.OriginalValue?.ToString() == x.CurrentValue?.ToString()));
+    }
+
+    protected virtual bool IsUpdateAggregateRootWhenNavigationChangesEnabled()
+    {
+        return UnitOfWorkManager.Current?.GetUpdateAggregateRootWhenNavigationChangesOrNull() ??
+               EntityChangeOptions.Value.UpdateAggregateRootWhenNavigationChanges;
     }
 
     protected virtual void HandlePropertiesBeforeSave()
@@ -521,7 +550,7 @@ public abstract class AbpDbContext<TDbContext> : DbContext, IAbpEfCoreDbContext,
         }
 
         if (EntityChangeOptions.Value.PublishEntityUpdatedEventWhenNavigationChanges &&
-            EntityChangeOptions.Value.UpdateAggregateRootWhenNavigationChanges)
+            IsUpdateAggregateRootWhenNavigationChangesEnabled())
         {
             foreach (var entry in AbpEfCoreNavigationHelper.GetChangedEntityEntries()
                          .Where(x => x.State == EntityState.Unchanged)
@@ -645,7 +674,7 @@ public abstract class AbpDbContext<TDbContext> : DbContext, IAbpEfCoreDbContext,
                     }
                     else
                     {
-                        entryProperty.CurrentValue = Convert.ChangeType(entityProperty, conversionType, CultureInfo.InvariantCulture);
+                        entryProperty.CurrentValue = TypeHelper.ChangeType(entityProperty, conversionType);
                     }
                 }
             }
@@ -662,7 +691,7 @@ public abstract class AbpDbContext<TDbContext> : DbContext, IAbpEfCoreDbContext,
     protected virtual void ApplyAbpConceptsForModifiedEntity(EntityEntry entry, bool forceApply = false)
     {
         if (forceApply ||
-            entry.Properties.Any(x => x.IsModified && (x.Metadata.ValueGenerated == ValueGenerated.Never || x.Metadata.ValueGenerated == ValueGenerated.OnAdd)))
+            GetAllPropertyEntries(entry).Any(x => x.IsModified && (x.Metadata.ValueGenerated == ValueGenerated.Never || x.Metadata.ValueGenerated == ValueGenerated.OnAdd)))
         {
             IncrementEntityVersionProperty(entry);
             SetModificationAuditProperties(entry);
@@ -848,14 +877,73 @@ public abstract class AbpDbContext<TDbContext> : DbContext, IAbpEfCoreDbContext,
         EntityTypeBuilder<TEntity> entityTypeBuilder)
         where TEntity : class
     {
-        if (mutableEntityType.BaseType == null && ShouldFilterEntity<TEntity>(mutableEntityType))
+        if (mutableEntityType.BaseType != null)
         {
-            var filterExpression = CreateFilterExpression<TEntity>(modelBuilder, entityTypeBuilder);
-            if (filterExpression != null)
+            return;
+        }
+
+        var filterExpression = ShouldFilterEntity<TEntity>(mutableEntityType)
+            ? CreateFilterExpression<TEntity>(modelBuilder, entityTypeBuilder)
+            : null;
+
+        // EF Core accepts a query filter only on the root of a hierarchy,
+        // so the filters of the derived types are also set here (guarded by a type check).
+        foreach (var derivedEntityType in mutableEntityType.GetDerivedTypes())
+        {
+            var derivedFilterExpression = (Expression<Func<TEntity, bool>>?)CreateDerivedTypeFilterExpressionMethodInfo
+                .MakeGenericMethod(typeof(TEntity), derivedEntityType.ClrType)
+                .Invoke(this, new object[] { modelBuilder, derivedEntityType });
+
+            if (derivedFilterExpression != null)
             {
-                entityTypeBuilder.HasAbpQueryFilter(filterExpression);
+                filterExpression = filterExpression == null
+                    ? derivedFilterExpression
+                    : QueryFilterExpressionHelper.CombineExpressions(filterExpression, derivedFilterExpression);
             }
         }
+
+        if (filterExpression != null)
+        {
+            entityTypeBuilder.HasAbpQueryFilter(filterExpression);
+        }
+    }
+
+    /// <summary>
+    /// Creates the filter of a derived entity type that implements <see cref="ISoftDelete"/> or <see cref="IMultiTenant"/>
+    /// while its base entity type does not. The filter is lifted to <typeparamref name="TEntity"/>,
+    /// so that it can be set on the root entity type. Returns null if the base entity type already covers the filters.
+    /// </summary>
+    protected virtual Expression<Func<TEntity, bool>>? CreateDerivedTypeFilterExpression<TEntity, TDerivedEntity>(
+        ModelBuilder modelBuilder,
+        IMutableEntityType derivedEntityType)
+        where TEntity : class
+        where TDerivedEntity : class, TEntity
+    {
+        var baseClrType = derivedEntityType.BaseType!.ClrType;
+
+        var addsSoftDelete = typeof(ISoftDelete).IsAssignableFrom(typeof(TDerivedEntity)) &&
+                             !typeof(ISoftDelete).IsAssignableFrom(baseClrType);
+        var addsMultiTenant = typeof(IMultiTenant).IsAssignableFrom(typeof(TDerivedEntity)) &&
+                              !typeof(IMultiTenant).IsAssignableFrom(baseClrType);
+
+        if (!addsSoftDelete && !addsMultiTenant)
+        {
+            return null;
+        }
+
+        if (!ShouldFilterEntity<TDerivedEntity>(derivedEntityType))
+        {
+            return null;
+        }
+
+        var derivedFilterExpression = CreateFilterExpression<TDerivedEntity>(
+            modelBuilder,
+            CreateEntityTypeBuilderFromMutableEntityType<TDerivedEntity>(modelBuilder, derivedEntityType)
+        );
+
+        return derivedFilterExpression == null
+            ? null
+            : QueryFilterExpressionHelper.ApplyToDerivedType<TEntity, TDerivedEntity>(derivedFilterExpression);
     }
 
     protected virtual void ConfigureValueConverter<TEntity>(
@@ -940,8 +1028,8 @@ public abstract class AbpDbContext<TDbContext> : DbContext, IAbpEfCoreDbContext,
 
         if (typeof(ISoftDelete).IsAssignableFrom(typeof(TEntity)))
         {
-            var softDeleteColumnName = entityTypeBuilder.Metadata.FindProperty(nameof(ISoftDelete.IsDeleted))?.GetColumnName() ?? "IsDeleted";
-            expression = e => !IsSoftDeleteFilterEnabled || !EF.Property<bool>(e, softDeleteColumnName);
+            var softDeletePropertyName = entityTypeBuilder.Metadata.FindProperty(nameof(ISoftDelete.IsDeleted))?.Name ?? nameof(ISoftDelete.IsDeleted);
+            expression = e => !IsSoftDeleteFilterEnabled || !EF.Property<bool>(e, softDeletePropertyName);
             if (UseDbFunction())
             {
                 expression = e => AbpEfCoreDataFilterDbFunctionMethods.SoftDeleteFilter(((ISoftDelete)e).IsDeleted, true);
@@ -954,8 +1042,8 @@ public abstract class AbpDbContext<TDbContext> : DbContext, IAbpEfCoreDbContext,
 
         if (typeof(IMultiTenant).IsAssignableFrom(typeof(TEntity)))
         {
-            var multiTenantColumnName = entityTypeBuilder.Metadata.FindProperty(nameof(IMultiTenant.TenantId))?.GetColumnName() ?? "TenantId";
-            Expression<Func<TEntity, bool>> multiTenantFilter = e => !IsMultiTenantFilterEnabled || EF.Property<Guid>(e, multiTenantColumnName) == CurrentTenantId;
+            var multiTenantPropertyName = entityTypeBuilder.Metadata.FindProperty(nameof(IMultiTenant.TenantId))?.Name ?? nameof(IMultiTenant.TenantId);
+            Expression<Func<TEntity, bool>> multiTenantFilter = e => !IsMultiTenantFilterEnabled || EF.Property<Guid>(e, multiTenantPropertyName) == CurrentTenantId;
             if (UseDbFunction())
             {
                 multiTenantFilter = e => AbpEfCoreDataFilterDbFunctionMethods.MultiTenantFilter(((IMultiTenant)e).TenantId, CurrentTenantId, true);
@@ -967,13 +1055,13 @@ public abstract class AbpDbContext<TDbContext> : DbContext, IAbpEfCoreDbContext,
         return expression;
     }
 
-    protected virtual bool UseDbFunction()
+    public virtual bool UseDbFunction()
     {
         return LazyServiceProvider != null && GlobalFilterOptions.Value.UseDbFunction && DbContextOptions.FindExtension<AbpDbContextOptionsExtension>() != null;
     }
 
     public virtual string GetCompiledQueryCacheKey()
     {
-        return $"{CurrentTenantId?.ToString() ?? "Null"}:{IsSoftDeleteFilterEnabled}:{IsMultiTenantFilterEnabled}";
+        return $"{IsSoftDeleteFilterEnabled}:{IsMultiTenantFilterEnabled}";
     }
 }

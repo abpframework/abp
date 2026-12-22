@@ -75,7 +75,7 @@ You can manage permissions of a role:
 
 * A permission is an **action of the application** granted to roles and users.
 * A user with a role will **inherit** all the permissions granted for the role.
-* Any module can **[define permissions](../framework/fundamentals/authorization.md#permission-system)**. Once you define a new permission, it will be available in this page.
+* Any module can **[define permissions](../framework/fundamentals/authorization/index.md#permission-system)**. Once you define a new permission, it will be available in this page.
 * Left side is the **list of modules**. Once you click to a module name, you can check/uncheck permissions related to that module.
 
 ##### Role claims
@@ -191,10 +191,10 @@ Just like the password, you can also set the admin email (use the `AdminEmail` k
 
 ### AbpIdentityAspNetCoreOptions
 
-`AbpIdentityAspNetCoreOptions` can be configured in the UI layer, in the `ConfigureServices` method of your [module](../framework/architecture/modularity/basics.md). Example:
+`AbpIdentityAspNetCoreOptions` is read while the services are being registered, so it has to be set in the `PreConfigureServices` method of your [module](../framework/architecture/modularity/basics.md). Example:
 
 ````csharp
-Configure<AbpIdentityAspNetCoreOptions>(options =>
+PreConfigure<AbpIdentityAspNetCoreOptions>(options =>
 {
     //Set options here...
 });
@@ -439,3 +439,6 @@ This module doesn't define any additional distributed event. See the [standard d
 * [Periodic Password Change (Password Aging)](./identity/periodic-password-change.md)
 * [Two Factor Authentication](./identity/two-factor-authentication.md)
 * [Session Management](./identity/session-management.md)
+* [Password History](./identity/password-history.md)
+* [Identity Token Providers](./identity/token-providers.md)
+

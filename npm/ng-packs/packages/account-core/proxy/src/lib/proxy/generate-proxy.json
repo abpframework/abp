@@ -2665,6 +2665,13 @@
           "type": "System.String",
           "typeSimple": "string",
           "isRequired": false
+        },
+        {
+          "name": "CurrentPassword",
+          "jsonName": null,
+          "type": "System.String",
+          "typeSimple": "string",
+          "isRequired": false
         }
       ]
     },

@@ -5,7 +5,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using Polly;
 using Volo.Abp.Caching;
 using Volo.Abp.Data;
 using Volo.Abp.DependencyInjection;
@@ -31,6 +30,7 @@ public class AbpFeatureManagementDomainModule : AbpModule
         Configure<FeatureManagementOptions>(options =>
         {
             options.Providers.Add<DefaultValueFeatureManagementProvider>();
+            options.Providers.Add<ConfigurationFeatureManagementProvider>();
             options.Providers.Add<EditionFeatureManagementProvider>();
 
             //TODO: Should be moved to the Tenant Management module
@@ -63,6 +63,11 @@ public class AbpFeatureManagementDomainModule : AbpModule
         var rootServiceProvider = context.ServiceProvider.GetRequiredService<IRootServiceProvider>();
         var initializer = rootServiceProvider.GetRequiredService<FeatureDynamicInitializer>();
         await initializer.InitializeAsync(true, _cancellationTokenSource.Token);
+    }
+
+    public override void OnApplicationShutdown(ApplicationShutdownContext context)
+    {
+        AsyncHelper.RunSync(() => OnApplicationShutdownAsync(context));
     }
 
     public override Task OnApplicationShutdownAsync(ApplicationShutdownContext context)

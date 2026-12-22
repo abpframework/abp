@@ -39,7 +39,13 @@ public class MongoIdentityUserRepository : MongoDbRepository<IAbpIdentityMongoDb
         CancellationToken cancellationToken = default)
     {
         cancellationToken = GetCancellationToken(cancellationToken);
-        var user = await GetAsync(id, cancellationToken: cancellationToken);
+        var user = await FindAsync(id, cancellationToken: cancellationToken);
+        if (user == null)
+        {
+            // As in the EF Core repository: a user that does not exist (any more) has no roles.
+            return new List<string>();
+        }
+
         var organizationUnitIds = user.OrganizationUnits
             .Select(r => r.OrganizationUnitId)
             .ToList();
@@ -58,7 +64,11 @@ public class MongoIdentityUserRepository : MongoDbRepository<IAbpIdentityMongoDb
         CancellationToken cancellationToken = default)
     {
         cancellationToken = GetCancellationToken(cancellationToken);
-        var user = await GetAsync(id, cancellationToken: cancellationToken);
+        var user = await FindAsync(id, cancellationToken: cancellationToken);
+        if (user == null)
+        {
+            return new List<string>();
+        }
 
         var organizationUnitIds = user.OrganizationUnits
             .Select(r => r.OrganizationUnitId)
@@ -214,7 +224,12 @@ public class MongoIdentityUserRepository : MongoDbRepository<IAbpIdentityMongoDb
         CancellationToken cancellationToken = default)
     {
         cancellationToken = GetCancellationToken(cancellationToken);
-        var user = await GetAsync(id, cancellationToken: cancellationToken);
+        var user = await FindAsync(id, cancellationToken: cancellationToken);
+        if (user == null)
+        {
+            return new List<IdentityRole>();
+        }
+
         var organizationUnitIds = user.OrganizationUnits
             .Select(r => r.OrganizationUnitId)
             .ToList();
@@ -234,7 +249,12 @@ public class MongoIdentityUserRepository : MongoDbRepository<IAbpIdentityMongoDb
         CancellationToken cancellationToken = default)
     {
         cancellationToken = GetCancellationToken(cancellationToken);
-        var user = await GetAsync(id, cancellationToken: cancellationToken);
+        var user = await FindAsync(id, cancellationToken: cancellationToken);
+        if (user == null)
+        {
+            return new List<OrganizationUnit>();
+        }
+
         var organizationUnitIds = user.OrganizationUnits.Select(r => r.OrganizationUnitId).ToList();
 
         return await (await GetQueryableAsync<OrganizationUnit>(cancellationToken))
@@ -443,6 +463,83 @@ public class MongoIdentityUserRepository : MongoDbRepository<IAbpIdentityMongoDb
         return result;
     }
 
+    public virtual async Task<IdentityUser> FindByPasskeyIdAsync(byte[] credentialId, bool includeDetails = true, CancellationToken cancellationToken = default)
+    {
+        return await (await GetQueryableAsync(cancellationToken))
+            .Where(u => u.Passkeys.Any(x => x.CredentialId == credentialId))
+            .OrderBy(x => x.Id)
+            .FirstOrDefaultAsync(GetCancellationToken(cancellationToken));
+    }
+
+    public virtual async Task<List<IdentityUser>> GetUsersByNormalizedUserNameAsync(string normalizedUserName, bool includeDetails = false, CancellationToken cancellationToken = default)
+    {
+        return await (await GetQueryableAsync(cancellationToken))
+            .OrderBy(x => x.Id)
+            .Where(u => u.NormalizedUserName == normalizedUserName)
+            .ToListAsync(cancellationToken: cancellationToken);
+    }
+
+    public virtual async Task<List<IdentityUser>> GetUsersByNormalizedUserNamesAsync(string[] normalizedUserNames, bool includeDetails = false, CancellationToken cancellationToken = default)
+    {
+        return await (await GetQueryableAsync(cancellationToken))
+            .OrderBy(x => x.Id)
+            .Where(u => normalizedUserNames.Contains(u.NormalizedUserName))
+            .Distinct()
+            .ToListAsync(cancellationToken: cancellationToken);
+    }
+
+    public virtual async Task<List<IdentityUser>> GetUsersByNormalizedEmailAsync(string normalizedEmail, bool includeDetails = false, CancellationToken cancellationToken = default)
+    {
+        return await (await GetQueryableAsync(cancellationToken))
+            .OrderBy(x => x.Id)
+            .Where(u => u.NormalizedEmail == normalizedEmail)
+            .ToListAsync(cancellationToken: cancellationToken);
+    }
+
+    public virtual async Task<List<IdentityUser>> GetUsersByNormalizedEmailsAsync(string[] normalizedEmails, bool includeDetails = false, CancellationToken cancellationToken = default)
+    {
+        return await (await GetQueryableAsync(cancellationToken))
+            .OrderBy(x => x.Id)
+            .Where(u => normalizedEmails.Contains(u.NormalizedEmail))
+            .Distinct()
+            .ToListAsync(cancellationToken: cancellationToken);
+    }
+
+    public virtual async Task<List<IdentityUser>> GetUsersByLoginAsync(string loginProvider, string providerKey, bool includeDetails = false, CancellationToken cancellationToken = default)
+    {
+        return await (await GetQueryableAsync(cancellationToken))
+            .OrderBy(x => x.Id)
+            .Where(u => u.Logins.Any(login => login.LoginProvider == loginProvider && login.ProviderKey == providerKey))
+            .ToListAsync(cancellationToken: cancellationToken);
+    }
+
+    public virtual async Task<List<IdentityUser>> GetUsersByPasskeyIdAsync(byte[] credentialId, bool includeDetails = false, CancellationToken cancellationToken = default)
+    {
+        return await (await GetQueryableAsync(cancellationToken))
+            .OrderBy(x => x.Id)
+            .Where(u => u.Passkeys.Any(x => x.CredentialId == credentialId))
+            .ToListAsync(cancellationToken: cancellationToken);
+    }
+
+    public virtual async Task<IdentityUser> FindByNormalizedUserNameAsync(Guid? tenantId, string normalizedUserName, bool includeDetails = true, CancellationToken cancellationToken = default)
+    {
+        return await (await GetQueryableAsync(cancellationToken))
+            .OrderBy(x => x.Id)
+            .FirstOrDefaultAsync(
+                u => u.TenantId == tenantId && u.NormalizedUserName == normalizedUserName,
+                GetCancellationToken(cancellationToken)
+            );
+    }
+
+    public virtual async Task<IdentityUser> FindByNormalizedEmailAsync(Guid? tenantId, string normalizedEmail, bool includeDetails = true, CancellationToken cancellationToken = default)
+    {
+        return await (await GetQueryableAsync(cancellationToken))
+            .OrderBy(x => x.Id).FirstOrDefaultAsync(
+                u => u.TenantId == tenantId && u.NormalizedEmail == normalizedEmail,
+                GetCancellationToken(cancellationToken)
+            );
+    }
+
     protected virtual async Task<IQueryable<IdentityUser>> GetFilteredQueryableAsync(
         string filter = null,
         Guid? roleId = null,
@@ -473,10 +570,10 @@ public class MongoIdentityUserRepository : MongoDbRepository<IAbpIdentityMongoDb
 
         if (roleId.HasValue)
         {
-            var organizationUnitIds = (await GetQueryableAsync<OrganizationUnit>(cancellationToken))
+            var organizationUnitIds = await (await GetQueryableAsync<OrganizationUnit>(cancellationToken))
                 .Where(ou => ou.Roles.Any(r => r.RoleId == roleId.Value))
                 .Select(userOrganizationUnit => userOrganizationUnit.Id)
-                .ToList();
+                .ToListAsync(cancellationToken: cancellationToken);
 
             query = query.Where(identityUser => identityUser.Roles.Any(x => x.RoleId == roleId.Value) || identityUser.OrganizationUnits.Any(x => organizationUnitIds.Contains(x.OrganizationUnitId)));
         }
