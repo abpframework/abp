@@ -34,7 +34,7 @@
     "Upd": "Uppdatering",
     "NewExplanation": "Skapad under de senaste två veckorna.",
     "UpdatedExplanation": "Uppdaterad under de senaste två veckorna.",
-    "Volo.Docs.Domain:010002": "Kortnamn {Kortnamn} finns redan.",
+    "Volo.Docs.Domain:010002": "Kortnamn {ShortName} finns redan.",
     "Volo.Docs.Domain:010003": "Oops, det begärda dokumentet hittades inte!",
     "Preview": "förhandsvisning",
     "Search": "Sök",

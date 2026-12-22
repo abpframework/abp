@@ -33,7 +33,7 @@
     "ThisFieldIsRequired.": "字段不可为空.",
     "ThisFieldMustBeAStringWithAMaximumLengthOf{0}": "该字段的长度不能超过'{0}'个字符.",
     "ThisFieldMustBeAStringWithAMinimumLengthOf{1}AndAMaximumLengthOf{0}": "该字段的长度应在{1}到{0}个字符之间.",
-    "ThisFieldIsNotAValidFullyQualifiedHttpHttpsOrFtpUrl": "字段{0}不是有效的完全限定的http,https或ftp URL.",
+    "ThisFieldIsNotAValidFullyQualifiedHttpHttpsOrFtpUrl": "字段不是有效的完全限定的http,https或ftp URL.",
     "ThisFieldIsInvalid.": "该字段无效."
   }
 }
