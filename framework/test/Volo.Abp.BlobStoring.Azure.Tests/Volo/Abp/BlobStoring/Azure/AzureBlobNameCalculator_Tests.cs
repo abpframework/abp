@@ -40,6 +40,30 @@ public class AzureBlobNameCalculator_Tests : AbpBlobStoringAzureTestCommonBase
         }
     }
 
+    [Theory]
+    [InlineData("..")]
+    [InlineData("../my-blob")]
+    [InlineData("my-folder/../../my-blob")]
+    [InlineData("./my-blob")]
+    [InlineData("my-folder/./my-blob")]
+    [InlineData("..\\my-blob")]
+    public void Should_Not_Allow_Dot_Segments(string blobName)
+    {
+        using (_currentTenant.Change(Guid.NewGuid()))
+        {
+            Should.Throw<ArgumentException>(() => _calculator.Calculate(GetArgs("my-container", blobName)));
+        }
+    }
+
+    [Theory]
+    [InlineData("my-folder/my-blob.txt")]
+    [InlineData("my..blob")]
+    [InlineData(".my-blob")]
+    public void Should_Allow_Dots_In_Segments(string blobName)
+    {
+        _calculator.Calculate(GetArgs("my-container", blobName)).ShouldEndWith(blobName);
+    }
+
     private static BlobProviderArgs GetArgs(
         string containerName,
         string blobName)

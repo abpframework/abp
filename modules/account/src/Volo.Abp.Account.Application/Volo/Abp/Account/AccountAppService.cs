@@ -18,19 +18,22 @@ public class AccountAppService : ApplicationService, IAccountAppService
     protected IAccountEmailer AccountEmailer { get; }
     protected IdentitySecurityLogManager IdentitySecurityLogManager { get; }
     protected IOptions<IdentityOptions> IdentityOptions { get; }
+    protected AbpIdentityOptions AbpIdentityOptions { get; }
 
     public AccountAppService(
         IdentityUserManager userManager,
         IIdentityRoleRepository roleRepository,
         IAccountEmailer accountEmailer,
         IdentitySecurityLogManager identitySecurityLogManager,
-        IOptions<IdentityOptions> identityOptions)
+        IOptions<IdentityOptions> identityOptions,
+        IOptions<AbpIdentityOptions> abpIdentityOptions)
     {
         RoleRepository = roleRepository;
         AccountEmailer = accountEmailer;
         IdentitySecurityLogManager = identitySecurityLogManager;
         UserManager = userManager;
         IdentityOptions = identityOptions;
+        AbpIdentityOptions = abpIdentityOptions.Value;
 
         LocalizationResource = typeof(AccountResource);
         ObjectMapperContext = typeof(AbpAccountApplicationModule);
@@ -57,6 +60,7 @@ public class AccountAppService : ApplicationService, IAccountAppService
     public virtual async Task SendPasswordResetCodeAsync(SendPasswordResetCodeDto input)
     {
         var user = await GetUserByEmailAsync(input.Email);
+        CheckPasswordResetIsAllowed(user);
         var resetToken = await UserManager.GeneratePasswordResetTokenAsync(user);
         await AccountEmailer.SendPasswordResetLinkAsync(user, resetToken, input.AppName, input.ReturnUrl, input.ReturnUrlHash);
     }
@@ -64,6 +68,11 @@ public class AccountAppService : ApplicationService, IAccountAppService
     public virtual async Task<bool> VerifyPasswordResetTokenAsync(VerifyPasswordResetTokenInput input)
     {
         var user = await UserManager.GetByIdAsync(input.UserId);
+        if (!IsPasswordResetAllowed(user))
+        {
+            return false;
+        }
+
         return await UserManager.VerifyUserTokenAsync(
             user,
             UserManager.Options.Tokens.PasswordResetTokenProvider,
@@ -76,6 +85,7 @@ public class AccountAppService : ApplicationService, IAccountAppService
         await IdentityOptions.SetAsync();
 
         var user = await UserManager.GetByIdAsync(input.UserId);
+        CheckPasswordResetIsAllowed(user);
         (await UserManager.ResetPasswordAsync(user, input.ResetToken, input.Password)).CheckErrors();
 
         await IdentitySecurityLogManager.SaveAsync(new IdentitySecurityLogContext
@@ -83,6 +93,19 @@ public class AccountAppService : ApplicationService, IAccountAppService
             Identity = IdentitySecurityLogIdentityConsts.Identity,
             Action = IdentitySecurityLogActionConsts.ChangePassword
         });
+    }
+
+    protected virtual void CheckPasswordResetIsAllowed(IdentityUser user)
+    {
+        if (!IsPasswordResetAllowed(user))
+        {
+            throw new BusinessException(code: IdentityErrorCodes.ExternalUserPasswordChange);
+        }
+    }
+
+    protected virtual bool IsPasswordResetAllowed(IdentityUser user)
+    {
+        return !user.IsExternal || !AbpIdentityOptions.DisablePasswordResetForExternalUsers;
     }
 
     protected virtual async Task<IdentityUser> GetUserByEmailAsync(string email)
