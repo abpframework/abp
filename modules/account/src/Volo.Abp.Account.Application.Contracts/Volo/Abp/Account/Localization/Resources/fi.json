@@ -51,7 +51,7 @@
     "Description:Abp.Account.RequirePasswordToChangeEmail": "Käyttäjien on annettava nykyinen salasanansa vaihtaakseen sähköpostiosoitteensa. Käyttäjiltä, joilla ei ole salasanaa, sitä ei kysytä.",
     "LoggedOutTitle": "Kirjauduttu ulos",
     "LoggedOutText": "Sinut on kirjattu ulos ja sinut ohjataan pian takaisin sovellukseen.",
-    "ReturnToText": "Napsauta tätä ja ohjaa uudelleen osoitteeseen {0}",
+    "ReturnToText": "Palaa sovellukseen napsauttamalla tästä",
     "OrLoginWith": "Tai kirjaudu sisään:",
     "ForgotPassword": "Unohtuiko salasana?",
     "SendPasswordResetLink_Information": "Salasanan vaihtamislinkki lähetetään sähköpostiisi salasanan vaihtamiseksi. Jos et saa sähköpostia muutamassa minuutissa, yritä uudelleen.",

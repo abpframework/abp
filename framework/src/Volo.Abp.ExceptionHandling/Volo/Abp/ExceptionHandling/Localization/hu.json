@@ -15,7 +15,7 @@
     "EntityNotFoundErrorMessage": "Nincs {0} elem, amelynek id értéke {1}!",
     "EntityNotFoundErrorMessageWithoutId": "Nincs {0} elem!",
     "AbpDbConcurrencyErrorMessage": "Az Ön által elküldött adatokat egy másik felhasználó/ügyfél már megváltoztatta. Kérjük, dobja el az elvégzett módosításokat, és próbálja elölről.",
-    "Error": "Nincs {0} elem, amelynek id értéke {1}!",
+    "Error": "Hiba",
     "UnhandledException": "Nem kezelt kivétel!",
     "Authorizing": "Engedélyezés…",
     "401Message": "Jogosulatlan",
