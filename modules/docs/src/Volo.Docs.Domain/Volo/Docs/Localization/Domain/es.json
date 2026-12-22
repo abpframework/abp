@@ -10,7 +10,7 @@
     "LastEditTime": "Última edición",
     "Delete": "Borrar",
     "ClearCache": "Borrar caché",
-    "ClearCacheConfirmationMessage": "Estas seguro que quieres borrar todas las cachés para el proyecto",
+    "ClearCacheConfirmationMessage": "Estas seguro que quieres borrar todas las cachés para el proyecto \"{0}\"",
     "ReIndexAllProjects": "Reindexar todos los proyectos",
     "ReIndexProject": "Reindexar proyecto",
     "ReIndexProjectConfirmationMessage": "¿Estás seguro que quieres reindexar el proyecto \"{0}\"?",
