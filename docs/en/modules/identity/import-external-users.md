@@ -29,6 +29,6 @@ The Identity PRO module has built-in `LdapExternalLoginProvider` and `OAuthExter
 
 ## Existing User Matching
 
-Before creating an account, the import workflow searches by username and email. If it finds an external user, the selected provider updates that user. If it finds a local user, the import is rejected instead of converting or overwriting the local account.
+Before creating an account, the import workflow searches by username and email. If it finds an external user that is linked to the selected provider, and the provider returns the same key for it, the provider updates that user. If the provider returns a different key, the import is rejected. If it finds a local user, or an external user that isn't linked to the selected provider, the import is rejected instead of converting or overwriting that account. Set `AbpIdentityOptions.AllowExternalLoginProvidersToLinkExistingUsers` to `true` to let the provider update external users that aren't linked to it, and replace the key of a linked user with the key the provider returns.
 
 With [Shared User Accounts](../account/shared-user-accounts.md), this lookup covers the Host and all tenants. A Host-context import therefore cannot create a second identity for a username or email that already belongs to another tenant.

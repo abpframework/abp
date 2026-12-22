@@ -11,6 +11,7 @@ using Volo.Abp.AspNetCore.Mvc.UI.Theme.Shared;
 using Volo.Abp.AspNetCore.Uow;
 using Volo.Abp.Modularity;
 using Volo.Abp.OpenIddict.Globalization;
+using Volo.Abp.OpenIddict.Logging;
 using Volo.Abp.OpenIddict.Scopes;
 using Volo.Abp.OpenIddict.WildcardDomains;
 using Volo.Abp.Security.Claims;
@@ -182,6 +183,8 @@ public class AbpOpenIddictAspNetCoreModule : AbpModule
                 builder.AddEventHandler(RemoveClaimsFromClientCredentialsGrantType.Descriptor);
                 builder.AddEventHandler(AttachScopes.Descriptor);
                 builder.AddEventHandler(AttachCultureInfo.Descriptor);
+                builder.AddEventHandler(HideSensitiveTokenRequestParameters.Descriptor);
+                builder.AddEventHandler(RestoreSensitiveTokenRequestParameters.Descriptor);
 
                 services.ExecutePreConfiguredActions(builder);
             });
