@@ -96,11 +96,35 @@ public class AbpResourceOwnerPasswordValidator : IResourceOwnerPasswordValidator
                         user = await UserManager.FindByNameAsync(context.UserName);
                         if (user == null)
                         {
-                            user = await externalLoginProvider.CreateUserAsync(context.UserName, externalLoginProviderInfo.Name);
+                            user = externalLoginProvider is IExternalLoginProviderWithPassword externalLoginProviderWithPassword
+                                ? await externalLoginProviderWithPassword.CreateUserAsync(context.UserName, externalLoginProviderInfo.Name, context.Password)
+                                : await externalLoginProvider.CreateUserAsync(context.UserName, externalLoginProviderInfo.Name);
                         }
                         else
                         {
-                            await externalLoginProvider.UpdateUserAsync(user, externalLoginProviderInfo.Name);
+                            if (!AbpIdentityOptions.AllowExternalLoginProvidersToLinkExistingUsers &&
+                                !await UserManager.IsLinkedToExternalLoginProviderAsync(user, externalLoginProviderInfo.Name))
+                            {
+                                user = null;
+                                continue;
+                            }
+
+                            try
+                            {
+                                if (externalLoginProvider is IExternalLoginProviderWithPassword externalLoginProviderWithPassword)
+                                {
+                                    await externalLoginProviderWithPassword.UpdateUserAsync(user, externalLoginProviderInfo.Name, context.Password);
+                                }
+                                else
+                                {
+                                    await externalLoginProvider.UpdateUserAsync(user, externalLoginProviderInfo.Name);
+                                }
+                            }
+                            catch (ExternalLoginProviderKeyChangedException)
+                            {
+                                user = null;
+                                continue;
+                            }
                         }
 
                         await HandleExternalLoginAsync(context, user);

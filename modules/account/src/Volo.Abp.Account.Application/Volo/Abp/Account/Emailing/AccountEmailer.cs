@@ -53,12 +53,12 @@ public class AccountEmailer : IAccountEmailer, ITransientDependency
 
         if (!returnUrl.IsNullOrEmpty())
         {
-            link += "&returnUrl=" + NormalizeReturnUrl(returnUrl);
+            link += "&returnUrl=" + UrlEncoder.Default.Encode(NormalizeReturnUrl(returnUrl) ?? string.Empty);
         }
 
         if (!returnUrlHash.IsNullOrEmpty())
         {
-            link += "&returnUrlHash=" + returnUrlHash;
+            link += "&returnUrlHash=" + UrlEncoder.Default.Encode(returnUrlHash);
         }
 
         var emailContent = await TemplateRenderer.RenderAsync(
@@ -99,11 +99,6 @@ public class AccountEmailer : IAccountEmailer, ITransientDependency
                     }
                 }
             }
-        }
-
-        if (returnUrl.StartsWith("/connect/authorize?", StringComparison.OrdinalIgnoreCase))
-        {
-            return HttpUtility.UrlEncode(returnUrl);
         }
 
         return returnUrl;

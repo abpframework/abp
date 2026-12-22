@@ -198,4 +198,43 @@ public abstract class IdentityUserManager_SharedUser_SeparateDatabase_Tests<TSta
             userInTenantB.Email.ShouldBe(emailB);
         }
     }
+
+    [Fact]
+    public virtual async Task FindSharedUserByNameAsync_Should_Check_The_Logins_In_The_Tenant_Database()
+    {
+        var userName = $"separate-provider-{Guid.NewGuid():N}";
+        var email = $"{userName}@abp.io";
+        var suffix = Guid.NewGuid().ToString("N").Substring(0, 12);
+
+        // The host database only has the tenant associations, so the record of tenant B comes first and has no login there.
+        using (CurrentTenant.Change(null))
+        using (var uow = UnitOfWorkManager.Begin(requiresNew: true))
+        {
+            await IdentityUserRepository.InsertAsync(new IdentityUser(Guid.Parse("00000000-0000-0000-0000-" + suffix), userName, email, TenantBId));
+            await IdentityUserRepository.InsertAsync(new IdentityUser(Guid.Parse("ffffffff-0000-0000-0000-" + suffix), userName, email, TenantAId));
+            await uow.CompleteAsync();
+        }
+
+        using (CurrentTenant.Change(TenantAId))
+        using (var uow = UnitOfWorkManager.Begin(requiresNew: true))
+        {
+            var user = new IdentityUser(Guid.NewGuid(), userName, email, TenantAId);
+            user.AddLogin(new Microsoft.AspNetCore.Identity.UserLoginInfo("Ldap", userName, "Ldap"));
+            await IdentityUserRepository.InsertAsync(user);
+            await uow.CompleteAsync();
+        }
+
+        using (CurrentTenant.Change(TenantBId))
+        using (var uow = UnitOfWorkManager.Begin(requiresNew: true))
+        {
+            await IdentityUserRepository.InsertAsync(new IdentityUser(Guid.NewGuid(), userName, email, TenantBId));
+            await uow.CompleteAsync();
+        }
+
+        using (CurrentTenant.Change(null))
+        {
+            (await IdentityUserManager.FindSharedUserByNameAsync(userName, "Ldap")).TenantId.ShouldBe(TenantAId);
+            (await IdentityUserManager.FindSharedUserByNameAsync(userName, "OAuth")).TenantId.ShouldBe(TenantBId);
+        }
+    }
 }

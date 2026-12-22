@@ -3,5 +3,5 @@
 <p>{{L "PasswordResetInfoInEmail"}}</p>
 
 <div>
-    <a href="{{model.link}}">{{L "ResetMyPassword"}}</a>
+    <a href="{{model.link | html.escape}}">{{L "ResetMyPassword"}}</a>
 </div>
