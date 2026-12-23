@@ -15,8 +15,38 @@ using IdentityUser = Volo.Abp.Identity.IdentityUser;
 
 namespace Volo.Abp.OpenIddict.Integration;
 
-public class OpenIddictPasswordGrantExternalLogin_Integration_Tests : OpenIddictPasswordGrantIntegrationTestBase
+public class OpenIddictPasswordGrantExternalLogin_Integration_Tests : OpenIddictPasswordGrantIntegrationTestBase, IAsyncLifetime
 {
+    public Task InitializeAsync()
+    {
+        return UpdateUserAsync(async (userManager, user) =>
+        {
+            if (!await userManager.IsLinkedToExternalLoginProviderAsync(user, TestExternalLoginProvider.Name))
+            {
+                (await userManager.AddLoginAsync(user, new UserLoginInfo(TestExternalLoginProvider.Name, user.UserName, TestExternalLoginProvider.Name))).CheckErrors();
+            }
+        });
+    }
+
+    public Task DisposeAsync()
+    {
+        return Task.CompletedTask;
+    }
+
+    [Fact]
+    public async Task External_Login_Should_Not_Sign_In_A_User_That_Is_Not_Linked_To_The_Provider()
+    {
+        await UpdateUserAsync(async (userManager, user) =>
+        {
+            (await userManager.RemoveLoginAsync(user, TestExternalLoginProvider.Name, user.UserName)).CheckErrors();
+            (await userManager.SetTwoFactorEnabledAsync(user, false)).CheckErrors();
+        });
+
+        var response = await RequestPasswordTokenAsync(password: TestExternalLoginProvider.Password);
+
+        await AssertErrorAsync(response, "invalid_grant", "Invalid username or password!");
+    }
+
     protected override void ConfigureServices(IServiceCollection services)
     {
         services.Configure<AbpIdentityOptions>(options =>

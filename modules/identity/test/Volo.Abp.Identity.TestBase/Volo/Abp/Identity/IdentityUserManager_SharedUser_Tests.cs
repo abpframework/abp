@@ -3,6 +3,7 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
+using Volo.Abp.Data;
 using Volo.Abp.Modularity;
 using Volo.Abp.MultiTenancy;
 using Volo.Abp.Uow;
@@ -107,6 +108,49 @@ public abstract class IdentityUserManager_SharedUser_Tests<TStartupModule> : Abp
             var user = await IdentityUserManager.FindSharedUserByNameAsync(userName);
             user.ShouldNotBeNull();
             user.TenantId.ShouldBeNull();
+        }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public virtual async Task FindSharedUserByNameAsync_Should_Prefer_The_User_Linked_To_The_Login_Provider(bool linkFirstUser)
+    {
+        var userName = $"shared-provider-{Guid.NewGuid():N}";
+        var suffix = Guid.NewGuid().ToString("N").Substring(0, 12);
+        // The user records are ordered by id, so the record that isn't linked comes first in one of the cases.
+        var users = new[]
+        {
+            (Id: Guid.Parse("00000000-0000-0000-0000-" + suffix), TenantId: Guid.NewGuid()),
+            (Id: Guid.Parse("ffffffff-0000-0000-0000-" + suffix), TenantId: Guid.NewGuid())
+        };
+        var linkedTenantId = linkFirstUser ? users[0].TenantId : users[1].TenantId;
+
+        using (var uow = UnitOfWorkManager.Begin())
+        {
+            foreach (var user in users)
+            {
+                await CreateUserAsync(user.TenantId, userName, $"{userName}@abp.io", u =>
+                {
+                    if (u.TenantId == linkedTenantId)
+                    {
+                        u.AddLogin(new UserLoginInfo("Ldap", userName, "Ldap"));
+                    }
+                }, user.Id);
+            }
+
+            await uow.CompleteAsync();
+        }
+
+        using (CurrentTenant.Change(null))
+        {
+            (await IdentityUserManager.FindSharedUserByNameAsync(userName, "Ldap")).TenantId.ShouldBe(linkedTenantId);
+            (await IdentityUserManager.FindSharedUserByNameAsync(userName, "OAuth")).TenantId.ShouldBe(users[0].TenantId);
+
+            using (GetRequiredService<IDataFilter>().Disable<IMultiTenant>())
+            {
+                (await IdentityUserManager.FindSharedUserByNameAsync(userName, "Ldap")).TenantId.ShouldBe(linkedTenantId);
+            }
         }
     }
 
@@ -239,9 +283,10 @@ public abstract class IdentityUserManager_SharedUser_Tests<TStartupModule> : Abp
         Guid? tenantId,
         string userName,
         string email,
-        Action<IdentityUser> configureUser = null)
+        Action<IdentityUser> configureUser = null,
+        Guid? id = null)
     {
-        var user = new IdentityUser(Guid.NewGuid(), userName, email, tenantId);
+        var user = new IdentityUser(id ?? Guid.NewGuid(), userName, email, tenantId);
         configureUser?.Invoke(user);
 
         using (CurrentTenant.Change(tenantId))

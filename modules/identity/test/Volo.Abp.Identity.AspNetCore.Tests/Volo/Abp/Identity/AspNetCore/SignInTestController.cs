@@ -32,6 +32,13 @@ public class SignInTestController : AbpController
         return Content(result.ToString());
     }
 
+    [Route("password-external-user")]
+    public async Task<ActionResult> PasswordLoginExternalUser(string userName, string password)
+    {
+        var result = await _signInManager.PasswordSignInAsync(userName, password, false, false);
+        return Content(result + "|" + (_signInManager as AbpSignInManager)?.ExternalLoginProviderUser?.Id);
+    }
+
     [Route("current-user")]
     public ActionResult GetCurrentUser()
     {

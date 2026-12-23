@@ -101,6 +101,34 @@ public class IdentityServerSupportedLoginModel : LoginModel
         return Page();
     }
 
+    protected override async Task<IActionResult> ShowExternalLoginErrorAsync(string message)
+    {
+        var result = await base.ShowExternalLoginErrorAsync(message);
+
+        var context = await Interaction.GetAuthorizationContextAsync(ReturnUrl);
+        if (context?.IdP != null)
+        {
+            ExternalProviders = ExternalProviders.Where(provider => provider.AuthenticationScheme == context.IdP).ToList();
+            EnableLocalLogin = false;
+        }
+
+        if (context?.Client?.ClientId != null)
+        {
+            var client = await ClientStore.FindEnabledClientByIdAsync(context.Client.ClientId);
+            if (client != null)
+            {
+                EnableLocalLogin = EnableLocalLogin && client.EnableLocalLogin;
+
+                if (client.IdentityProviderRestrictions != null && client.IdentityProviderRestrictions.Any())
+                {
+                    ExternalProviders = ExternalProviders.Where(provider => client.IdentityProviderRestrictions.Contains(provider.AuthenticationScheme)).ToList();
+                }
+            }
+        }
+
+        return result;
+    }
+
     public override async Task<IActionResult> OnPostAsync(string action)
     {
         var context = await Interaction.GetAuthorizationContextAsync(ReturnUrl);
@@ -165,7 +193,8 @@ public class IdentityServerSupportedLoginModel : LoginModel
 
         if (result.IsNotAllowed)
         {
-            var notAllowedUser = await UserManager.FindSharedUserByNameAsync(LoginInput.UserNameOrEmailAddress) ??
+            var notAllowedUser = (SignInManager as AbpSignInManager)?.ExternalLoginProviderUser ??
+                                 await UserManager.FindSharedUserByNameAsync(LoginInput.UserNameOrEmailAddress) ??
                                  await UserManager.FindSharedUserByEmailAsync(LoginInput.UserNameOrEmailAddress);
             if (notAllowedUser != null)
             {
@@ -203,7 +232,8 @@ public class IdentityServerSupportedLoginModel : LoginModel
         }
 
         //TODO: Find a way of getting user's id from the logged in user and do not query it again like that!
-        var user = await UserManager.FindSharedUserByNameAsync(LoginInput.UserNameOrEmailAddress) ??
+        var user = (SignInManager as AbpSignInManager)?.ExternalLoginProviderUser ??
+                   await UserManager.FindSharedUserByNameAsync(LoginInput.UserNameOrEmailAddress) ??
                    await UserManager.FindSharedUserByEmailAsync(LoginInput.UserNameOrEmailAddress);
 
         Debug.Assert(user != null, nameof(user) + " != null");

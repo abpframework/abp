@@ -2,6 +2,7 @@
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Options;
 using Shouldly;
 using Volo.Abp.Uow;
 using Xunit;
@@ -129,6 +130,72 @@ public class ExternalLoginProvider_Tests : AbpIdentityAspNetCoreTestBase
         result.ShouldBe("Failed");
 
         (await GetRequiredService<IdentityUserManager>().FindByNameAsync("disabled_ext_user")).ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task Should_Not_SignIn_A_Local_User_That_Is_Not_Linked_To_The_Provider()
+    {
+        await CreateLocalUserAsync();
+
+        var result = await GetResponseAsStringAsync("api/signin-test/password?userName=ext_user&password=abc");
+
+        result.ShouldBe("Failed");
+        (await GetLoginKeyAsync()).ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task Should_SignIn_A_Local_User_That_Is_Not_Linked_To_The_Provider_When_It_Is_Allowed()
+    {
+        GetRequiredService<IOptions<AbpIdentityOptions>>().Value.AllowExternalLoginProvidersToLinkExistingUsers = true;
+        await CreateLocalUserAsync();
+
+        var result = await GetResponseAsStringAsync("api/signin-test/password?userName=ext_user&password=abc");
+
+        result.ShouldBe("Succeeded");
+        (await GetLoginKeyAsync()).ShouldBe("123");
+    }
+
+    [Fact]
+    public async Task Should_Not_SignIn_A_User_That_Is_Linked_To_Another_Identity_Of_The_Provider()
+    {
+        await CreateExternalUserAsync(async (userManager, user) =>
+        {
+            (await userManager.RemoveLoginAsync(user, FakeExternalLoginProvider.Name, "123")).CheckErrors();
+            (await userManager.AddLoginAsync(user, new UserLoginInfo(FakeExternalLoginProvider.Name, "999", FakeExternalLoginProvider.Name))).CheckErrors();
+            (await userManager.SetEmailAsync(user, "local_user@test.com")).CheckErrors();
+            (await userManager.SetPhoneNumberAsync(user, "456")).CheckErrors();
+        });
+
+        var result = await GetResponseAsStringAsync("api/signin-test/password?userName=ext_user&password=abc");
+
+        result.ShouldBe("Failed");
+        (await GetLoginKeyAsync()).ShouldBe("999");
+        using (GetRequiredService<IUnitOfWorkManager>().Begin())
+        {
+            var user = await GetRequiredService<IdentityUserManager>().FindByNameAsync("ext_user");
+            user.Email.ShouldBe("local_user@test.com");
+            user.PhoneNumber.ShouldBe("456");
+        }
+    }
+
+    private async Task CreateLocalUserAsync()
+    {
+        using (var uow = GetRequiredService<IUnitOfWorkManager>().Begin())
+        {
+            var user = new IdentityUser(Guid.NewGuid(), "ext_user", "ext_user@test.com");
+            (await GetRequiredService<IdentityUserManager>().CreateAsync(user, "1q2w3E*Local")).CheckErrors();
+            await uow.CompleteAsync();
+        }
+    }
+
+    private async Task<string> GetLoginKeyAsync()
+    {
+        using (GetRequiredService<IUnitOfWorkManager>().Begin())
+        {
+            var userManager = GetRequiredService<IdentityUserManager>();
+            var user = await userManager.FindByNameAsync("ext_user");
+            return (await userManager.GetLoginsAsync(user)).FirstOrDefault(x => x.LoginProvider == FakeExternalLoginProvider.Name)?.ProviderKey;
+        }
     }
 
     private async Task CreateExternalUserAsync(

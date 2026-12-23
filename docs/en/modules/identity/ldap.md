@@ -42,8 +42,11 @@ If your **username** has a prefix or a specific format, you can override the `No
 [ExposeServices(typeof(OpenLdapManager), typeof(ILdapManager), typeof(LdapManager))]
 public class VoloOpenLdapManager : OpenLdapManager
 {
-    public VoloOpenLdapManager(ILdapSettingProvider ldapSettingProvider)
-        : base(ldapSettingProvider)
+    public VoloOpenLdapManager(
+        ILdapSettingProvider ldapSettingProvider,
+        ISettingValueProviderManager settingValueProviderManager,
+        ICurrentTenant currentTenant)
+        : base(ldapSettingProvider, settingValueProviderManager, currentTenant)
     {
 
     }
@@ -82,7 +85,8 @@ public class VoloLdapExternalLoginProvider : LdapExternalLoginProvider
         ILdapSettingProvider ldapSettingProvider,
         IFeatureChecker featureChecker,
         ISettingProvider settingProvider,
-        IOptions<IdentityOptions> identityOptions)
+        IOptions<IdentityOptions> identityOptions,
+        IOptions<AbpIdentityOptions> abpIdentityOptions)
         : base(guidGenerator,
             currentTenant,
             userManager,
@@ -91,7 +95,8 @@ public class VoloLdapExternalLoginProvider : LdapExternalLoginProvider
             ldapSettingProvider,
             featureChecker,
             settingProvider,
-            identityOptions)
+            identityOptions,
+            abpIdentityOptions)
     {
 
     }

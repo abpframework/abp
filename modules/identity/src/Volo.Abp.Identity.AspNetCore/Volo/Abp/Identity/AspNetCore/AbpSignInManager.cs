@@ -24,6 +24,12 @@ public class AbpSignInManager : SignInManager<IdentityUser>
     /// </summary>
     protected bool IsPasswordChangePeriodIgnored { get; set; }
 
+    /// <summary>
+    /// The user that an external login provider authenticated in the last <see cref="PasswordSignInAsync(string, string, bool, bool)"/> call.
+    /// A shared user can have a record in several tenants, so use this user instead of finding the user by its name again.
+    /// </summary>
+    public IdentityUser ExternalLoginProviderUser { get; protected set; }
+
     public AbpSignInManager(
         IdentityUserManager userManager,
         IHttpContextAccessor contextAccessor,
@@ -56,6 +62,8 @@ public class AbpSignInManager : SignInManager<IdentityUser>
         bool isPersistent,
         bool lockoutOnFailure)
     {
+        ExternalLoginProviderUser = null;
+
         IdentityUser user;
         foreach (var externalLoginProviderInfo in AbpOptions.ExternalLoginProviders.Values)
         {
@@ -65,7 +73,7 @@ public class AbpSignInManager : SignInManager<IdentityUser>
             if (await externalLoginProvider.IsEnabledAsync() &&
                 await externalLoginProvider.TryAuthenticateAsync(userName, password))
             {
-                user = await FindByNameAsync(userName);
+                user = await FindByNameAsync(userName, externalLoginProviderInfo.Name);
                 if (user == null)
                 {
                     if (externalLoginProvider is IExternalLoginProviderWithPassword externalLoginProviderWithPassword)
@@ -81,6 +89,16 @@ public class AbpSignInManager : SignInManager<IdentityUser>
                 {
                     using (CurrentTenant.Change(user.TenantId))
                     {
+                        if (!await IdentityUserManager.IsLinkedToExternalLoginProviderAsync(user, externalLoginProviderInfo.Name) &&
+                            !AbpOptions.AllowExternalLoginProvidersToLinkExistingUsers)
+                        {
+                            continue;
+                        }
+                    }
+
+                    // The provider runs with the settings that authenticated the user, not the settings of the tenant of the user.
+                    try
+                    {
                         if (externalLoginProvider is IExternalLoginProviderWithPassword externalLoginProviderWithPassword)
                         {
                             await externalLoginProviderWithPassword.UpdateUserAsync(user, externalLoginProviderInfo.Name, password);
@@ -90,7 +108,13 @@ public class AbpSignInManager : SignInManager<IdentityUser>
                             await externalLoginProvider.UpdateUserAsync(user, externalLoginProviderInfo.Name);
                         }
                     }
+                    catch (ExternalLoginProviderKeyChangedException)
+                    {
+                        continue;
+                    }
                 }
+
+                ExternalLoginProviderUser = user;
 
                 using (CurrentTenant.Change(user.TenantId))
                 {
@@ -151,6 +175,20 @@ public class AbpSignInManager : SignInManager<IdentityUser>
     public virtual async Task<IdentityUser> FindByEmailAsync(string email)
     {
         return await IdentityUserManager.FindSharedUserByEmailAsync(email);
+    }
+
+    /// <summary>
+    /// Finds the user of an external login provider. When users are shared between tenants,
+    /// the user that is linked to the provider is preferred.
+    /// </summary>
+    public virtual async Task<IdentityUser> FindByNameAsync(string userName, string loginProvider)
+    {
+        if (!IdentityUserManager.IsUserSharingEnabled())
+        {
+            return await FindByNameAsync(userName);
+        }
+
+        return await IdentityUserManager.FindSharedUserByNameAsync(userName, loginProvider);
     }
 
     public virtual async Task<IdentityUser> FindByNameAsync(string userName)
