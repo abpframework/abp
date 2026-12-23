@@ -63,7 +63,8 @@ For ABP solutions, *Target* can list:
 | --- | --- |
 | SQL Server, PostgreSQL, MySQL, Oracle, SQLite | With ABP's own integration packages. |
 | MongoDB | With ABP's MongoDB integration. |
-| MariaDB, Firebird, Db2, Informix, Google Cloud Spanner, YDB | ABP has no integration package for them, so the provider's own package (for MariaDB, a community one) is used. ABP's modules are not tested on them: test the result well. |
+| MariaDB | ABP's [Pomelo package](../framework/data/entity-framework-core/mysql.md#use-pomelo-provider) supports MariaDB, but Pomelo has no release for EF Core 10 and later yet. The switch uses `Microting.EntityFrameworkCore.MySql`, a community fork of Pomelo, directly. ABP's modules are not tested with it: test the result well. |
+| Firebird, Db2, Informix, Google Cloud Spanner, YDB | ABP has no integration package for them, so the provider's own package is used. ABP's modules are not tested on them: test the result well. |
 | Oracle, PostgreSQL, MySQL, SQLite and Db2 with Devart dotConnect | Paid drivers; see below. |
 
 The list shows only the providers that have a package for the Entity Framework Core version of the solution. If a provider is missing, its package may not support that version yet.
