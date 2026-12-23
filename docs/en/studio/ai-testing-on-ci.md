@@ -15,8 +15,8 @@
     "Path": "studio/security-test"
   },
   "Next": {
-    "Name": "Concepts",
-    "Path": "studio/concepts"
+    "Name": "ABP Upgrade",
+    "Path": "studio/abp-upgrade"
   }
 }
 ````

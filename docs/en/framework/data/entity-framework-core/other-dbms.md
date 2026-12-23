@@ -24,7 +24,7 @@ abp new BookStore -dbms MySQL
 
 Also, the [Get Started page](https://abp.io/get-started) on the ABP website allows you to select one of the providers.
 
-> **This document provides guidance for who wants to manually change their DBMS after creating the solution.**
+> **This document provides guidance for who wants to manually change their DBMS after creating the solution.** ABP Studio can also make this change with its AI agent; see [Database Provider Switch](../../../studio/database-provider-switch.md).
 
 You can use the following documents to learn how to **switch to your favorite DBMS**:
 
