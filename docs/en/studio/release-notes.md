@@ -9,7 +9,11 @@
 
 This document contains **brief release notes** for each ABP Studio release. Release notes only include **major features** and **visible enhancements**. Therefore, they don't include all the development done in the related version. 
 
-## 4.0.1 (2026-12-23) Latest
+## 4.0.2 (2026-12-23) Latest
+
+* Bump version to 4.0.2 for release
+
+## 4.0.1 (2026-12-23)
 
 * Fix macOS and Linux release packaging
 * Fix the macOS dependency installer, including Intel Macs
