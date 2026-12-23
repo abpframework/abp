@@ -11,15 +11,14 @@ This document contains **brief release notes** for each ABP Studio release. Rele
 
 ## 4.0.2 (2026-12-23) Latest
 
-* Bump version to 4.0.2 for release
-
-## 4.0.1 (2026-12-23)
-
 * Fix macOS and Linux release packaging
 * Fix the macOS dependency installer, including Intel Macs
 * Warn owners missing the Developer role
 * Pause, resume and continue interrupted Security and UI/UX tests
 * Pass the solution's Blazor UI library to the microservice web module wizard
+
+## 4.0.1 (2026-12-23)
+
 * Fix agent server crash in obfuscated NuGet builds
 * Security and UI/UX tests single page test
 * Allow to download ABP samples from ABP Studio
