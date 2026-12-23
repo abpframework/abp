@@ -99,6 +99,12 @@ abp test ui-ux --solution MyCompany.MyProject.abpsln --mode codebase --page /Ord
 
 The inputs file can hold the page too, as `page` (see [the inputs file](ai-testing.md#the-inputs-file)); `--page` wins over it.
 
+### Stopping a test
+
+Ctrl+C stops the test after the step it is on, as *Stop Test* does in Studio: the reports are written with what was found until then, and the exit code is `3`. Press Ctrl+C again to end it at once, without reports. Canceling a CI job stops the test the same way.
+
+The reports of a stopped test say so: a line under the title of the Markdown report, `"stoppedEarly": true` and `stopReason` in the JSON report, and the same two fields in the `properties` of the SARIF run. A stopped test cannot be continued from the CLI; the next run starts from the beginning.
+
 ## Reports
 
 | Test | Files |
@@ -115,7 +121,7 @@ The reports of a page's test name the page: a *Page tested* line under the Markd
 | `0` | Passed. |
 | `1` | Findings past `--fail-on`. |
 | `2` | Error: the test could not run or finish (for example, the applications did not start, the sign-in failed, the code review failed, or the page given with `--page` has no application or no files to review). |
-| `3` | The AI stopped the test (for example, no credits left). The report holds what was found until then. |
+| `3` | The test stopped before the end: the AI stopped it (for example, no credits left), or it was stopped with Ctrl+C. The reports hold what was found until then. |
 | `4` | The AI cannot be used: sign in, or check the license. |
 
 ## Setting Up GitHub Actions
