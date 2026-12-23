@@ -410,6 +410,19 @@
               ]
             },
             {
+              "text": "Upgrading and Migrating Solutions",
+              "items": [
+                {
+                  "text": "ABP Upgrade",
+                  "path": "studio/abp-upgrade.md"
+                },
+                {
+                  "text": "Database Provider Switch",
+                  "path": "studio/database-provider-switch.md"
+                }
+              ]
+            },
+            {
               "text": "Concepts",
               "path": "studio/concepts.md"
             },
