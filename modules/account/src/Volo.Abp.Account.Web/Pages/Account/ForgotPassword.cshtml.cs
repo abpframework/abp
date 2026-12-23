@@ -46,6 +46,11 @@ public class ForgotPasswordModel : AccountPageModel
             Alerts.Danger(GetLocalizeExceptionMessage(e));
             return Page();
         }
+        catch (BusinessException e) when (e.Code == IdentityErrorCodes.ExternalUserPasswordChange)
+        {
+            Alerts.Danger(GetLocalizeExceptionMessage(e));
+            return Page();
+        }
 
 
         return RedirectToPage(

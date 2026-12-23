@@ -16,6 +16,7 @@ public abstract class ExternalLoginProviderBase : IExternalLoginProvider
     protected IdentityUserManager UserManager { get; }
     protected IIdentityUserRepository IdentityUserRepository { get; }
     protected IOptions<IdentityOptions> IdentityOptions { get; }
+    protected IOptions<AbpIdentityOptions> AbpIdentityOptions { get; }
     protected ExternalLoginProviderBase(
         IGuidGenerator guidGenerator,
         ICurrentTenant currentTenant,
@@ -28,6 +29,18 @@ public abstract class ExternalLoginProviderBase : IExternalLoginProvider
         UserManager = userManager;
         IdentityUserRepository = identityUserRepository;
         IdentityOptions = identityOptions;
+    }
+
+    protected ExternalLoginProviderBase(
+        IGuidGenerator guidGenerator,
+        ICurrentTenant currentTenant,
+        IdentityUserManager userManager,
+        IIdentityUserRepository identityUserRepository,
+        IOptions<IdentityOptions> identityOptions,
+        IOptions<AbpIdentityOptions> abpIdentityOptions)
+        : this(guidGenerator, currentTenant, userManager, identityUserRepository, identityOptions)
+    {
+        AbpIdentityOptions = abpIdentityOptions;
     }
 
     public abstract Task<bool> TryAuthenticateAsync(string userName, string plainPassword);
@@ -94,66 +107,79 @@ public abstract class ExternalLoginProviderBase : IExternalLoginProvider
     
     protected virtual async Task UpdateUserAsync(IdentityUser user, ExternalLoginUserInfo externalUser ,string providerName)
     {
-        NormalizeExternalLoginUserInfo(externalUser, user.UserName);
-
-        if (!externalUser.Name.IsNullOrWhiteSpace())
+        // The external user info is read with the settings of the current tenant, while the user is saved in its own tenant.
+        using (CurrentTenant.Change(user.TenantId))
         {
-            user.Name = externalUser.Name;
-        }
+            await IdentityOptions.SetAsync();
 
-        if (!externalUser.Surname.IsNullOrWhiteSpace())
-        {
-            user.Surname = externalUser.Surname;
-        }
+            NormalizeExternalLoginUserInfo(externalUser, user.UserName);
 
-        if (user.PhoneNumber != externalUser.PhoneNumber)
-        {
-            if (!externalUser.PhoneNumber.IsNullOrWhiteSpace())
+            await IdentityUserRepository.EnsureCollectionLoadedAsync(user, u => u.Logins);
+
+            var userLogin = user.Logins.FirstOrDefault(l => l.LoginProvider == providerName);
+            if (userLogin != null &&
+                userLogin.ProviderKey != externalUser.ProviderKey &&
+                AbpIdentityOptions?.Value.AllowExternalLoginProvidersToLinkExistingUsers != true)
             {
-                await UserManager.SetPhoneNumberAsync(user, externalUser.PhoneNumber);
-                user.SetPhoneNumberConfirmed(externalUser.PhoneNumberConfirmed == true);
+                throw new ExternalLoginProviderKeyChangedException(providerName);
             }
-        }
-        else
-        {
-            if (!user.PhoneNumber.IsNullOrWhiteSpace() &&
-                user.PhoneNumberConfirmed == false &&
-                externalUser.PhoneNumberConfirmed == true)
+
+            if (!externalUser.Name.IsNullOrWhiteSpace())
             {
-                user.SetPhoneNumberConfirmed(true);
+                user.Name = externalUser.Name;
             }
-        }
 
-        if (!string.Equals(user.Email, externalUser.Email, StringComparison.OrdinalIgnoreCase))
-        {
-            (await UserManager.SetEmailAsync(user, externalUser.Email)).CheckErrors();
-            user.SetEmailConfirmed(externalUser.EmailConfirmed ?? false);
-        }
-
-        if (externalUser.TwoFactorEnabled != null)
-        {
-            (await UserManager.SetTwoFactorEnabledAsync(user, externalUser.TwoFactorEnabled.Value)).CheckErrors();
-        }
-
-        await IdentityUserRepository.EnsureCollectionLoadedAsync(user, u => u.Logins);
-
-        var userLogin = user.Logins.FirstOrDefault(l => l.LoginProvider == providerName);
-        if (userLogin != null)
-        {
-            if (userLogin.ProviderKey != externalUser.ProviderKey)
+            if (!externalUser.Surname.IsNullOrWhiteSpace())
             {
-                (await UserManager.RemoveLoginAsync(user, providerName, userLogin.ProviderKey)).CheckErrors();
+                user.Surname = externalUser.Surname;
+            }
+
+            if (user.PhoneNumber != externalUser.PhoneNumber)
+            {
+                if (!externalUser.PhoneNumber.IsNullOrWhiteSpace())
+                {
+                    await UserManager.SetPhoneNumberAsync(user, externalUser.PhoneNumber);
+                    user.SetPhoneNumberConfirmed(externalUser.PhoneNumberConfirmed == true);
+                }
+            }
+            else
+            {
+                if (!user.PhoneNumber.IsNullOrWhiteSpace() &&
+                    user.PhoneNumberConfirmed == false &&
+                    externalUser.PhoneNumberConfirmed == true)
+                {
+                    user.SetPhoneNumberConfirmed(true);
+                }
+            }
+
+            if (!string.Equals(user.Email, externalUser.Email, StringComparison.OrdinalIgnoreCase))
+            {
+                (await UserManager.SetEmailAsync(user, externalUser.Email)).CheckErrors();
+                user.SetEmailConfirmed(externalUser.EmailConfirmed ?? false);
+            }
+
+            if (externalUser.TwoFactorEnabled != null)
+            {
+                (await UserManager.SetTwoFactorEnabledAsync(user, externalUser.TwoFactorEnabled.Value)).CheckErrors();
+            }
+
+            if (userLogin != null)
+            {
+                if (userLogin.ProviderKey != externalUser.ProviderKey)
+                {
+                    (await UserManager.RemoveLoginAsync(user, providerName, userLogin.ProviderKey)).CheckErrors();
+                    (await UserManager.AddLoginAsync(user, new UserLoginInfo(providerName, externalUser.ProviderKey, providerName))).CheckErrors();
+                }
+            }
+            else
+            {
                 (await UserManager.AddLoginAsync(user, new UserLoginInfo(providerName, externalUser.ProviderKey, providerName))).CheckErrors();
             }
-        }
-        else
-        {
-            (await UserManager.AddLoginAsync(user, new UserLoginInfo(providerName, externalUser.ProviderKey, providerName))).CheckErrors();
-        }
 
-        user.IsExternal = true;
+            user.IsExternal = true;
 
-        (await UserManager.UpdateAsync(user)).CheckErrors();
+            (await UserManager.UpdateAsync(user)).CheckErrors();
+        }
     }
 
     protected abstract Task<ExternalLoginUserInfo> GetUserInfoAsync(string userName);

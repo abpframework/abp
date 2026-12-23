@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Concurrent;
+using System.Linq;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net;
@@ -7,6 +9,7 @@ using System.Text.Json;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Shouldly;
 using Volo.Abp.Identity;
 using Volo.Abp.Identity.Settings;
@@ -17,6 +20,37 @@ namespace Volo.Abp.OpenIddict.Integration;
 
 public class OpenIddictPasswordGrantPasswordChange_Integration_Tests : OpenIddictPasswordGrantIntegrationTestBase
 {
+    private readonly LogCapture _logs = new();
+
+    protected override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddSingleton<ILoggerProvider>(_logs);
+        services.Configure<LoggerFilterOptions>(options => options.Rules.Add(new LoggerFilterRule(typeof(LogCapture).FullName, null, LogLevel.Trace, null)));
+    }
+
+    [Fact]
+    public async Task Password_Change_Should_Not_Log_The_New_Password_Or_The_Change_Token_Of_The_Request()
+    {
+        await ConfigurePasswordChangeUserAsync(twoFactorEnabled: false, shouldChangePasswordOnNextLogin: true);
+
+        var changePasswordToken = await AssertPasswordChangeChallengeAsync(await RequestPasswordTokenAsync(), "ShouldChangePasswordOnNextLogin");
+        var response = await RequestPasswordTokenAsync(new Dictionary<string, string>
+        {
+            ["NewPassword"] = NewPassword,
+            ["ChangePasswordToken"] = changePasswordToken
+        });
+
+        await AssertAccessTokenAsync(response);
+        (await GetPasswordStateAsync()).NewPasswordIsValid.ShouldBeTrue();
+        var requestLogs = _logs.Messages.Where(x => x.Contains("The token request was successfully extracted")).ToList();
+        requestLogs.Count.ShouldBe(2);
+        requestLogs.ShouldNotContain(x => x.Contains(changePasswordToken));
+        _logs.Messages.ShouldNotContain(x => x.Contains(NewPassword));
+        var deferredLogs = _logs.FormatDeferredMessages();
+        deferredLogs.ShouldNotContain(x => x.Contains(NewPassword));
+        deferredLogs.Where(x => x.Contains("The token request was successfully extracted")).ShouldNotContain(x => x.Contains(changePasswordToken));
+    }
+
     [Fact]
     public async Task Required_Password_Change_With_TwoFactor_Should_Require_Code_Before_Issuing_Token()
     {
@@ -420,5 +454,30 @@ public class OpenIddictPasswordGrantPasswordChange_Integration_Tests : OpenIddic
                     NewPasswordIsValid: await userManager.CheckPasswordAsync(user, NewPassword),
                     user.ShouldChangePasswordOnNextLogin);
             });
+    }
+
+    private class LogCapture : ILoggerProvider, ILogger
+    {
+        public ConcurrentQueue<string> Messages { get; } = new();
+
+        private ConcurrentQueue<Func<string>> DeferredMessages { get; } = new();
+
+        public List<string> FormatDeferredMessages() => DeferredMessages.Select(x => x()).ToList();
+
+        public ILogger CreateLogger(string categoryName) => this;
+
+        public IDisposable BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception exception, Func<TState, Exception, string> formatter)
+        {
+            Messages.Enqueue(formatter(state, exception) + " " + state);
+            DeferredMessages.Enqueue(() => formatter(state, exception) + " " + state);
+        }
+
+        public void Dispose()
+        {
+        }
     }
 }

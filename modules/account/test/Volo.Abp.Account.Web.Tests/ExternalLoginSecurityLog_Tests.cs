@@ -123,7 +123,7 @@ public class ExternalLoginSecurityLog_Tests : AbpIntegratedTest<AccountWebTestMo
         var (page, authentication) = CreatePage(services, user.Email);
         using (var uow = services.GetRequiredService<IUnitOfWorkManager>().Begin())
         {
-            await Should.ThrowAsync<UserFriendlyException>(() => page.OnGetExternalLoginCallbackAsync());
+            (await page.OnGetExternalLoginCallbackAsync()).ShouldBeOfType<PageResult>();
             await uow.CompleteAsync();
         }
         await authentication.DidNotReceive().SignInAsync(Arg.Any<HttpContext>(),
@@ -162,7 +162,7 @@ public class ExternalLoginSecurityLog_Tests : AbpIntegratedTest<AccountWebTestMo
         page.HttpContext.User = await services.GetRequiredService<IUserClaimsPrincipalFactory<IdentityUser>>().CreateAsync(signedIn);
         using (var uow = services.GetRequiredService<IUnitOfWorkManager>().Begin())
         {
-            await Should.ThrowAsync<UserFriendlyException>(() => page.OnGetExternalLoginCallbackAsync());
+            (await page.OnGetExternalLoginCallbackAsync()).ShouldBeOfType<PageResult>();
             await uow.CompleteAsync();
         }
 
@@ -282,7 +282,7 @@ public class ExternalLoginSecurityLog_SharedUser_Tests : ExternalLoginSecurityLo
             }
             else
             {
-                await Should.ThrowAsync<UserFriendlyException>(() => page.OnGetExternalLoginCallbackAsync());
+                (await page.OnGetExternalLoginCallbackAsync()).ShouldBeOfType<PageResult>();
             }
             await uow.CompleteAsync();
         }
