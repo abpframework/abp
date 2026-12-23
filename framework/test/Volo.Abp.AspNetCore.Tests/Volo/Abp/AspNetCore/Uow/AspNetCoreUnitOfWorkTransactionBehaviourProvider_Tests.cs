@@ -33,11 +33,12 @@ public class AspNetCoreUnitOfWorkTransactionBehaviourProvider_Tests
     [InlineData("GET", false)]
     [InlineData("QUERY", false)]
     [InlineData("query", false)]
-    [InlineData("HEAD", true)]
+    [InlineData("HEAD", false)]
+    [InlineData("head", false)]
     [InlineData("POST", true)]
     [InlineData("PUT", true)]
     [InlineData("DELETE", true)]
-    public void IsTransactional_Should_Treat_Get_And_Query_As_Non_Transactional(string method, bool expected)
+    public void IsTransactional_Should_Treat_Get_Head_And_Query_As_Non_Transactional(string method, bool expected)
     {
         CreateProvider(method).IsTransactional.ShouldBe(expected);
     }
