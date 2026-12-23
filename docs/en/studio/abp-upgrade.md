@@ -139,7 +139,7 @@ Studio also looks for shortcuts an upgrade should not take. For example, it repo
 
 The checks are written by AI from the ABP documentation and kept in `etc/abp-studio/modernize-rules` in the solution. Commit this folder: later checks, your teammates and CI then use the same checks, without AI.
 
-Since AI writes them, a check can be wrong. When the agent's work is right and its check is not, the item can stay in the list although the solution works; the agent's note on the item says why.
+If an item stays in the list although its work is done, read the agent's note on it: the note says why. In *Manual*, close such an item with *Mark as Done*.
 
 ## Using the CLI
 

@@ -49,7 +49,7 @@ The list shows where each of these applies in the solution:
 - Provider-specific configuration, column types, SQL defaults and raw SQL.
 - Containers and health checks. Studio picks a fixed, stable version of the database's container image.
 
-Some differences between databases need a decision, such as text comparisons that become case-sensitive on PostgreSQL. The agent keeps the current behavior where it can, and the report lists what it decided.
+Some differences between databases need a decision, such as text comparisons that become case-sensitive on PostgreSQL. The agent makes these decisions to keep the current behavior, and the report lists them.
 
 ### To or from MongoDB
 
@@ -63,11 +63,11 @@ For ABP solutions, *Target* can list:
 | --- | --- |
 | SQL Server, PostgreSQL, MySQL, Oracle, SQLite | With ABP's own integration packages. |
 | MongoDB | With ABP's MongoDB integration. |
-| MariaDB | ABP's [Pomelo package](../framework/data/entity-framework-core/mysql.md#use-pomelo-provider) supports MariaDB, but Pomelo has no release for EF Core 10 and later yet. The switch uses `Microting.EntityFrameworkCore.MySql`, a community fork of Pomelo, directly. ABP's modules are not tested with it: test the result well. |
-| Firebird, Db2, Informix, Google Cloud Spanner, YDB | ABP has no integration package for them, so the provider's own package is used. ABP's modules are not tested on them: test the result well. |
+| MariaDB | With `Microting.EntityFrameworkCore.MySql`, a community fork of Pomelo. ABP's [Pomelo package](../framework/data/entity-framework-core/mysql.md#use-pomelo-provider) is not used, because Pomelo has no release for EF Core 10 and later. |
+| Firebird, Db2, Informix, Google Cloud Spanner, YDB | With the provider's own Entity Framework Core package. ABP has no integration package for them. |
 | Oracle, PostgreSQL, MySQL, SQLite and Db2 with Devart dotConnect | Paid drivers; see below. |
 
-The list shows only the providers that have a package for the Entity Framework Core version of the solution. If a provider is missing, its package may not support that version yet.
+The list shows only the providers that have a package for the Entity Framework Core version of the solution.
 
 ### Paid Devart drivers
 
