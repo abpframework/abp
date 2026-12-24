@@ -32,6 +32,7 @@
 
 | Package | Version | PR |
 |---------|---------|-----|
+| Microsoft.AspNetCore.SignalR.Client | 11.0.0 | #26726 |
 | Microsoft.Bcl.Cryptography | 11.0.1 | #26672 |
 
 ## 11.1.0

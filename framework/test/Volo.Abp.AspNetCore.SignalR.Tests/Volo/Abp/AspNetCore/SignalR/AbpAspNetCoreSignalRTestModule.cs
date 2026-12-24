@@ -34,6 +34,9 @@ public class AbpAspNetCoreSignalRTestModule : AbpModule
 
     public override void ConfigureServices(ServiceConfigurationContext context)
     {
+        context.Services.AddAuthentication();
+        context.Services.AddAuthorization();
+
         context.Services.AddAbpDbContext<SignalRAuditingTestDbContext>(options =>
         {
             options.AddDefaultRepositories(includeAllEntities: true);
@@ -80,6 +83,8 @@ public class AbpAspNetCoreSignalRTestModule : AbpModule
         var app = context.GetApplicationBuilder();
 
         app.UseRouting();
+        app.UseAuthentication();
+        app.UseAuthorization();
         app.UseUnitOfWork();
         app.UseAuditing();
         app.Use(async (httpContext, next) =>
