@@ -1,10 +1,12 @@
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.TestApp.Domain;
 using Volo.Abp.TestApp.Testing;
+using Volo.Abp.Threading;
 using Volo.Abp.Uow;
 using Xunit;
 
@@ -61,6 +63,33 @@ public class Transaction_Tests : TestAppTestBase<AbpMongoDbTestModule>
 
         var person = await _personRepository.FindAsync(personId);
         person.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task Should_Rollback_Transaction_When_The_Ambient_Cancellation_Token_Is_Canceled()
+    {
+        var personId = Guid.NewGuid();
+        var cancellationTokenProvider = GetRequiredService<ICancellationTokenProvider>();
+
+        using (var uow = _unitOfWorkManager.Begin(new AbpUnitOfWorkOptions { IsTransactional = true }))
+        {
+            await _personRepository.InsertAsync(new Person(personId, "Adam", 42));
+
+            using (cancellationTokenProvider.Use(new CancellationToken(canceled: true)))
+            {
+                await uow.RollbackAsync();
+            }
+
+            // The first session is not disposed yet, so this one uses another server session and
+            // fails with a write conflict if the first transaction is still open on the server.
+            using (var secondUow = _unitOfWorkManager.Begin(new AbpUnitOfWorkOptions { IsTransactional = true }, requiresNew: true))
+            {
+                await _personRepository.InsertAsync(new Person(personId, "Adam", 42));
+                await secondUow.CompleteAsync();
+            }
+        }
+
+        (await _personRepository.FindAsync(personId)).ShouldNotBeNull();
     }
 
     [Fact]

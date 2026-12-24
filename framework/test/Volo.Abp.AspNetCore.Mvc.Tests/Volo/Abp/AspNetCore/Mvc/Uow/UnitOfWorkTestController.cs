@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -63,6 +64,24 @@ public class UnitOfWorkTestController : AbpController
         CurrentUnitOfWork.Options.IsTransactional.ShouldBeTrue();
 
         throw new UserFriendlyException("This is a sample exception!");
+    }
+
+    [HttpGet]
+    [Route("ExceptionAfterRequestAborted")]
+    [UnitOfWork(isTransactional: true)]
+    public void ExceptionAfterRequestAborted()
+    {
+        HttpContext.RequestAborted = new CancellationToken(canceled: true);
+
+        throw new UserFriendlyException("This is a sample exception!");
+    }
+
+    [HttpGet]
+    [Route("RequestAborted")]
+    [UnitOfWork(isTransactional: true)]
+    public void RequestAborted()
+    {
+        HttpContext.RequestAborted = new CancellationToken(canceled: true);
     }
 
     [HttpGet]
