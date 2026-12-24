@@ -90,7 +90,7 @@ Passwords and API keys find their way into `appsettings.json` and into constants
 
 ```bash
 # appsettings.json: "WeatherService": { "ApiKey": "..." }
-WeatherService__ApiKey=...
+export WeatherService__ApiKey=...
 ```
 
 The change is small. The order is what matters:
@@ -128,7 +128,7 @@ The last one is why Security Test does not take the word of the agent that made 
 Security Test looks at *your* code. It does not look for known vulnerabilities in the framework or in your packages. Two from this year concern .NET developers directly:
 
 - **NemesIIS (CVE-2026-142748)** affects ASP.NET on .NET Framework 3.5 and 4.x. [ASP.NET Core is not affected](https://www.aikido.dev/blog/nemesiis). If you still have an older application on IIS, install the December updates and restart the whole server. Restarting IIS [is not enough](https://www.microsoft.com/en-us/security/blog/2026/12/11/critical-asp-net-iis-vulnerabilities-exploitation-mitigation-microsoft-defender-guidance/).
-- **CVE-2026-40372** affects version 10.0.0 to 10.0.6 of the `Microsoft.AspNetCore.DataProtection` package, mainly on Linux and macOS. Version 10.0.7 fixes it. If your application was affected and open to the internet, [Microsoft also recommends](https://github.com/dotnet/announcements/issues/395) rotating the Data Protection keys, because a forged token stays valid after the update.
+- **CVE-2026-40372** affects version 10.0.0 to 10.0.6 of the `Microsoft.AspNetCore.DataProtection` package, mainly on Linux and macOS. Version 10.0.7 fixes it. If your application was affected and open to the internet, [Microsoft also recommends](https://github.com/dotnet/announcements/issues/395) rotating the Data Protection keys. The update rejects forged tokens, but tokens that your application signed for an attacker in the meantime stay valid until you do. API keys and refresh tokens issued in that period have to be replaced separately.
 
 For the packages in your solution, this command is a good start:
 
@@ -152,7 +152,7 @@ dotnet list package --vulnerable --include-transitive
 
 A large application takes time. For a first look, choose **Test a page…** instead and test the page you have just built.
 
-The same test runs from the command line and in your CI pipeline. It needs the ABP Studio agent server, and you have to be signed in:
+The same test runs from the command line and in your CI pipeline. It needs the ABP Studio agent server, and you have to be signed in. To test with your accounts, click **Save to File** in **Configure Inputs** first, and set the environment variables that the file names for the passwords:
 
 ```bash
 # Once: install the agent server and sign in
