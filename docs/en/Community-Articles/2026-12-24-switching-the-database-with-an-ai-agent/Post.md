@@ -114,9 +114,13 @@ When the run ends, it stops the containers it started and keeps their data. The 
 
 To see the list of changes first, choose **Manual** and click **Find What to Change**. It does not edit your code.
 
-The same switch also runs from the command line:
+The same switch also runs from the [command line](https://abp.io/docs/latest/cli). It needs the ABP Studio agent server, and you have to be signed in:
 
 ```bash
+# Once: install the agent server and sign in
+dotnet tool install -g Volo.Abp.Studio.AgentServer
+abp login
+
 # List what a switch would change
 abp modernize assess --change db-provider --to postgresql
 
