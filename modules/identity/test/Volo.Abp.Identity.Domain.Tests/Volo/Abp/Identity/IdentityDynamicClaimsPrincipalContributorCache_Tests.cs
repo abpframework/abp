@@ -1,8 +1,10 @@
 using System;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
 using Shouldly;
 using Volo.Abp.Caching;
+using Volo.Abp.Domain.Entities;
 using Volo.Abp.MultiTenancy;
 using Volo.Abp.Security.Claims;
 using Xunit;
@@ -111,5 +113,21 @@ public class IdentityDynamicClaimsPrincipalContributorCache_Tests : AbpIdentityD
         {
             (await _distributedCache.GetAsync(cacheKey)).ShouldNotBeNull();
         }
+    }
+
+    [Fact]
+    public async Task RefreshAsync_Should_Not_Fill_The_Cache_Of_An_Inactive_User()
+    {
+        var userManager = GetRequiredService<IdentityUserManager>();
+        await UsingUowAsync(async () =>
+        {
+            var user = await userManager.GetByIdAsync(_testData.UserJohnId);
+            user.SetIsActive(false);
+            (await userManager.UpdateAsync(user)).CheckErrors();
+        });
+
+        await Assert.ThrowsAsync<EntityNotFoundException>(() => _cache.RefreshAsync(_testData.UserJohnId));
+
+        (await _distributedCache.GetAsync(AbpDynamicClaimCacheItem.CalculateCacheKey(_testData.UserJohnId, null))).ShouldBeNull();
     }
 }
