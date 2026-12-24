@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
@@ -6,6 +7,7 @@ using Volo.Abp.Domain.Repositories;
 using Volo.Abp.EntityFrameworkCore.TestApp.SecondContext;
 using Volo.Abp.TestApp.Domain;
 using Volo.Abp.TestApp.Testing;
+using Volo.Abp.Threading;
 using Volo.Abp.Uow;
 using Xunit;
 
@@ -66,6 +68,27 @@ public class Transaction_Tests : TestAppTestBase<AbpEntityFrameworkCoreTestModul
 
         var person = await _personRepository.FindAsync(personId);
         person.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task Should_Rollback_Transaction_When_The_Ambient_Cancellation_Token_Is_Canceled()
+    {
+        var cancellationTokenProvider = GetRequiredService<ICancellationTokenProvider>();
+
+        using (var uow = _unitOfWorkManager.Begin(new AbpUnitOfWorkOptions { IsTransactional = true }))
+        {
+            await _personRepository.InsertAsync(new Person(Guid.NewGuid(), "Adam", 42), autoSave: true);
+
+            var dbContext = await _personRepository.GetDbContextAsync();
+            dbContext.Database.CurrentTransaction.ShouldNotBeNull();
+
+            using (cancellationTokenProvider.Use(new CancellationToken(canceled: true)))
+            {
+                await uow.RollbackAsync();
+            }
+
+            dbContext.Database.CurrentTransaction.ShouldBeNull();
+        }
     }
 
     [Fact]
