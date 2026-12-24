@@ -24,14 +24,7 @@ It also works on .NET solutions that use Entity Framework Core without ABP.
 
 ## How an automatic run works
 
-```mermaid
-flowchart TD
-    A[Read the new provider's documentation and write the checks] --> B[Build, test and open the application on the old database]
-    B --> C[The agent makes the changes on a new branch]
-    C --> D[Create the new database, then build, test, open and compare again]
-    D -->|Something broke or is left| C
-    D -->|Nothing is left| E[Report]
-```
+![The steps of an automatic run: write the checks, measure on the old database, make the changes, measure on the new database, and go back to the agent until nothing is left](database-provider-switch-flow.png)
 
 It is the same engine as [ABP Upgrade](https://abp.io/community/articles/upgrading-abp-solutions-with-an-ai-agent-what-we-learned-cdo2ob8c), so a run follows the same steps. Before the change, Studio builds the projects, runs the tests, signs in, opens the pages and calls the `GET` endpoints of the API. After it, Studio does the same on the new database. Whatever broke goes back to the agent in the next round.
 
