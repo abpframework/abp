@@ -11,23 +11,6 @@ namespace Volo.Abp.Identity;
 [Authorize(IdentityPermissions.UserLookup.Default)]
 public class IdentityUserLookupAppService : IdentityAppServiceBase, IIdentityUserLookupAppService
 {
-    private static readonly string[] SortingFields =
-    {
-        nameof(IdentityUser.Id),
-        nameof(IdentityUser.TenantId),
-        nameof(IdentityUser.UserName),
-        nameof(IdentityUser.NormalizedUserName),
-        nameof(IdentityUser.Name),
-        nameof(IdentityUser.Surname),
-        nameof(IdentityUser.Email),
-        nameof(IdentityUser.NormalizedEmail),
-        nameof(IdentityUser.EmailConfirmed),
-        nameof(IdentityUser.PhoneNumber),
-        nameof(IdentityUser.PhoneNumberConfirmed),
-        nameof(IdentityUser.IsActive),
-        nameof(IdentityUser.CreationTime)
-    };
-
     protected IIdentityUserIntegrationService IdentityUserIntegrationService { get; }
 
     public IdentityUserLookupAppService(
@@ -48,8 +31,6 @@ public class IdentityUserLookupAppService : IdentityAppServiceBase, IIdentityUse
 
     public virtual async Task<ListResultDto<UserData>> SearchAsync(UserLookupSearchInputDto input)
     {
-        CheckSorting(input.Sorting, SortingFields);
-
         return await IdentityUserIntegrationService.SearchAsync(input);
     }
 
