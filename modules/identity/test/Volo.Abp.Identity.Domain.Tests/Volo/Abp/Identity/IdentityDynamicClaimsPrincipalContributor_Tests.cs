@@ -1,6 +1,7 @@
 using System.Linq;
 using System.Security.Claims;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Identity;
 using Shouldly;
 using Volo.Abp.Security.Claims;
 using Xunit;
@@ -218,6 +219,8 @@ public class IdentityDynamicClaimsPrincipalContributor_Tests : AbpIdentityDomain
         {
             var user = await _identityUserManager.GetByIdAsync(_testData.UserBobId);
             user.ShouldNotBeNull();
+            user.SetIsActive(true);
+            (await _identityUserManager.UpdateAsync(user)).CheckErrors();
             claimsPrincipal = await _abpUserClaimsPrincipalFactory.CreateAsync(user);
             claimsPrincipal.Claims.ShouldNotContain(x => x.Type == ClaimTypes.Role && x.Value == "supporter");
             claimsPrincipal.Claims.ShouldNotContain(x => x.Type == ClaimTypes.Role && x.Value == "moderator");
@@ -267,5 +270,45 @@ public class IdentityDynamicClaimsPrincipalContributor_Tests : AbpIdentityDomain
         dynamicClaimsPrincipal.Claims.ShouldNotContain(x => x.Type == ClaimTypes.Role && x.Value == "moderator");
         dynamicClaimsPrincipal.Claims.ShouldContain(x => x.Type == ClaimTypes.Role && x.Value == "manager");
         dynamicClaimsPrincipal.Claims.ShouldNotContain(x => x.Type == ClaimTypes.Role && x.Value == "sale");
+    }
+
+    [Fact]
+    public async Task Should_Clear_The_Principal_While_The_User_Is_Not_Active()
+    {
+        ClaimsPrincipal claimsPrincipal = null;
+        await UsingUowAsync(async () =>
+        {
+            var user = await _identityUserManager.GetByIdAsync(_testData.UserJohnId);
+            claimsPrincipal = await _abpUserClaimsPrincipalFactory.CreateAsync(user);
+        });
+
+        (await CreateDynamicAsync()).Identity.IsAuthenticated.ShouldBeTrue();
+
+        await SetIsActiveAsync(false);
+
+        var dynamicClaimsPrincipal = await CreateDynamicAsync();
+        dynamicClaimsPrincipal.Identity.IsAuthenticated.ShouldBeFalse();
+        dynamicClaimsPrincipal.Claims.ShouldBeEmpty();
+
+        await SetIsActiveAsync(true);
+
+        dynamicClaimsPrincipal = await CreateDynamicAsync();
+        dynamicClaimsPrincipal.Identity.IsAuthenticated.ShouldBeTrue();
+        dynamicClaimsPrincipal.Claims.ShouldContain(x => x.Type == ClaimTypes.Role && x.Value == "moderator");
+
+        Task<ClaimsPrincipal> CreateDynamicAsync()
+        {
+            return _abpClaimsPrincipalFactory.CreateDynamicAsync(new ClaimsPrincipal(claimsPrincipal.Identities.Select(x => x.Clone())));
+        }
+
+        Task SetIsActiveAsync(bool isActive)
+        {
+            return UsingUowAsync(async () =>
+            {
+                var user = await _identityUserManager.GetByIdAsync(_testData.UserJohnId);
+                user.SetIsActive(isActive);
+                (await _identityUserManager.UpdateAsync(user)).CheckErrors();
+            });
+        }
     }
 }

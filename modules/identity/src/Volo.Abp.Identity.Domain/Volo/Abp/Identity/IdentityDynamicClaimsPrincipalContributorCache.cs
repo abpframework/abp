@@ -9,6 +9,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Volo.Abp.Caching;
 using Volo.Abp.DependencyInjection;
+using Volo.Abp.Domain.Entities;
 using Volo.Abp.MultiTenancy;
 using Volo.Abp.Security.Claims;
 
@@ -116,6 +117,12 @@ public class IdentityDynamicClaimsPrincipalContributorCache : ITransientDependen
     protected virtual async Task<AbpDynamicClaimCacheItem> CreateCacheItemAsync(Guid userId)
     {
         var user = await UserManager.GetByIdAsync(userId);
+        if (!user.IsActive)
+        {
+            // Handled like a deleted user: the principal is cleared and nothing is cached.
+            throw new EntityNotFoundException($"The user is not active: {userId}");
+        }
+
         var principal = await UserClaimsPrincipalFactory.CreateAsync(user);
 
         var dynamicClaims = new AbpDynamicClaimCacheItem();
