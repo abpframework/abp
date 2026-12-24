@@ -15,6 +15,17 @@ namespace Volo.Abp.TenantManagement;
 [Authorize(TenantManagementPermissions.Tenants.Default)]
 public class TenantAppService : TenantManagementAppServiceBase, ITenantAppService
 {
+    private static readonly string[] SortingFields =
+    {
+        nameof(Tenant.Id),
+        nameof(Tenant.Name),
+        nameof(Tenant.NormalizedName),
+        nameof(Tenant.ConcurrencyStamp),
+        nameof(Tenant.EntityVersion),
+        nameof(Tenant.CreationTime),
+        nameof(Tenant.LastModificationTime)
+    };
+
     protected IDataSeeder DataSeeder { get; }
     protected ITenantRepository TenantRepository { get; }
     protected ITenantManager TenantManager { get; }
@@ -44,6 +55,8 @@ public class TenantAppService : TenantManagementAppServiceBase, ITenantAppServic
 
     public virtual async Task<PagedResultDto<TenantDto>> GetListAsync(GetTenantsInput input)
     {
+        CheckSorting(input.Sorting, SortingFields);
+
         if (input.Sorting.IsNullOrWhiteSpace())
         {
             input.Sorting = nameof(Tenant.Name);
