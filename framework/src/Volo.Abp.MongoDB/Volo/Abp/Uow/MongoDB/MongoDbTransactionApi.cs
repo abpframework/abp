@@ -31,8 +31,7 @@ public class MongoDbTransactionApi : ITransactionApi, ISupportsRollback
 
     public async Task RollbackAsync(CancellationToken cancellationToken)
     {
-        await SessionHandle.AbortTransactionAsync(
-            CancellationTokenProvider.FallbackToProvider(cancellationToken)
-        );
+        // Don't fall back to the ambient token, a rollback should still run when the current operation is canceled.
+        await SessionHandle.AbortTransactionAsync(cancellationToken);
     }
 }
