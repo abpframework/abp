@@ -234,6 +234,8 @@ Configure<AbpSignalROptions>(options =>
 });
 ```
 
+`CurrentUser` and `ICurrentPrincipalAccessor` return the refreshed principal in the hub, and the `[Authorize]` attributes of the hub and the hub method are checked with it. `Context.User` is still the user of the connection. When the user is no longer authenticated, the connection is aborted and the hub method is not executed.
+
 ### Auditing
 
 Use `AbpAspNetCoreAuditingOptions.IgnoredHubTypes` to ignore a hub (and the hubs derived from it) for [audit logging](../infrastructure/audit-logging.md):
