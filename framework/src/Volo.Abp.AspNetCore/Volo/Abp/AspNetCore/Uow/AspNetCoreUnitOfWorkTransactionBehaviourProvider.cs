@@ -41,7 +41,7 @@ public class AspNetCoreUnitOfWorkTransactionBehaviourProvider : IUnitOfWorkTrans
             }
 
             var method = httpContext.Request.Method;
-            return !(HttpMethodHelper.IsGet(method) || HttpMethodHelper.IsQuery(method));
+            return !(HttpMethodHelper.IsGet(method) || HttpMethodHelper.IsHead(method) || HttpMethodHelper.IsQuery(method));
         }
     }
 

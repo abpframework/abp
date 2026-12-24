@@ -24,6 +24,7 @@ public class UnitOfWorkTestController : AbpController
     }
 
     [HttpGet]
+    [HttpHead]
     [Route("ActionRequiresUow")]
     public ActionResult ActionRequiresUow()
     {
