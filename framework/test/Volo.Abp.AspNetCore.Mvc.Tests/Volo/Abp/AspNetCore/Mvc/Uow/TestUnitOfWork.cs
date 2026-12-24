@@ -30,6 +30,18 @@ public class TestUnitOfWork : UnitOfWork
         return base.CompleteAsync(cancellationToken);
     }
 
+    public override Task SaveChangesAsync(CancellationToken cancellationToken = default(CancellationToken))
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return base.SaveChangesAsync(cancellationToken);
+    }
+
+    public override Task RollbackAsync(CancellationToken cancellationToken = default(CancellationToken))
+    {
+        _config.RollbackTokenCanceled = cancellationToken.IsCancellationRequested;
+        return base.RollbackAsync(cancellationToken);
+    }
+
     private void ThrowExceptionIfRequested()
     {
         if (_config.ThrowExceptionOnComplete)
