@@ -56,7 +56,7 @@ public class AbpUowPageFilter : IAsyncPageFilter, IAbpFilter, ITransientDependen
             }
             else
             {
-                await RollbackAsync(context, unitOfWorkManager, cancellationTokenProvider.Token);
+                await RollbackAsync(context, unitOfWorkManager);
             }
 
             return;
@@ -71,7 +71,8 @@ public class AbpUowPageFilter : IAsyncPageFilter, IAbpFilter, ITransientDependen
             }
             else
             {
-                await uow.RollbackAsync(cancellationTokenProvider.Token);
+                // The request token may already be canceled, the rollback should still run.
+                await uow.RollbackAsync(CancellationToken.None);
             }
         }
     }
@@ -94,12 +95,12 @@ public class AbpUowPageFilter : IAsyncPageFilter, IAbpFilter, ITransientDependen
         return options;
     }
 
-    private async Task RollbackAsync(PageHandlerExecutingContext context, IUnitOfWorkManager unitOfWorkManager, CancellationToken cancellationToken)
+    private async Task RollbackAsync(PageHandlerExecutingContext context, IUnitOfWorkManager unitOfWorkManager)
     {
         var currentUow = unitOfWorkManager.Current;
         if (currentUow != null)
         {
-            await currentUow.RollbackAsync(cancellationToken);
+            await currentUow.RollbackAsync(CancellationToken.None);
         }
     }
 
@@ -114,7 +115,7 @@ public class AbpUowPageFilter : IAsyncPageFilter, IAbpFilter, ITransientDependen
             }
             catch (Exception)
             {
-                await currentUow.RollbackAsync(cancellationToken);
+                await currentUow.RollbackAsync(CancellationToken.None);
                 throw;
             }
         }
