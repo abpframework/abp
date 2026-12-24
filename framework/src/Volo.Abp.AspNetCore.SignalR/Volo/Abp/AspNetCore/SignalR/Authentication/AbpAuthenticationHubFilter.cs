@@ -1,9 +1,12 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Security.Claims;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -13,7 +16,8 @@ namespace Volo.Abp.AspNetCore.SignalR.Authentication;
 
 public class AbpAuthenticationHubFilter : IHubFilter
 {
-    private const string DynamicClaimsPrincipalItemName = "AbpDynamicClaimsPrincipal";
+    // SignalR uses one context for a user of a connection, and creates a new one if the user is replaced.
+    private static readonly ConditionalWeakTable<HubCallerContext, DynamicClaimsPrincipal> DynamicClaimsPrincipals = new();
 
     public virtual async ValueTask<object?> InvokeMethodAsync(HubInvocationContext invocationContext, Func<HubInvocationContext, ValueTask<object?>> next)
     {
@@ -37,6 +41,13 @@ public class AbpAuthenticationHubFilter : IHubFilter
         var claimsPrincipal = await GetClaimsPrincipalAsync(context.ServiceProvider, context.Context, true);
         using (currentPrincipalAccessor.Change(claimsPrincipal!))
         {
+            // The connection request may have been authorized before the principal was refreshed.
+            if (claimsPrincipal != null && !ReferenceEquals(claimsPrincipal, context.Context.User) &&
+                !await IsHubAuthorizedAsync(claimsPrincipal, context.ServiceProvider, context.Context, context.Hub, context))
+            {
+                throw new HubException("Failed to connect to the hub because user is unauthorized");
+            }
+
             await next(context);
         }
     }
@@ -64,64 +75,55 @@ public class AbpAuthenticationHubFilter : IHubFilter
     /// </summary>
     protected virtual async Task<ClaimsPrincipal?> GetClaimsPrincipalAsync(IServiceProvider serviceProvider, HubCallerContext hubCallerContext, bool skipCheckDynamicClaimsInterval)
     {
-        var user = hubCallerContext.User;
-        await HandleDynamicClaimsPrincipalAsync(user, serviceProvider, hubCallerContext, skipCheckDynamicClaimsInterval);
-
-        var claimsPrincipal = FindDynamicClaimsPrincipalOrNull(user, hubCallerContext);
-        if (claimsPrincipal == null)
-        {
-            return user;
-        }
-
-        if (claimsPrincipal.Identity?.IsAuthenticated != true)
-        {
-            // Aborting the connection doesn't stop the current invocation.
-            throw new HubException("The user of the connection is no longer authenticated.");
-        }
-
-        return claimsPrincipal;
+        await HandleDynamicClaimsPrincipalAsync(hubCallerContext.User, serviceProvider, hubCallerContext, skipCheckDynamicClaimsInterval);
+        return DynamicClaimsPrincipals.TryGetValue(hubCallerContext, out var dynamicClaimsPrincipal)
+            ? dynamicClaimsPrincipal.ClaimsPrincipal
+            : hubCallerContext.User;
     }
 
     /// <summary>
-    /// Checks the authorization attributes of the hub and the hub method with the given principal.
+    /// Checks the authorization of the hub and the hub method with the given principal.
     /// </summary>
     protected virtual async Task CheckAuthorizationAsync(ClaimsPrincipal claimsPrincipal, HubInvocationContext invocationContext)
     {
-        var methodAttributes = invocationContext.HubMethod.GetCustomAttributes(true);
-        if (methodAttributes.OfType<IAllowAnonymous>().Any())
-        {
-            return;
-        }
-
-        // Use the same resources as the endpoint of the hub and SignalR, since the authorization handlers may depend on them.
-        var hubAttributes = invocationContext.Hub.GetType().GetCustomAttributes(true);
-        if (!await IsAuthorizedAsync(claimsPrincipal, invocationContext.ServiceProvider, hubAttributes, (object?)invocationContext.Context.GetHttpContext() ?? invocationContext) ||
-            !await IsAuthorizedAsync(claimsPrincipal, invocationContext.ServiceProvider, methodAttributes, invocationContext))
+        if (!await IsHubAuthorizedAsync(claimsPrincipal, invocationContext.ServiceProvider, invocationContext.Context, invocationContext.Hub, invocationContext) ||
+            !await IsHubMethodAuthorizedAsync(claimsPrincipal, invocationContext))
         {
             throw new HubException($"Failed to invoke '{invocationContext.HubMethodName}' because user is unauthorized");
         }
     }
 
-    private static async Task<bool> IsAuthorizedAsync(ClaimsPrincipal claimsPrincipal, IServiceProvider serviceProvider, IReadOnlyList<object> attributes, object resource)
+    private static async Task<bool> IsHubAuthorizedAsync(ClaimsPrincipal claimsPrincipal, IServiceProvider serviceProvider, HubCallerContext hubCallerContext, Hub hub, object fallbackResource)
     {
-        if (!attributes.Any(x => x is IAuthorizeData or IAuthorizationRequirementData))
+        // The metadata of the endpoint also contains the attributes of the hub.
+        var httpContext = hubCallerContext.GetHttpContext();
+        var endpointMetadata = httpContext?.GetEndpoint()?.Metadata;
+        var isHubEndpoint = endpointMetadata?.GetMetadata<HubMetadata>() != null;
+        IReadOnlyList<object> metadata = isHubEndpoint ? endpointMetadata! : hub.GetType().GetCustomAttributes(true);
+
+        // The fallback policy only applies to the endpoints.
+        if (metadata.Any(x => x is IAllowAnonymous) ||
+            (!isHubEndpoint && !metadata.Any(x => x is IAuthorizeData or IAuthorizationRequirementData)))
         {
             return true;
         }
 
-        var policy = await AuthorizationPolicy.CombineAsync(serviceProvider.GetRequiredService<IAuthorizationPolicyProvider>(), attributes);
-        return policy == null ||
-               (await serviceProvider.GetRequiredService<IAuthorizationService>().AuthorizeAsync(claimsPrincipal, resource, policy)).Succeeded;
+        return await IsAuthorizedAsync(claimsPrincipal, serviceProvider, metadata, (object?)httpContext ?? fallbackResource);
     }
 
-    private static ClaimsPrincipal? FindDynamicClaimsPrincipalOrNull(ClaimsPrincipal? user, HubCallerContext hubCallerContext)
+    private static async Task<bool> IsHubMethodAuthorizedAsync(ClaimsPrincipal claimsPrincipal, HubInvocationContext invocationContext)
     {
-        // The user of the connection can be replaced, then the principal created from the previous user is not valid.
-        return hubCallerContext.Items.TryGetValue(DynamicClaimsPrincipalItemName, out var item) &&
-               item is DynamicClaimsPrincipalItem dynamicClaimsPrincipalItem &&
-               ReferenceEquals(dynamicClaimsPrincipalItem.User, user)
-            ? dynamicClaimsPrincipalItem.ClaimsPrincipal
-            : null;
+        // SignalR ignores IAllowAnonymous here and uses the fallback policy if the method has any attribute.
+        var metadata = invocationContext.HubMethod.GetCustomAttributes(true);
+        return metadata.Length == 0 ||
+               await IsAuthorizedAsync(claimsPrincipal, invocationContext.ServiceProvider, metadata, HubMethodArgumentHelper.WithClientArguments(invocationContext));
+    }
+
+    private static async Task<bool> IsAuthorizedAsync(ClaimsPrincipal claimsPrincipal, IServiceProvider serviceProvider, IReadOnlyList<object> metadata, object resource)
+    {
+        var policy = await AuthorizationPolicy.CombineAsync(serviceProvider.GetRequiredService<IAuthorizationPolicyProvider>(), metadata);
+        return policy == null ||
+               (await serviceProvider.GetRequiredService<IAuthorizationService>().AuthorizeAsync(claimsPrincipal, resource, policy)).Succeeded;
     }
 
     protected virtual async Task HandleDynamicClaimsPrincipalAsync(ClaimsPrincipal? claimsPrincipal, IServiceProvider serviceProvider, HubCallerContext hubCallerContext, bool skipCheckDynamicClaimsInterval)
@@ -134,30 +136,28 @@ public class AbpAuthenticationHubFilter : IHubFilter
             var checkDynamicClaimsInterval = serviceProvider.GetRequiredService<IOptions<AbpSignalROptions>>().Value.CheckDynamicClaimsInterval;
             if (!skipCheckDynamicClaimsInterval &&
                 checkDynamicClaimsInterval.HasValue &&
-                FindDynamicClaimsPrincipalOrNull(claimsPrincipal, hubCallerContext) != null &&
-                hubCallerContext.Items.TryGetValue(nameof(HandleDynamicClaimsPrincipalAsync), out var lastCheckDynamicClaimsTime) &&
-                lastCheckDynamicClaimsTime is DateTime lastCheckDynamicClaimsTimeValue)
+                DynamicClaimsPrincipals.TryGetValue(hubCallerContext, out var current) &&
+                Stopwatch.GetElapsedTime(current.StartTimestamp) < checkDynamicClaimsInterval.Value)
             {
-                if (DateTime.UtcNow.Subtract(lastCheckDynamicClaimsTimeValue) < checkDynamicClaimsInterval.Value)
-                {
-                    // Dynamic claims are not checked because the interval has not passed yet.
-                    return;
-                }
+                // Dynamic claims are not checked because the interval has not passed yet.
+                return;
             }
+
+            var startTimestamp = Stopwatch.GetTimestamp();
 
             // Clone the identities, since the contributors change them and ClaimsPrincipal.Clone() shares them.
             var dynamicClaimsPrincipal = await serviceProvider.GetRequiredService<IAbpClaimsPrincipalFactory>()
                 .CreateDynamicAsync(new ClaimsPrincipal(claimsPrincipal.Identities.Select(x => x.Clone())));
-
-            hubCallerContext.Items[DynamicClaimsPrincipalItemName] = new DynamicClaimsPrincipalItem(claimsPrincipal, dynamicClaimsPrincipal);
-            hubCallerContext.Items[nameof(HandleDynamicClaimsPrincipalAsync)] = DateTime.UtcNow;
-
             if (dynamicClaimsPrincipal.Identity?.IsAuthenticated != true)
             {
+                // Aborting the connection doesn't stop the current invocation.
                 hubCallerContext.Abort();
+                throw new HubException("The user of the connection is no longer authenticated.");
             }
+
+            DynamicClaimsPrincipals.AddOrUpdate(hubCallerContext, new DynamicClaimsPrincipal(dynamicClaimsPrincipal, startTimestamp));
         }
     }
 
-    private sealed record DynamicClaimsPrincipalItem(ClaimsPrincipal User, ClaimsPrincipal ClaimsPrincipal);
+    private sealed record DynamicClaimsPrincipal(ClaimsPrincipal ClaimsPrincipal, long StartTimestamp);
 }
