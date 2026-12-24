@@ -37,40 +37,28 @@ jobs:
       - name: Extract payload
         id: payload
         run: |
-          if [ "${{ github.event_name }}" = "repository_dispatch" ]; then
-            echo "version=${{ github.event.client_payload.version }}" >> $GITHUB_OUTPUT
-            echo "name=${{ github.event.client_payload.name }}" >> $GITHUB_OUTPUT
-            echo "url=${{ github.event.client_payload.url }}" >> $GITHUB_OUTPUT
-            echo "target_branch=${{ github.event.client_payload.target_branch }}" >> $GITHUB_OUTPUT
-            
-            # Save notes to environment variable (multiline)
-            {
-              echo "RAW_NOTES<<NOTES_DELIMITER_EOF"
-              jq -r '.client_payload.notes' "$GITHUB_EVENT_PATH"
-              echo "NOTES_DELIMITER_EOF"
-            } >> $GITHUB_ENV
-          else
-            echo "version=${{ github.event.inputs.version }}" >> $GITHUB_OUTPUT
-            echo "name=${{ github.event.inputs.name }}" >> $GITHUB_OUTPUT
-            echo "url=${{ github.event.inputs.url }}" >> $GITHUB_OUTPUT
-            echo "target_branch=${{ github.event.inputs.target_branch }}" >> $GITHUB_OUTPUT
-            
-            # Save notes to environment variable (multiline)
-            {
-              echo "RAW_NOTES<<NOTES_DELIMITER_EOF"
-              echo "${{ github.event.inputs.notes }}"
-              echo "NOTES_DELIMITER_EOF"
-            } >> $GITHUB_ENV
-          fi
+          PAYLOAD=$(jq '.client_payload // .inputs' "$GITHUB_EVENT_PATH")
+
+          for KEY in version name url target_branch; do
+            echo "$KEY=$(jq -r --arg key "$KEY" '.[$key] // ""' <<< "$PAYLOAD" | tr -d '\r\n')" >> $GITHUB_OUTPUT
+          done
+
+          # A random delimiter, so the notes can't end the value and set other variables
+          DELIMITER="NOTES_$(openssl rand -hex 16)"
+          {
+            echo "RAW_NOTES<<$DELIMITER"
+            jq -r '.notes // ""' <<< "$PAYLOAD"
+            echo "$DELIMITER"
+          } >> $GITHUB_ENV
 
       # -------------------------------------------------
       # Resolve target branch (auto-detect from latest stable ABP if not provided)
       # -------------------------------------------------
       - name: Resolve target branch
         id: resolve_branch
+        env:
+          TARGET_BRANCH: ${{ steps.payload.outputs.target_branch }}
         run: |
-          TARGET_BRANCH="${{ steps.payload.outputs.target_branch }}"
-          
           if [ -z "$TARGET_BRANCH" ]; then
             echo "🔍 No target_branch provided - fetching latest stable ABP release..."
             
@@ -243,10 +231,11 @@ jobs:
       # Fallback: Use raw notes if AI unavailable
       # -------------------------------------------------
       - name: Prepare final release notes
+        env:
+          AI_RESPONSE: ${{ steps.ai.outputs.response }}
+          VERSION: ${{ steps.payload.outputs.version }}
         run: |
           mkdir -p .tmp
-          
-          AI_RESPONSE="${{ steps.ai.outputs.response }}"
           
           if [ -n "$AI_RESPONSE" ] && [ "$AI_RESPONSE" != "null" ]; then
             echo "✅ Using AI-formatted release notes"
@@ -263,7 +252,7 @@ jobs:
           # Safety check: verify we have content
           if [ ! -s .tmp/final-notes.txt ]; then
             echo "⚠️ No valid release notes extracted, using minimal fallback"
-            echo "* Release ${{ steps.payload.outputs.version }}" > .tmp/final-notes.txt
+            echo "* Release $VERSION" > .tmp/final-notes.txt
           fi
           
           echo "=== Final release notes ==="
@@ -381,7 +370,6 @@ jobs:
           STUDIO_VERSION: ${{ steps.payload.outputs.version }}
         run: |
           FILE="docs/en/studio/version-mapping.md"
-          ABP_VERSION="${{ env.ABP_VERSION }}"
           
           mkdir -p docs/en/studio
           
@@ -435,7 +423,7 @@ jobs:
           git commit -m "docs(studio): update documentation for release $VERSION
 
           - Updated release notes for $VERSION
-          - Updated version mapping with ABP ${{ env.ABP_VERSION }}
+          - Updated version mapping with ABP $ABP_VERSION
           
           Release: $NAME"
           
@@ -466,7 +454,7 @@ jobs:
           - **Version**: $VERSION
           - **Name**: $NAME
           - **Release**: [View on GitHub]($URL)
-          - **ABP Framework Version**: ${{ env.ABP_VERSION }}
+          - **ABP Framework Version**: $ABP_VERSION
 
           ## Changes
           - ✅ Updated [release-notes.md](docs/en/studio/release-notes.md)
@@ -528,12 +516,14 @@ jobs:
         if: always()
         env:
           VERSION: ${{ steps.payload.outputs.version }}
+          NAME: ${{ steps.payload.outputs.name }}
+          TARGET_BRANCH: ${{ steps.resolve_branch.outputs.target_branch }}
         run: |
           echo "## 📚 ABP Studio Docs Update Summary" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "**Version**: $VERSION" >> $GITHUB_STEP_SUMMARY
-          echo "**Release**: ${{ steps.payload.outputs.name }}" >> $GITHUB_STEP_SUMMARY
-          echo "**Target Branch**: ${{ steps.resolve_branch.outputs.target_branch }}" >> $GITHUB_STEP_SUMMARY
+          echo "**Release**: $NAME" >> $GITHUB_STEP_SUMMARY
+          echo "**Target Branch**: $TARGET_BRANCH" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           
           if [ "${{ steps.changes.outputs.has_changes }}" = "true" ]; then
