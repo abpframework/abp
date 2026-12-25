@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using System.Text.Encodings.Web;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.FileProviders;
@@ -43,7 +44,7 @@ public class IndexModel : VirtualFileExplorerPageModel
             .Where(d => VirtualFileExplorerConsts.AllowFileInfoTypes.Contains(d.GetType().Name))
             .OrderByDescending(f => f.IsDirectory).ToList();
 
-        PagerModel = new PagerModel(query.Count, PageSize, CurrentPage, PageSize, $"{Url.Content("~/")}VirtualFileExplorer?Path={Path}&PageSize={PageSize}");
+        PagerModel = new PagerModel(query.Count, PageSize, CurrentPage, PageSize, $"{Url.Content("~/")}VirtualFileExplorer?Path={UrlEncoder.Default.Encode(Path)}&PageSize={PageSize}");
 
         SetViewModel(query.Skip((CurrentPage - 1) * PageSize).Take(PageSize));
         SetPathNavigation();
@@ -63,7 +64,7 @@ public class IndexModel : VirtualFileExplorerPageModel
                 Icon = "fas fa-file",
                 FileType = "file",
                 Length = fileInfo.Length + " bytes",
-                FileName = fileInfo.Name,
+                FileName = HtmlEncoder.Default.Encode(fileInfo.Name),
                 LastUpdateTime = fileInfo.LastModified.LocalDateTime
             };
 
@@ -74,7 +75,7 @@ public class IndexModel : VirtualFileExplorerPageModel
                 fileInfoViewModel.Icon = "fas fa-folder";
                 fileInfoViewModel.FileType = "folder";
                 fileInfoViewModel.Length = "/";
-                fileInfoViewModel.FileName = $"<a href='{Url.Content("~/")}VirtualFileExplorer?path={filePath}'>{fileInfo.Name}</a>";
+                fileInfoViewModel.FileName = $"<a href='{GetPathUrl(filePath)}'>{fileInfoViewModel.FileName}</a>";
             }
             else
             {
@@ -97,20 +98,25 @@ public class IndexModel : VirtualFileExplorerPageModel
     {
         var navigationBuild = new StringBuilder();
         var pathArray = Path.Split('/').Where(p => !p.IsNullOrWhiteSpace());
-        var href = $"{Url.Content("~/")}VirtualFileExplorer?path=";
+        var path = string.Empty;
 
         navigationBuild.Append($"<nav aria-label='breadcrumb'>" +
                                $" <ol class='breadcrumb'>" +
-                               $"<li class='breadcrumb-item'><a href='{href}/'>{L["BackToRoot"]}</a></li>");
+                               $"<li class='breadcrumb-item'><a href='{GetPathUrl("/")}'>{HtmlEncoder.Default.Encode(L["BackToRoot"])}</a></li>");
 
         foreach (var item in pathArray)
         {
-            href += "/" + item;
-            navigationBuild.Append($"<li class='breadcrumb-item'><a href='{href}'>{item}</a></li>");
+            path += "/" + item;
+            navigationBuild.Append($"<li class='breadcrumb-item'><a href='{GetPathUrl(path)}'>{HtmlEncoder.Default.Encode(item)}</a></li>");
         }
 
         navigationBuild.Append("</ol></nav>");
 
         PathNavigation = navigationBuild.ToString();
+    }
+
+    private string GetPathUrl(string path)
+    {
+        return HtmlEncoder.Default.Encode($"{Url.Content("~/")}VirtualFileExplorer?path={UrlEncoder.Default.Encode(path)}");
     }
 }
