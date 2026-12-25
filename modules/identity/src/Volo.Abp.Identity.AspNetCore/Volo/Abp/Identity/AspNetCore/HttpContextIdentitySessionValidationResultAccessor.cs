@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.SignalR;
 using Volo.Abp.DependencyInjection;
 
 namespace Volo.Abp.Identity.AspNetCore;
@@ -23,7 +24,7 @@ public class HttpContextIdentitySessionValidationResultAccessor : IIdentitySessi
 
     public void Set(string sessionId, bool isValid)
     {
-        var httpContext = _httpContextAccessor.HttpContext;
+        var httpContext = GetHttpContextOrNull();
         if (httpContext == null)
         {
             return;
@@ -41,6 +42,13 @@ public class HttpContextIdentitySessionValidationResultAccessor : IIdentitySessi
 
     private Dictionary<string, bool> GetResults()
     {
-        return _httpContextAccessor.HttpContext?.Items[HttpContextItemName] as Dictionary<string, bool>;
+        return GetHttpContextOrNull()?.Items[HttpContextItemName] as Dictionary<string, bool>;
+    }
+
+    private HttpContext GetHttpContextOrNull()
+    {
+        // A hub connection uses the same HttpContext until it ends, so a session revoked in the meantime would still be valid.
+        var httpContext = _httpContextAccessor.HttpContext;
+        return httpContext?.GetEndpoint()?.Metadata.GetMetadata<HubMetadata>() == null ? httpContext : null;
     }
 }

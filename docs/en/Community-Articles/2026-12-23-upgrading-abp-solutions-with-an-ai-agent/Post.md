@@ -19,14 +19,7 @@ You can use it in two ways:
 
 ## How an automatic run works
 
-```mermaid
-flowchart TD
-    A[Read the migration guides and write the checks] --> B[Build, test and open the application as it is now]
-    B --> C[The agent makes the changes on a new branch]
-    C --> D[Build, test, open and compare again]
-    D -->|Something broke or is left| C
-    D -->|Nothing is left| E[Report]
-```
+![The steps of an automatic run: write the checks, measure the application, make the changes, measure again, and go back to the agent until nothing is left](abp-upgrade-flow.png)
 
 1. **It writes the checks.** AI reads each migration guide between the two versions and turns its items into checks: what to look for in the code, and how to tell that the change was made. The checks are saved in your solution, so your teammates and your CI can run them later without AI.
 2. **It measures the solution before the change.** It builds the projects, runs the tests, signs in, opens the pages and calls the `GET` endpoints of the API. If the solution does not run on your computer yet, the agent prepares it first.
