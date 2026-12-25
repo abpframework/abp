@@ -217,7 +217,10 @@ var abp = abp || {};
             userOptions.error && userOptions.error(responseJSON.error, jqXHR);
 
             if (jqXHR.status === 401 && userOptions.abpHandleError !== false) {
-                abp.ajax.handleUnAuthorizedRequest(messagePromise);
+                var returnUrl = location.pathname + location.search;
+                var returnUrlHash = location.hash;
+                var targetUrl = abp.appPath + 'Account/Login?returnUrl=' + encodeURIComponent(returnUrl) + '&returnUrlHash=' + encodeURIComponent(returnUrlHash);
+                abp.ajax.handleUnAuthorizedRequest(messagePromise, targetUrl);
             }
         },
 
