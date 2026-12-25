@@ -35,7 +35,7 @@ Get methods with "$" at the end of the method name (e.g. `getAll$`) return an Rx
 
 ### How to Get All Configurations
 
-You can use the `getAll` or `getAll$` method of `ConfigStateService` to get all of the applcation configuration response object. It is used as follows:
+You can use the `getAll` or `getAll$` method of `ConfigStateService` to get all of the application configuration response object. It is used as follows:
 
 ```js
 // this.config is instance of ConfigStateService

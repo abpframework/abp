@@ -45,7 +45,7 @@ This is the simplest way to configure the Kafka settings. It is also very strong
 }
 ````
 
-* `MyGroupId` is the name of this application, which is used as the **GroupId** on the Kakfa.
+* `MyGroupId` is the name of this application, which is used as the **GroupId** on the Kafka.
 * `MyTopicName` is the **topic name**.
 
 See [the Kafka document](https://docs.confluent.io/current/clients/confluent-kafka-dotnet/api/Confluent.Kafka.html) to understand these options better.

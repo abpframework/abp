@@ -136,9 +136,9 @@ To do that, we need to use `AddAbpSwaggerGenWithOAuth` extension to configure Sw
 ```csharp
 public override void ConfigureServices(ServiceConfigurationContext context)
 {
-    var services = contex.Services;
+    var services = context.Services;
 
-    //... other configarations.
+    //... other configurations.
 
     services.AddAbpSwaggerGenWithOAuth(
         "https://localhost:44341",             // authority issuer
@@ -206,7 +206,7 @@ The `flows` is a list of default oidc flows that is supported by the oidc-provid
 
 - `AbpSwaggerOidcFlows.AuthorizationCode`: The `"authorization_code"` flow is the **default and suggested** flow. **Doesn't require a client secret** when even there is a field for it.
 -  `AbpSwaggerOidcFlows.Implicit`: The deprecated `"implicit"` flow that was used for javascript applications.
-- `AbpSwaggerOidcFlows.Password`: The legacy `password` flow which is also known as Resource Ownder Password flow. You need to provide a user name, password and client secret for it.
+- `AbpSwaggerOidcFlows.Password`: The legacy `password` flow which is also known as Resource Owner Password flow. You need to provide a user name, password and client secret for it.
 - `AbpSwaggerOidcFlows.ClientCredentials`: The `"client_credentials"` flow that is used for server to server interactions.
 
 You can define one or many flows which will be shown in the Authorize modal. You can set it **null which will use the default "authorization_code"** flow.

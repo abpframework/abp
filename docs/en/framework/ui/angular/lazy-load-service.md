@@ -62,7 +62,7 @@ class DemoComponent {
 }
 ```
 
-The `load` method returns an observable to which you can subscibe in your component or with an `async` pipe. In the example above, the `@if(...)` directive will render `<some-component>` only **if the script gets successfully loaded or is already loaded before**.
+The `load` method returns an observable to which you can subscribe in your component or with an `async` pipe. In the example above, the `@if(...)` directive will render `<some-component>` only **if the script gets successfully loaded or is already loaded before**.
 
 > You can subscribe multiple times in your template with `async` pipe. The Scripts will only be loaded once.
 
@@ -95,7 +95,7 @@ class DemoComponent {
 }
 ```
 
-The `load` method returns an observable to which you can subscibe in your component or with an `AsyncPipe`. In the example above, the `@if(...)` directive will render `<some-component>` only **if the style gets successfully loaded or is already loaded before**.
+The `load` method returns an observable to which you can subscribe in your component or with an `AsyncPipe`. In the example above, the `@if(...)` directive will render `<some-component>` only **if the style gets successfully loaded or is already loaded before**.
 
 > You can subscribe multiple times in your template with `async` pipe. The styles will only be loaded once.
 
