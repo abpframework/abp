@@ -12,7 +12,7 @@
     "TargetEmailAddress": "Indirizzo e-mail di destinazione",
     "Subject": "Soggetto",
     "Body": "Corpo",
-    "TestEmailSubject": "Prova l&#39;e-mail {0}",
+    "TestEmailSubject": "Prova l'e-mail {0}",
     "TestEmailBody": "Prova il corpo del messaggio email qui",
     "SentSuccessfully": "Inviato con successo",
     "MailSendingFailed": "Invio della posta fallito, controlla la tua configurazione email e riprova.",

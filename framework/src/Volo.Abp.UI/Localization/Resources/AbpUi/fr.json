@@ -55,13 +55,13 @@
     "OthersGroup": "Autre",
     "Today": "Aujourd'hui",
     "Apply": "Appliquer",
-    "InternetConnectionInfo": "L&#39;opération n&#39;a pas pu être effectuée. Votre connexion Internet n&#39;est pas disponible pour le moment.",
+    "InternetConnectionInfo": "L'opération n'a pas pu être effectuée. Votre connexion Internet n'est pas disponible pour le moment.",
     "CopiedToTheClipboard": "Copié dans le presse-papiers",
     "AddNew": "Ajouter un nouveau",
     "ProfilePicture": "Image de profil",
     "Theme": "Thème",
     "NotAssigned": "Non attribué",
-    "EntityActionsDisabledTooltip": "Vous n&#39;avez pas les permissions pour effectuer une action.",
+    "EntityActionsDisabledTooltip": "Vous n'avez pas les permissions pour effectuer une action.",
     "ResourcePermissions": "Autorisations",
     "ShowPassword": "Afficher le mot de passe"
   }
