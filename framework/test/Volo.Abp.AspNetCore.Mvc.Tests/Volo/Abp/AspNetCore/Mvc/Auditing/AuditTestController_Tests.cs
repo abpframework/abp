@@ -44,7 +44,8 @@ public class AuditTestController_Tests : AspNetCoreMvcTestBase
 
 
     [Theory]
-    [InlineData("?userId=1&resetToken=secret&returnUrl=%2Fhome", "?userId=1&returnUrl=%2Fhome")]
+    [InlineData("?userId=1&resetToken=secret&email=a%40b.c", "?userId=1&email=a%40b.c")]
+    [InlineData("?userId=1&ReturnUrl=%2Fhome%3FresetToken%3Dsecret&returnUrlHash=%23token", "?userId=1")]
     [InlineData("?ResetToken=secret", "")]
     [InlineData("?userId=1&email=a%40b.c", "?userId=1&email=a%40b.c")]
     [InlineData("?reset%54oken=secret&userId=1", "?userId=1")]

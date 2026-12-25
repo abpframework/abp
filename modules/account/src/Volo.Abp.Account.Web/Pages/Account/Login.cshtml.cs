@@ -232,7 +232,7 @@ public class LoginModel : AccountPageModel
         return await Task.FromResult(Challenge(properties, provider));
     }
 
-    public virtual async Task<IActionResult> OnGetExternalLoginCallbackAsync(string returnUrl = "", string returnUrlHash = "", string remoteError = null)
+    public virtual async Task<IActionResult> OnGetExternalLoginCallbackAsync([DisableAuditing] string returnUrl = "", [DisableAuditing] string returnUrlHash = "", string remoteError = null)
     {
         //TODO: Did not implemented Identity Server 4 sample for this method (see ExternalLoginCallback in Quickstart of IDS4 sample)
         /* Also did not implement these:

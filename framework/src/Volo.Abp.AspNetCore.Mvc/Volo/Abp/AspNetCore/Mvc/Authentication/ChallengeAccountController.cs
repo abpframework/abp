@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using Volo.Abp.Auditing;
 
 namespace Volo.Abp.AspNetCore.Mvc.Authentication;
 
@@ -22,7 +23,7 @@ public abstract class ChallengeAccountController : AbpController
     }
 
     [HttpGet]
-    public virtual async Task<ActionResult> LoginAsync(string returnUrl = "", string returnUrlHash = "")
+    public virtual async Task<ActionResult> LoginAsync([DisableAuditing] string returnUrl = "", [DisableAuditing] string returnUrlHash = "")
     {
         if (CurrentUser.IsAuthenticated)
         {
@@ -33,7 +34,7 @@ public abstract class ChallengeAccountController : AbpController
     }
 
     [HttpGet]
-    public virtual async Task<ActionResult> LogoutAsync(string returnUrl = "", string returnUrlHash = "")
+    public virtual async Task<ActionResult> LogoutAsync([DisableAuditing] string returnUrl = "", [DisableAuditing] string returnUrlHash = "")
     {
         await HttpContext.SignOutAsync();
 
@@ -78,7 +79,7 @@ public abstract class ChallengeAccountController : AbpController
     }
 
     [HttpGet]
-    public virtual async Task<ActionResult> ChallengeAsync(string returnUrl = "", string returnUrlHash = "")
+    public virtual async Task<ActionResult> ChallengeAsync([DisableAuditing] string returnUrl = "", [DisableAuditing] string returnUrlHash = "")
     {
         await HttpContext.SignOutAsync();
         return Challenge(new AuthenticationProperties { RedirectUri = await GetRedirectUrlAsync(returnUrl, returnUrlHash) }, ChallengeAuthenticationSchemas);
