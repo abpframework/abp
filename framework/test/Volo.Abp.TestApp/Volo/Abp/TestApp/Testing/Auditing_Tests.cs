@@ -3,6 +3,7 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using Shouldly;
+using Volo.Abp.Auditing;
 using Volo.Abp.Data;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Modularity;
@@ -21,12 +22,14 @@ public abstract class Auditing_Tests<TStartupModule> : TestAppTestBase<TStartupM
     protected readonly IRepository<Person, Guid> PersonRepository;
     protected readonly IClock Clock;
     protected readonly IDataFilter DataFilter;
+    protected readonly IAuditPropertyOptionScope AuditPropertyOptionScope;
 
     protected Auditing_Tests()
     {
         PersonRepository = GetRequiredService<IRepository<Person, Guid>>();
         Clock = GetRequiredService<IClock>();
         DataFilter = GetRequiredService<IDataFilter>();
+        AuditPropertyOptionScope = GetRequiredService<IAuditPropertyOptionScope>();
     }
 
     protected override void AfterAddApplication(IServiceCollection services)
@@ -126,5 +129,78 @@ public abstract class Auditing_Tests<TStartupModule> : TestAppTestBase<TStartupM
 
         douglas.ShouldNotBeNull();
         douglas.EntityVersion.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Should_Not_Set_Creation_Properties_When_Disabled()
+    {
+        CurrentUserId = Guid.NewGuid();
+
+        var personId = Guid.NewGuid();
+        var creationTime = new DateTime(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            using (AuditPropertyOptionScope.Disable(AuditPropertyTypes.Creation))
+            {
+                await PersonRepository.InsertAsync(new Person(personId, "Adam", 42) { CreationTime = creationTime });
+            }
+        });
+
+        var person = await PersonRepository.GetAsync(personId);
+
+        person.CreationTime.Year.ShouldBe(2020);
+        person.CreatorId.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task Should_Not_Set_Modification_Properties_When_Disabled()
+    {
+        CurrentUserId = Guid.NewGuid();
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var douglas = await PersonRepository.GetAsync(TestDataBuilder.UserDouglasId);
+            douglas.Age++;
+
+            using (AuditPropertyOptionScope.Disable())
+            {
+                await PersonRepository.UpdateAsync(douglas);
+            }
+        });
+
+        var updatedDouglas = await PersonRepository.GetAsync(TestDataBuilder.UserDouglasId);
+
+        updatedDouglas.EntityVersion.ShouldBe(1);
+        updatedDouglas.LastModificationTime.ShouldBeNull();
+        updatedDouglas.LastModifierId.ShouldBeNull();
+
+        updatedDouglas.Age++;
+        await PersonRepository.UpdateAsync(updatedDouglas);
+
+        updatedDouglas = await PersonRepository.GetAsync(TestDataBuilder.UserDouglasId);
+
+        updatedDouglas.LastModificationTime.ShouldNotBeNull();
+        updatedDouglas.LastModifierId.ShouldBe(CurrentUserId);
+    }
+
+    [Fact]
+    public async Task Should_Not_Set_Deletion_Properties_When_Disabled()
+    {
+        CurrentUserId = Guid.NewGuid();
+
+        using (AuditPropertyOptionScope.Disable(AuditPropertyTypes.Deletion))
+        {
+            await PersonRepository.DeleteAsync(TestDataBuilder.UserDouglasId);
+        }
+
+        using (DataFilter.Disable<ISoftDelete>())
+        {
+            var douglas = await PersonRepository.GetAsync(TestDataBuilder.UserDouglasId);
+
+            douglas.IsDeleted.ShouldBeTrue();
+            douglas.DeletionTime.ShouldBeNull();
+            douglas.DeleterId.ShouldBeNull();
+        }
     }
 }

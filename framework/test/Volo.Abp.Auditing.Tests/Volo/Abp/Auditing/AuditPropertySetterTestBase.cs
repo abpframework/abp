@@ -1,6 +1,7 @@
 ﻿using System;
 using NSubstitute;
 using Volo.Abp.MultiTenancy;
+using Volo.Abp.Threading;
 using Volo.Abp.Timing;
 using Volo.Abp.Users;
 
@@ -18,8 +19,13 @@ public class AuditPropertySetterTestBase
 
     protected readonly AuditPropertySetter AuditPropertySetter;
 
+    protected readonly IAuditPropertyOptionScope AuditPropertyOptionScope;
+
     public AuditPropertySetterTestBase()
     {
+        AuditPropertyOptionScope = new AuditPropertyOptionScope(
+            new AmbientDataContextAmbientScopeProvider<AuditPropertyOptions>(new AsyncLocalAmbientDataContext())
+        );
         AuditPropertySetter = CreateAuditPropertySetter();
         TargetObject = new MyAuditedObject();
     }
@@ -39,7 +45,8 @@ public class AuditPropertySetterTestBase
         return new AuditPropertySetter(
             currentUser,
             currentTenant,
-            clock
+            clock,
+            AuditPropertyOptionScope
         );
     }
 
