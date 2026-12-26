@@ -10,33 +10,57 @@ public class AuditPropertySetter : IAuditPropertySetter, ITransientDependency
     protected ICurrentUser CurrentUser { get; }
     protected ICurrentTenant CurrentTenant { get; }
     protected IClock Clock { get; }
+    protected IAuditPropertyOptionScope AuditPropertyOptionScope { get; }
 
     public AuditPropertySetter(
         ICurrentUser currentUser,
         ICurrentTenant currentTenant,
-        IClock clock)
+        IClock clock,
+        IAuditPropertyOptionScope auditPropertyOptionScope)
     {
         CurrentUser = currentUser;
         CurrentTenant = currentTenant;
         Clock = clock;
+        AuditPropertyOptionScope = auditPropertyOptionScope;
     }
 
     public virtual void SetCreationProperties(object targetObject)
     {
-        SetCreationTime(targetObject);
-        SetCreatorId(targetObject);
+        if (AuditPropertyOptionScope.IsEnabled(AuditPropertyTypes.CreationTime))
+        {
+            SetCreationTime(targetObject);
+        }
+
+        if (AuditPropertyOptionScope.IsEnabled(AuditPropertyTypes.CreatorId))
+        {
+            SetCreatorId(targetObject);
+        }
     }
 
     public virtual void SetModificationProperties(object targetObject)
     {
-        SetLastModificationTime(targetObject);
-        SetLastModifierId(targetObject);
+        if (AuditPropertyOptionScope.IsEnabled(AuditPropertyTypes.LastModificationTime))
+        {
+            SetLastModificationTime(targetObject);
+        }
+
+        if (AuditPropertyOptionScope.IsEnabled(AuditPropertyTypes.LastModifierId))
+        {
+            SetLastModifierId(targetObject);
+        }
     }
 
     public virtual void SetDeletionProperties(object targetObject)
     {
-        SetDeletionTime(targetObject);
-        SetDeleterId(targetObject);
+        if (AuditPropertyOptionScope.IsEnabled(AuditPropertyTypes.DeletionTime))
+        {
+            SetDeletionTime(targetObject);
+        }
+
+        if (AuditPropertyOptionScope.IsEnabled(AuditPropertyTypes.DeleterId))
+        {
+            SetDeleterId(targetObject);
+        }
     }
 
     public virtual void IncrementEntityVersionProperty(object targetObject)
