@@ -164,3 +164,23 @@ public partial class ExtensibleNoAttributeMapper : MapperBase<ExtensibleSeededEn
 
     public override partial void Map(ExtensibleSeededEntity source, ExtensibleNoAttributeDto destination);
 }
+public class AttributedMapperlyTestDto : ExtensibleObject
+{
+    [MapExtraProperty("Name")]
+    public string DisplayName { get; set; } = string.Empty;
+}
+
+[Mapper]
+[MapExtraProperties]
+public partial class AttributedMapperlyTestMapper
+    : MapperBase<ExtensibleTestPerson, AttributedMapperlyTestDto>
+{
+    [MapperIgnoreTarget(nameof(AttributedMapperlyTestDto.DisplayName))]
+    public override partial AttributedMapperlyTestDto Map(
+        ExtensibleTestPerson source);
+
+    [MapperIgnoreTarget(nameof(AttributedMapperlyTestDto.DisplayName))]
+    public override partial void Map(
+        ExtensibleTestPerson source,
+        AttributedMapperlyTestDto destination);
+}

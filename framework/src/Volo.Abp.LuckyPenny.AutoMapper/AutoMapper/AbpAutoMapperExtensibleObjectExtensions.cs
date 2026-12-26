@@ -48,6 +48,13 @@ public static class AbpAutoMapperExtensibleObjectExtensions
                 {
                     destination.SetExtraPropertiesToRegularProperties();
                 }
+
+                ExtensibleObjectMapper.MapBetweenExtraAndRegularProperties(
+                    source,
+                    destination,
+                    definitionChecks,
+                    ignoredProperties
+                );
             });
     }
 

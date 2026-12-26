@@ -116,4 +116,33 @@ public class AbpAutoMapperExtensibleDtoExtensions_Tests : AbpIntegratedTest<Mapp
         person.ExtraProperties.ShouldBe(null);
         personDto.ExtraProperties.ShouldBeEmpty();
     }
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void MapExtraProperties_Should_Map_Attributed_Regular_Property(
+        bool createNewDestination)
+    {
+        // Arrange
+        var source = new ExtensibleTestPerson()
+            .SetProperty("Name", "John");
+
+        AttributedMapperlyTestDto destination;
+
+        // Act
+        if (createNewDestination)
+        {
+            destination = _objectMapper.Map<
+                ExtensibleTestPerson,
+                AttributedMapperlyTestDto>(source);
+        }
+        else
+        {
+            destination = new AttributedMapperlyTestDto();
+
+            _objectMapper.Map(source, destination);
+        }
+
+        // Assert
+        destination.DisplayName.ShouldBe("John");
+    }
 }

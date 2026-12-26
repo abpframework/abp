@@ -308,6 +308,13 @@ public class MapperlyAutoObjectMappingProvider : IAutoObjectMappingProvider
                 mapExtraPropertiesAttribute.IgnoredProperties,
                 mapExtraPropertiesAttribute.MapToRegularProperties
             );
+
+            ExtensibleObjectMapper.MapBetweenExtraAndRegularProperties(
+                source,
+                destination,
+                mapExtraPropertiesAttribute.DefinitionChecks,
+                mapExtraPropertiesAttribute.IgnoredProperties
+            );
         }
     }
     protected virtual void MapExtraProperties<TSource, TDestination>(

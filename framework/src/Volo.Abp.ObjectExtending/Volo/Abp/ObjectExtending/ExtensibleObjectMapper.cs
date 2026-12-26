@@ -1,6 +1,7 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using JetBrains.Annotations;
 using Volo.Abp.Data;
 
@@ -28,8 +29,6 @@ public static class ExtensibleObjectMapper
         [NotNull] TDestination destination,
         MappingPropertyDefinitionChecks? definitionChecks = null,
         string[]? ignoredProperties = null)
-        where TSource : IHasExtraProperties
-        where TDestination : IHasExtraProperties
     {
         Check.NotNull(source, nameof(source));
         Check.NotNull(destination, nameof(destination));
@@ -37,26 +36,294 @@ public static class ExtensibleObjectMapper
         var sourceType = typeof(TSource);
         var destinationType = typeof(TDestination);
 
-        Check.AssignableTo<IHasExtraProperties>(sourceType, nameof(sourceType));
-        Check.AssignableTo<IHasExtraProperties>(destinationType, nameof(destinationType));
-        Check.NotNull(source.ExtraProperties, nameof(source.ExtraProperties));
-        Check.NotNull(destination.ExtraProperties, nameof(destination.ExtraProperties));
+        var extensibleSource =
+            source is IHasExtraProperties sourceWithExtraProperties
+                ? sourceWithExtraProperties
+                : null;
 
-        var sourceObjectExtension = ObjectExtensionManager.Instance.GetOrNull(sourceType);
-        var destinationObjectExtension = ObjectExtensionManager.Instance.GetOrNull(destinationType);
-
-        foreach (var keyValue in source.ExtraProperties)
+        if (extensibleSource != null)
         {
-            if (CanMapProperty(
+            Check.NotNull(
+                extensibleSource.ExtraProperties,
+                nameof(extensibleSource.ExtraProperties));
+        }
+
+        var extensibleDestination =
+            destination is IHasExtraProperties extensible
+                ? extensible
+                : null;
+
+        if (extensibleDestination != null)
+        {
+            Check.NotNull(
+                extensibleDestination.ExtraProperties,
+                nameof(extensibleDestination.ExtraProperties));
+        }
+
+        if (extensibleSource == null &&
+            extensibleDestination == null)
+        {
+            throw new ArgumentException(
+                "At least one object must implement IHasExtraProperties.");
+        }
+
+        var sourceObjectExtension =
+            ObjectExtensionManager.Instance.GetOrNull(sourceType);
+
+        var destinationObjectExtension =
+            ObjectExtensionManager.Instance.GetOrNull(destinationType);
+
+        if (extensibleSource != null)
+        {
+            foreach (var keyValue in extensibleSource.ExtraProperties)
+            {
+                if (ignoredProperties?.Contains(keyValue.Key) == true)
+                {
+                    continue;
+                }
+
+                var sourceDefinition =
+                    sourceObjectExtension?.GetPropertyOrNull(keyValue.Key);
+
+                var canMapExtraProperty = CanMapProperty(
                     keyValue.Key,
                     sourceObjectExtension,
                     destinationObjectExtension,
                     definitionChecks,
-                    ignoredProperties))
+                    ignoredProperties);
+
+                if (canMapExtraProperty && extensibleDestination != null)
+                {
+                    extensibleDestination.SetProperty(
+                        keyValue.Key, keyValue.Value);
+                }
+
+                if (sourceDefinition?.AutoMapToNormalProperty != true)
+                {
+                    continue;
+                }
+
+                var usesDefaultChecks =
+                    definitionChecks == null ||
+                    definitionChecks == MappingPropertyDefinitionChecks.Null;
+
+                if (canMapExtraProperty ||
+                    (usesDefaultChecks &&
+                     sourceDefinition.CheckPairDefinitionOnMapping != true))
+                {
+                    TryMapToNormalProperty(
+                        destination!,
+                        destinationType,
+                        keyValue.Key,
+                        keyValue.Value);
+                }
+            }
+
+            MapAttributedProperties(
+                extensibleSource,
+                destination!,
+                destinationType,
+                sourceObjectExtension,
+                destinationObjectExtension,
+                definitionChecks,
+                ignoredProperties);
+        }
+
+        if (extensibleDestination != null)
+        {
+                MapNormalPropertiesToExtraProperties(
+                    source!,
+                    extensibleDestination,
+                    sourceType,
+                    sourceObjectExtension,
+                    destinationObjectExtension,
+                    definitionChecks,
+                    ignoredProperties
+                );
+        }
+    }
+    private static void MapNormalPropertiesToExtraProperties(
+    object source,
+    IHasExtraProperties destination,
+    Type sourceType,
+    ObjectExtensionInfo? sourceObjectExtension,
+    ObjectExtensionInfo? destinationObjectExtension,
+    MappingPropertyDefinitionChecks? definitionChecks,
+    string[]? ignoredProperties)
+    {
+        foreach (var property in sourceType.GetProperties(
+            BindingFlags.Public | BindingFlags.Instance))
+        {
+            if (property.GetGetMethod() == null ||
+                property.GetIndexParameters().Length != 0)
             {
-                destination.SetProperty(keyValue.Key, keyValue.Value);
+                continue;
+            }
+
+            var attribute =
+                property.GetCustomAttribute<MapExtraPropertyAttribute>(
+                    inherit: true);
+
+            var propertyName =
+                attribute?.PropertyName ?? property.Name;
+
+            if (ignoredProperties?.Contains(propertyName) == true)
+            {
+                continue;
+            }
+
+            var destinationDefinition =
+                destinationObjectExtension?.GetPropertyOrNull(propertyName);
+
+            if (destinationDefinition == null)
+            {
+                continue;
+            }
+
+            if (attribute == null &&
+                !destinationDefinition.AutoMapToNormalProperty)
+            {
+                continue;
+            }
+
+            var canMap = CanMapProperty(
+                propertyName,
+                sourceObjectExtension,
+                destinationObjectExtension,
+                definitionChecks,
+                ignoredProperties
+            );
+
+            var usesDefaultChecks =
+                definitionChecks == null ||
+                definitionChecks == MappingPropertyDefinitionChecks.Null;
+
+            if (!canMap &&
+                !(usesDefaultChecks &&
+                destinationDefinition.CheckPairDefinitionOnMapping != true))
+            {
+                continue;
+            }
+
+            var value = property.GetValue(source);
+
+            if (value == null)
+            {
+                if (destinationDefinition.Type.IsValueType &&
+                    Nullable.GetUnderlyingType(
+                        destinationDefinition.Type) == null)
+                {
+                    continue;
+                }
+            }
+            else if (!destinationDefinition.Type.IsInstanceOfType(value))
+            {
+                continue;
+            }
+
+            destination.SetProperty(propertyName, value);
+        }
+    }
+    private static void MapAttributedProperties(
+    IHasExtraProperties source,
+    object destination,
+    Type destinationType,
+    ObjectExtensionInfo? sourceObjectExtension,
+    ObjectExtensionInfo? destinationObjectExtension,
+    MappingPropertyDefinitionChecks? definitionChecks,
+    string[]? ignoredProperties)
+    {
+        foreach (var property in destinationType.GetProperties(BindingFlags.Public | BindingFlags.Instance))
+        {
+            var attribute = property.GetCustomAttribute<MapExtraPropertyAttribute>(inherit: true);
+
+            if (attribute == null)
+            {
+                continue;
+            }
+
+            var propertyName = attribute.PropertyName ?? property.Name;
+
+            if (ignoredProperties?.Contains(propertyName) == true)
+            {
+                continue;
+            }
+
+            if (!source.ExtraProperties.TryGetValue(propertyName, out var value))
+            {
+                continue;
+            }
+
+            var sourceDefinition =
+                sourceObjectExtension?.GetPropertyOrNull(propertyName);
+
+            var canMap = CanMapProperty(
+                propertyName,
+                sourceObjectExtension,
+                destinationObjectExtension,
+                definitionChecks,
+                ignoredProperties
+            );
+
+            var usesDefaultChecks =
+                definitionChecks == null ||
+                definitionChecks == MappingPropertyDefinitionChecks.Null;
+
+            if (canMap ||
+                (usesDefaultChecks &&
+                sourceDefinition != null &&
+                sourceDefinition.CheckPairDefinitionOnMapping != true))
+            {
+                TrySetNormalProperty(destination, property, value);
             }
         }
+    }
+    private static void TryMapToNormalProperty(
+    object destination,
+    Type destinationType,
+    string propertyName,
+    object? value)
+    {
+        var property = destinationType.GetProperty(
+            propertyName,
+            BindingFlags.Public | BindingFlags.Instance
+        );
+
+        if (property == null ||
+            property.GetCustomAttribute<MapExtraPropertyAttribute>(
+                inherit: true) != null)
+        {
+            return;
+        }
+
+        TrySetNormalProperty(destination, property, value);
+    }
+
+    private static void TrySetNormalProperty(
+    object destination,
+    PropertyInfo property,
+    object? value)
+    {
+        if (property.GetSetMethod() == null ||
+            property.GetIndexParameters().Length != 0)
+        {
+            return;
+        }
+
+        if (value == null)
+        {
+            if (property.PropertyType.IsValueType &&
+                Nullable.GetUnderlyingType(property.PropertyType) == null)
+            {
+                return;
+            }
+        }
+        else if (!property.PropertyType.IsInstanceOfType(value))
+        {
+            return;
+        }
+
+        property.SetValue(destination, value);
     }
 
     /// <summary>
@@ -244,6 +511,92 @@ public static class ExtensibleObjectMapper
             }
 
             return false;
+        }
+    }
+    public static void MapBetweenExtraAndRegularProperties<TSource, TDestination>(
+    TSource source,
+    TDestination destination,
+    MappingPropertyDefinitionChecks? definitionChecks = null,
+    string[]? ignoredProperties = null)
+    {
+        Check.NotNull(source, nameof(source));
+        Check.NotNull(destination, nameof(destination));
+
+        var sourceType = typeof(TSource);
+        var destinationType = typeof(TDestination);
+
+        var sourceExtension =
+            ObjectExtensionManager.Instance.GetOrNull(sourceType);
+
+        var destinationExtension =
+            ObjectExtensionManager.Instance.GetOrNull(destinationType);
+
+        if (source is IHasExtraProperties extensibleSource &&
+            extensibleSource.ExtraProperties != null)
+        {
+            foreach (var item in extensibleSource.ExtraProperties)
+            {
+                if (ignoredProperties?.Contains(item.Key) == true)
+                {
+                    continue;
+                }
+
+                var definition =
+                    sourceExtension?.GetPropertyOrNull(item.Key);
+
+                if (definition?.AutoMapToNormalProperty != true)
+                {
+                    continue;
+                }
+
+                var canMap = CanMapProperty(
+                    item.Key,
+                    sourceExtension,
+                    destinationExtension,
+                    definitionChecks,
+                    ignoredProperties
+                );
+
+                var usesDefaultChecks =
+                    definitionChecks == null ||
+                    definitionChecks == MappingPropertyDefinitionChecks.Null;
+
+                if (canMap ||
+                    (usesDefaultChecks &&
+                    definition.CheckPairDefinitionOnMapping != true))
+                {
+                    TryMapToNormalProperty(
+                        destination!,
+                        destinationType,
+                        item.Key,
+                        item.Value
+                    );
+                }
+            }
+
+            MapAttributedProperties(
+                extensibleSource,
+                destination!,
+                destinationType,
+                sourceExtension,
+                destinationExtension,
+                definitionChecks,
+                ignoredProperties
+            );
+        }
+
+        if (destination is IHasExtraProperties extensibleDestination &&
+            extensibleDestination.ExtraProperties != null)
+        {
+            MapNormalPropertiesToExtraProperties(
+                source!,
+                extensibleDestination,
+                sourceType,
+                sourceExtension,
+                destinationExtension,
+                definitionChecks,
+                ignoredProperties
+            );
         }
     }
 }

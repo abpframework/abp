@@ -5,6 +5,7 @@ using Volo.Abp.Data;
 using Volo.Abp.ObjectExtending.TestObjects;
 using Volo.Abp.Testing;
 using Xunit;
+using Volo.Abp.ObjectExtending;
 
 namespace AutoMapper;
 
@@ -78,5 +79,38 @@ public class AbpAutoMapperExtensibleDtoExtensions_Tests : AbpIntegratedTest<Auto
 
         person.ExtraProperties.ShouldBe(null);
         personDto.ExtraProperties.ShouldBeEmpty();
+    }
+    [Fact]
+    public void MapExtraProperties_Should_Map_Attributed_Regular_Property()
+    {
+        // Arrange
+        var person = new ExtensibleTestPerson()
+            .SetProperty("Name", "John");
+
+        var destination = new AttributedAutoMapperTestDto();
+
+        // Act
+        _objectMapper.Map(person, destination);
+
+        // Assert
+        destination.DisplayName.ShouldBe("John");
+    }
+    public class AttributedAutoMapperTestDto : ExtensibleObject
+    {
+        [MapExtraProperty("Name")]
+        public string DisplayName { get; set; } = string.Empty;
+    }
+
+    public class AttributedAutoMapperTestProfile : Profile
+    {
+        public AttributedAutoMapperTestProfile()
+        {
+            CreateMap<ExtensibleTestPerson, AttributedAutoMapperTestDto>()
+                .ForMember(
+                    destination => destination.DisplayName,
+                    options => options.Ignore()
+                )
+                .MapExtraProperties();
+        }
     }
 }
