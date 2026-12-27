@@ -77,6 +77,7 @@ public class IdentityClientConfiguration : Dictionary<string, string?>
 
     /// <summary>
     /// Absolute expiration duration (as seconds) for the access token cache.
+    /// The access token is cached for a shorter time if it expires earlier.
     /// Default: 1800 seconds (30 minutes)
     /// </summary>
     public int CacheAbsoluteExpiration {
