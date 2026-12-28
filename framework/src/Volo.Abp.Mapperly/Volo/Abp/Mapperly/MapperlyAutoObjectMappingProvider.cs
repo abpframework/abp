@@ -280,35 +280,44 @@ public class MapperlyAutoObjectMappingProvider : IAutoObjectMappingProvider
         return extraProperties;
     }
 
-    protected virtual void TryMapExtraProperties<TSource, TDestination>(MapExtraPropertiesAttribute? mapExtraPropertiesAttribute, TSource source, TDestination destination, ExtraPropertyDictionary destinationExtraProperty)
+    protected virtual void TryMapExtraProperties<TSource, TDestination>(
+    MapExtraPropertiesAttribute? mapExtraPropertiesAttribute,
+    TSource source,
+    TDestination destination,
+    ExtraPropertyDictionary destinationExtraProperty)
     {
-        if(source is not IHasExtraProperties sourceHasExtraProperties)
+        if (source is IHasExtraProperties sourceHasExtraProperties &&
+            destination is IHasExtraProperties destinationHasExtraProperties)
         {
-            return;
+            if (sourceHasExtraProperties.ExtraProperties != null &&
+                sourceHasExtraProperties.ExtraProperties ==
+                destinationHasExtraProperties.ExtraProperties)
+            {
+                ObjectHelper.TrySetProperty(
+                    destinationHasExtraProperties,
+                    x => x.ExtraProperties,
+                    () => new ExtraPropertyDictionary(
+                        destinationHasExtraProperties.ExtraProperties)
+                );
+            }
+
+            if (mapExtraPropertiesAttribute != null)
+            {
+                MapExtraProperties<TSource, TDestination>(
+                    sourceHasExtraProperties,
+                    destinationHasExtraProperties,
+                    destinationExtraProperty,
+                    mapExtraPropertiesAttribute.DefinitionChecks,
+                    mapExtraPropertiesAttribute.IgnoredProperties,
+                    mapExtraPropertiesAttribute.MapToRegularProperties
+                );
+            }
         }
 
-        if (destination is not IHasExtraProperties destinationHasExtraProperties)
+        if (mapExtraPropertiesAttribute != null &&
+            (source is IHasExtraProperties ||
+            destination is IHasExtraProperties))
         {
-            return;
-        }
-
-        if (sourceHasExtraProperties.ExtraProperties != null && sourceHasExtraProperties.ExtraProperties ==
-            destinationHasExtraProperties.ExtraProperties)
-        {
-            ObjectHelper.TrySetProperty(destinationHasExtraProperties, x => x.ExtraProperties, () => new ExtraPropertyDictionary(destinationHasExtraProperties.ExtraProperties));;
-        }
-
-        if (mapExtraPropertiesAttribute != null)
-        {
-            MapExtraProperties<TSource, TDestination>(
-                sourceHasExtraProperties,
-                destinationHasExtraProperties,
-                destinationExtraProperty,
-                mapExtraPropertiesAttribute.DefinitionChecks,
-                mapExtraPropertiesAttribute.IgnoredProperties,
-                mapExtraPropertiesAttribute.MapToRegularProperties
-            );
-
             ExtensibleObjectMapper.MapBetweenExtraAndRegularProperties(
                 source,
                 destination,

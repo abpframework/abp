@@ -381,7 +381,40 @@ identityUser.MapExtraPropertiesTo(
 ````
 
 Ignored properties are not copied to the target object.
+#### Mapping Extra Properties to Regular Properties
 
+Extra properties can be mapped to and from regular properties
+when explicitly enabled.
+
+```csharp
+ObjectExtensionManager.Instance
+    .AddOrUpdateProperty<IdentityUser, string>(
+        "Department",
+        options =>
+        {
+            options.AutoMapToNormalProperty = true;
+        });
+```
+
+`AutoMapToNormalProperty` is disabled by default.
+
+Alternatively, use the `MapExtraProperty` attribute on a
+regular property:
+
+```csharp
+public class UserDto
+{
+    [MapExtraProperty("Department")]
+    public string DepartmentName { get; set; } = string.Empty;
+}
+```
+
+This supports mapping in both directions, including objects
+that do not implement `IHasExtraProperties`, provided at least
+one of the objects implements the interface.
+
+Existing explicit property definition checks and ignored
+property settings continue to apply.
 #### AutoMapper Integration
 
 If you're using the [AutoMapper](https://automapper.org/) library, the ABP also provides an extension method to utilize the `MapExtraPropertiesTo` method defined above.

@@ -113,4 +113,57 @@ public class AbpAutoMapperExtensibleDtoExtensions_Tests : AbpIntegratedTest<Auto
                 .MapExtraProperties();
         }
     }
+    [Fact]
+    public void MapExtraProperties_Should_Map_To_NonExtensible_Dto()
+    {
+        var source = new ExtensibleTestPerson()
+            .SetProperty("Name", "John");
+
+        var destination = new NormalPersonDto();
+
+        _objectMapper.Map(source, destination);
+
+        destination.DisplayName.ShouldBe("John");
+    }
+
+    public class NormalPersonDto
+    {
+        [MapExtraProperty("Name")]
+        public string DisplayName { get; set; } = string.Empty;
+    }
+
+    public class NormalPersonMappingProfile : Profile
+    {
+        public NormalPersonMappingProfile()
+        {
+            CreateMap<ExtensibleTestPerson, NormalPersonDto>()
+                .ForMember(
+                    destination => destination.DisplayName,
+                    options => options.Ignore()
+                )
+                .MapExtraProperties();
+
+            CreateMap<NormalPersonDto, ExtensibleTestPerson>()
+                .MapExtraProperties();
+        }
+    }
+    [Fact]
+    public void MapExtraProperties_Should_Map_From_NonExtensible_Dto()
+    {
+        var source = new NormalPersonDto
+        {
+            DisplayName = "Alice"
+        };
+
+        var destination = new ExtensibleTestPerson()
+            .SetProperty("ExistingProperty", "existing-value");
+
+        _objectMapper.Map(source, destination);
+
+        destination.GetProperty<string>("Name")
+            .ShouldBe("Alice");
+
+        destination.GetProperty<string>("ExistingProperty")
+            .ShouldBe("existing-value");
+    }
 }

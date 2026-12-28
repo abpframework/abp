@@ -25,123 +25,70 @@ public static class ExtensibleObjectMapper
     /// </param>
     /// <param name="ignoredProperties">Used to ignore some properties</param>
     public static void MapExtraPropertiesTo<TSource, TDestination>(
-        [NotNull] TSource source,
-        [NotNull] TDestination destination,
-        MappingPropertyDefinitionChecks? definitionChecks = null,
-        string[]? ignoredProperties = null)
+    [NotNull] TSource source,
+    [NotNull] TDestination destination,
+    MappingPropertyDefinitionChecks? definitionChecks = null,
+    string[]? ignoredProperties = null)
+{
+    Check.NotNull(source, nameof(source));
+    Check.NotNull(destination, nameof(destination));
+
+    var extensibleSource = source as IHasExtraProperties;
+    var extensibleDestination = destination as IHasExtraProperties;
+
+    if (extensibleSource != null)
     {
-        Check.NotNull(source, nameof(source));
-        Check.NotNull(destination, nameof(destination));
+        Check.NotNull(
+            extensibleSource.ExtraProperties,
+            nameof(extensibleSource.ExtraProperties));
+    }
 
-        var sourceType = typeof(TSource);
-        var destinationType = typeof(TDestination);
+    if (extensibleDestination != null)
+    {
+        Check.NotNull(
+            extensibleDestination.ExtraProperties,
+            nameof(extensibleDestination.ExtraProperties));
+    }
 
-        var extensibleSource =
-            source is IHasExtraProperties sourceWithExtraProperties
-                ? sourceWithExtraProperties
-                : null;
+    if (extensibleSource == null && extensibleDestination == null)
+    {
+        throw new ArgumentException(
+            "At least one object must implement IHasExtraProperties.");
+    }
 
-        if (extensibleSource != null)
-        {
-            Check.NotNull(
-                extensibleSource.ExtraProperties,
-                nameof(extensibleSource.ExtraProperties));
-        }
-
-        var extensibleDestination =
-            destination is IHasExtraProperties extensible
-                ? extensible
-                : null;
-
-        if (extensibleDestination != null)
-        {
-            Check.NotNull(
-                extensibleDestination.ExtraProperties,
-                nameof(extensibleDestination.ExtraProperties));
-        }
-
-        if (extensibleSource == null &&
-            extensibleDestination == null)
-        {
-            throw new ArgumentException(
-                "At least one object must implement IHasExtraProperties.");
-        }
-
+    // Preserve extra-property to extra-property mapping.
+    if (extensibleSource != null && extensibleDestination != null)
+    {
         var sourceObjectExtension =
-            ObjectExtensionManager.Instance.GetOrNull(sourceType);
+            ObjectExtensionManager.Instance.GetOrNull(typeof(TSource));
 
         var destinationObjectExtension =
-            ObjectExtensionManager.Instance.GetOrNull(destinationType);
+            ObjectExtensionManager.Instance.GetOrNull(typeof(TDestination));
 
-        if (extensibleSource != null)
+        foreach (var keyValue in extensibleSource.ExtraProperties)
         {
-            foreach (var keyValue in extensibleSource.ExtraProperties)
-            {
-                if (ignoredProperties?.Contains(keyValue.Key) == true)
-                {
-                    continue;
-                }
-
-                var sourceDefinition =
-                    sourceObjectExtension?.GetPropertyOrNull(keyValue.Key);
-
-                var canMapExtraProperty = CanMapProperty(
-                    keyValue.Key,
-                    sourceObjectExtension,
-                    destinationObjectExtension,
-                    definitionChecks,
-                    ignoredProperties);
-
-                if (canMapExtraProperty && extensibleDestination != null)
-                {
-                    extensibleDestination.SetProperty(
-                        keyValue.Key, keyValue.Value);
-                }
-
-                if (sourceDefinition?.AutoMapToNormalProperty != true)
-                {
-                    continue;
-                }
-
-                var usesDefaultChecks =
-                    definitionChecks == null ||
-                    definitionChecks == MappingPropertyDefinitionChecks.Null;
-
-                if (canMapExtraProperty ||
-                    (usesDefaultChecks &&
-                     sourceDefinition.CheckPairDefinitionOnMapping != true))
-                {
-                    TryMapToNormalProperty(
-                        destination!,
-                        destinationType,
-                        keyValue.Key,
-                        keyValue.Value);
-                }
-            }
-
-            MapAttributedProperties(
-                extensibleSource,
-                destination!,
-                destinationType,
+            if (CanMapProperty(
+                keyValue.Key,
                 sourceObjectExtension,
                 destinationObjectExtension,
                 definitionChecks,
-                ignoredProperties);
-        }
-
-        if (extensibleDestination != null)
-        {
-                MapNormalPropertiesToExtraProperties(
-                    source!,
-                    extensibleDestination,
-                    sourceType,
-                    sourceObjectExtension,
-                    destinationObjectExtension,
-                    definitionChecks,
-                    ignoredProperties
-                );
+                ignoredProperties))
+            {
+                extensibleDestination.SetProperty(
+                    keyValue.Key,
+                    keyValue.Value);
+            }
         }
     }
+
+    // Reuse the shared bidirectional mapping implementation.
+    MapBetweenExtraAndRegularProperties(
+        source,
+        destination,
+        definitionChecks,
+        ignoredProperties
+    );
+}
     private static void MapNormalPropertiesToExtraProperties(
     object source,
     IHasExtraProperties destination,

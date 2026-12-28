@@ -184,3 +184,32 @@ public partial class AttributedMapperlyTestMapper
         ExtensibleTestPerson source,
         AttributedMapperlyTestDto destination);
 }
+public class NormalMapperlyTestDto
+{
+    [MapExtraProperty("Name")]
+    public string DisplayName { get; set; } = string.Empty;
+}
+
+[Mapper]
+[MapExtraProperties]
+public partial class NormalPersonMapper
+    : TwoWayMapperBase<ExtensibleTestPerson, NormalMapperlyTestDto>
+{
+    [MapperIgnoreTarget(nameof(NormalMapperlyTestDto.DisplayName))]
+    public override partial NormalMapperlyTestDto Map(
+        ExtensibleTestPerson source);
+
+    [MapperIgnoreTarget(nameof(NormalMapperlyTestDto.DisplayName))]
+    public override partial void Map(
+        ExtensibleTestPerson source,
+        NormalMapperlyTestDto destination);
+
+    [MapperIgnoreTarget(nameof(ExtensibleTestPerson.ExtraProperties))]
+    public override partial ExtensibleTestPerson ReverseMap(
+        NormalMapperlyTestDto source);
+
+    [MapperIgnoreTarget(nameof(ExtensibleTestPerson.ExtraProperties))]
+    public override partial void ReverseMap(
+        NormalMapperlyTestDto source,
+        ExtensibleTestPerson destination);
+}
