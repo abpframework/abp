@@ -100,15 +100,37 @@ public class IdentityModelAuthenticationService : IIdentityModelAuthenticationSe
             }
 
             tokenCacheItem = new IdentityModelTokenCacheItem(tokenResponse.AccessToken!);
-            await TokenCache.SetAsync(cacheKey, tokenCacheItem, new DistributedCacheEntryOptions
+
+            var cacheExpiration = GetTokenCacheExpiration(configuration, tokenResponse);
+            if (cacheExpiration > TimeSpan.Zero)
             {
-                AbsoluteExpirationRelativeToNow = AbpHostEnvironment.IsDevelopment()
-                    ? TimeSpan.FromSeconds(5)
-                    : TimeSpan.FromSeconds(configuration.CacheAbsoluteExpiration)
-            });
+                await TokenCache.SetAsync(cacheKey, tokenCacheItem, new DistributedCacheEntryOptions
+                {
+                    AbsoluteExpirationRelativeToNow = cacheExpiration
+                });
+            }
         }
 
         return tokenCacheItem.AccessToken;
+    }
+
+    protected virtual TimeSpan GetTokenCacheExpiration(IdentityClientConfiguration configuration, TokenResponse tokenResponse)
+    {
+        var cacheExpiration = AbpHostEnvironment.IsDevelopment()
+            ? TimeSpan.FromSeconds(5)
+            : TimeSpan.FromSeconds(configuration.CacheAbsoluteExpiration);
+
+        // ExpiresIn is 0 both for a missing and for an invalid value. Only a missing one can fall back to the configured expiration.
+        if (tokenResponse.TryGet(OidcConstants.TokenResponse.ExpiresIn).IsNullOrWhiteSpace())
+        {
+            return cacheExpiration;
+        }
+
+        // Remove the token from the cache a bit earlier, so it doesn't expire while a request is on the way.
+        var buffer = Math.Min(tokenResponse.ExpiresIn * 0.2, 30);
+        var tokenExpiration = TimeSpan.FromSeconds(tokenResponse.ExpiresIn - buffer);
+
+        return tokenExpiration < cacheExpiration ? tokenExpiration : cacheExpiration;
     }
 
     protected virtual void SetAccessToken(HttpClient client, string accessToken)
