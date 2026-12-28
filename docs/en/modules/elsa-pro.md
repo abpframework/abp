@@ -85,6 +85,7 @@ private void ConfigureElsa(ServiceConfigurationContext context, IConfiguration c
         .AddElsa(elsa => elsa
             .UseAbpIdentity(identity => // Use UseAbpIdentity instead of UseIdentity to integrate with ABP Identity module
             {
+                // Temporary sample key. Replace it with your own secret key.
                 identity.TokenOptions = options => options.SigningKey = "large-signing-key-for-signing-JWT-tokens";
             })
             .UseWorkflowManagement(management => management.UseEntityFrameworkCore(ef => ef.UseSqlServer(connectionString)))
@@ -112,7 +113,8 @@ The example binds Elsa's HTTP activity options from the `Http` configuration sec
 }
 ```
 
-Do not hard-code the signing key in production. Store a sufficiently long key in a secure configuration source and assign it to `identity.TokenOptions`.
+> [!WARNING]
+> The `SigningKey` value above is a temporary sample and it is public. You must replace it with your own long, random key before you deploy your application. Do not hard-code the key. Store it in a secure configuration source and assign it to `identity.TokenOptions`.
 
 ### Configure Authentication
 
@@ -220,6 +222,7 @@ context.Services
     .AddElsa(elsa => elsa
         .UseAbpIdentity(identity =>
         {
+            // Temporary sample key. Replace it with your own secret key.
             identity.TokenOptions = options => options.SigningKey = "large-signing-key-for-signing-JWT-tokens";
         })
     );
