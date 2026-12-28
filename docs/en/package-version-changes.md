@@ -7,6 +7,16 @@
 
 # Package Version Changes
 
+## 11.1.0-rc.1
+
+| Package | Old Version | New Version | PR |
+|---------|-------------|-------------|-----|
+| Autofac | 9.1.0 | 10.0.0 | #26741 |
+| Autofac.Extensions.DependencyInjection | 11.0.0 | 12.0.0 | #26741 |
+| Autofac.Extras.DynamicProxy | 7.1.0 | 9.0.0 | #26741 |
+| Microsoft.Extensions.DependencyInjection | 11.0.0 | 11.0.1 | #26741 |
+| Microsoft.Extensions.DependencyInjection.Abstractions | 11.0.0 | 11.0.1 | #26741 |
+
 ## 11.0.2
 
 > This version has not been released yet.
