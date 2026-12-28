@@ -4,15 +4,15 @@ using Volo.Abp.Threading;
 
 namespace Volo.Abp.Auditing;
 
-public class AuditPropertyOptionScope : IAuditPropertyOptionScope, ITransientDependency
+public class AuditPropertyScopeProvider : IAuditPropertyScopeProvider, ITransientDependency
 {
-    private const string AuditPropertyOptionScopeKey = "Volo.Abp.Auditing.AuditPropertyOptionScope";
+    private const string AuditPropertyScopeKey = "Volo.Abp.Auditing.AuditPropertyScope";
 
-    protected IAmbientScopeProvider<AuditPropertyOptions> AuditPropertyOptions { get; }
+    protected IAmbientScopeProvider<AuditPropertyDisabledState> AuditPropertyDisabledState { get; }
 
-    public AuditPropertyOptionScope(IAmbientScopeProvider<AuditPropertyOptions> auditPropertyOptions)
+    public AuditPropertyScopeProvider(IAmbientScopeProvider<AuditPropertyDisabledState> auditPropertyDisabledState)
     {
-        AuditPropertyOptions = auditPropertyOptions;
+        AuditPropertyDisabledState = auditPropertyDisabledState;
     }
 
     public virtual IDisposable Disable(AuditPropertyTypes properties = AuditPropertyTypes.All)
@@ -32,11 +32,11 @@ public class AuditPropertyOptionScope : IAuditPropertyOptionScope, ITransientDep
 
     protected virtual IDisposable BeginScope(AuditPropertyTypes disabledProperties)
     {
-        return AuditPropertyOptions.BeginScope(AuditPropertyOptionScopeKey, new AuditPropertyOptions(disabledProperties));
+        return AuditPropertyDisabledState.BeginScope(AuditPropertyScopeKey, new AuditPropertyDisabledState(disabledProperties));
     }
 
     protected virtual AuditPropertyTypes GetDisabledProperties()
     {
-        return AuditPropertyOptions.GetValue(AuditPropertyOptionScopeKey)?.DisabledProperties ?? AuditPropertyTypes.None;
+        return AuditPropertyDisabledState.GetValue(AuditPropertyScopeKey)?.DisabledProperties ?? AuditPropertyTypes.None;
     }
 }

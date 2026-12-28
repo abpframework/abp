@@ -5,9 +5,9 @@ using Xunit;
 
 namespace Volo.Abp.Auditing;
 
-public class AuditPropertyOptionScope_Tests : AuditPropertySetterTestBase
+public class AuditPropertyScopeProvider_Tests : AuditPropertySetterTestBase
 {
-    public AuditPropertyOptionScope_Tests()
+    public AuditPropertyScopeProvider_Tests()
     {
         CurrentUserId = Guid.NewGuid();
     }
@@ -15,13 +15,13 @@ public class AuditPropertyOptionScope_Tests : AuditPropertySetterTestBase
     [Fact]
     public void All_Properties_Should_Be_Enabled_By_Default()
     {
-        AuditPropertyOptionScope.IsEnabled(AuditPropertyTypes.All).ShouldBeTrue();
+        AuditPropertyScopeProvider.IsEnabled(AuditPropertyTypes.All).ShouldBeTrue();
     }
 
     [Fact]
     public void Should_Not_Set_Any_Audit_Property_When_All_Disabled()
     {
-        using (AuditPropertyOptionScope.Disable())
+        using (AuditPropertyScopeProvider.Disable())
         {
             SetAllProperties();
         }
@@ -43,7 +43,7 @@ public class AuditPropertyOptionScope_Tests : AuditPropertySetterTestBase
         TargetObject.LastModificationTime = time;
         TargetObject.LastModifierId = userId;
 
-        using (AuditPropertyOptionScope.Disable(AuditPropertyTypes.Modification))
+        using (AuditPropertyScopeProvider.Disable(AuditPropertyTypes.Modification))
         {
             AuditPropertySetter.SetModificationProperties(TargetObject);
         }
@@ -61,7 +61,7 @@ public class AuditPropertyOptionScope_Tests : AuditPropertySetterTestBase
     [InlineData(AuditPropertyTypes.DeleterId)]
     public void Should_Only_Skip_The_Disabled_Property(AuditPropertyTypes disabled)
     {
-        using (AuditPropertyOptionScope.Disable(disabled))
+        using (AuditPropertyScopeProvider.Disable(disabled))
         {
             SetAllProperties();
         }
@@ -77,52 +77,58 @@ public class AuditPropertyOptionScope_Tests : AuditPropertySetterTestBase
     [Fact]
     public void Nested_Scopes_Should_Combine_And_Restore_The_Previous_State()
     {
-        using (AuditPropertyOptionScope.Disable(AuditPropertyTypes.Creation))
+        using (AuditPropertyScopeProvider.Disable(AuditPropertyTypes.Creation))
         {
-            using (AuditPropertyOptionScope.Disable(AuditPropertyTypes.Modification))
+            using (AuditPropertyScopeProvider.Disable(AuditPropertyTypes.Modification))
             {
-                AuditPropertyOptionScope.IsEnabled(AuditPropertyTypes.Creation).ShouldBeFalse();
-                AuditPropertyOptionScope.IsEnabled(AuditPropertyTypes.Modification).ShouldBeFalse();
-                AuditPropertyOptionScope.IsEnabled(AuditPropertyTypes.Deletion).ShouldBeTrue();
+                AuditPropertyScopeProvider.IsEnabled(AuditPropertyTypes.Creation).ShouldBeFalse();
+                AuditPropertyScopeProvider.IsEnabled(AuditPropertyTypes.Modification).ShouldBeFalse();
+                AuditPropertyScopeProvider.IsEnabled(AuditPropertyTypes.Deletion).ShouldBeTrue();
 
-                using (AuditPropertyOptionScope.Enable(AuditPropertyTypes.CreationTime))
+                using (AuditPropertyScopeProvider.Enable(AuditPropertyTypes.CreationTime))
                 {
-                    AuditPropertyOptionScope.IsEnabled(AuditPropertyTypes.CreationTime).ShouldBeTrue();
-                    AuditPropertyOptionScope.IsEnabled(AuditPropertyTypes.CreatorId).ShouldBeFalse();
-                    AuditPropertyOptionScope.IsEnabled(AuditPropertyTypes.Creation).ShouldBeFalse();
+                    AuditPropertyScopeProvider.IsEnabled(AuditPropertyTypes.CreationTime).ShouldBeTrue();
+                    AuditPropertyScopeProvider.IsEnabled(AuditPropertyTypes.CreatorId).ShouldBeFalse();
+                    AuditPropertyScopeProvider.IsEnabled(AuditPropertyTypes.Creation).ShouldBeFalse();
                 }
 
-                AuditPropertyOptionScope.IsEnabled(AuditPropertyTypes.CreationTime).ShouldBeFalse();
+                AuditPropertyScopeProvider.IsEnabled(AuditPropertyTypes.CreationTime).ShouldBeFalse();
             }
 
-            AuditPropertyOptionScope.IsEnabled(AuditPropertyTypes.Creation).ShouldBeFalse();
-            AuditPropertyOptionScope.IsEnabled(AuditPropertyTypes.Modification).ShouldBeTrue();
+            AuditPropertyScopeProvider.IsEnabled(AuditPropertyTypes.Creation).ShouldBeFalse();
+            AuditPropertyScopeProvider.IsEnabled(AuditPropertyTypes.Modification).ShouldBeTrue();
         }
 
-        AuditPropertyOptionScope.IsEnabled(AuditPropertyTypes.All).ShouldBeTrue();
+        AuditPropertyScopeProvider.IsEnabled(AuditPropertyTypes.All).ShouldBeTrue();
     }
 
     [Fact]
     public async Task Scope_Should_Flow_To_Async_Calls_But_Not_Leak_To_Parallel_Flows()
     {
-        var scopeStarted = new TaskCompletionSource<bool>();
-        var otherFlowChecked = new TaskCompletionSource<bool>();
+        var otherFlowChecked = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        var disabledFlow = Task.Run(async () =>
+        // Runs synchronously until the first await, so the scope is active when it returns.
+        var disabledFlow = CheckInDisabledScopeAsync(otherFlowChecked.Task);
+
+        try
         {
-            using (AuditPropertyOptionScope.Disable())
-            {
-                scopeStarted.SetResult(true);
-                await otherFlowChecked.Task;
-                AuditPropertyOptionScope.IsEnabled(AuditPropertyTypes.All).ShouldBeFalse();
-            }
-        });
-
-        await scopeStarted.Task;
-        AuditPropertyOptionScope.IsEnabled(AuditPropertyTypes.All).ShouldBeTrue();
-        otherFlowChecked.SetResult(true);
+            AuditPropertyScopeProvider.IsEnabled(AuditPropertyTypes.All).ShouldBeTrue();
+        }
+        finally
+        {
+            otherFlowChecked.SetResult();
+        }
 
         await disabledFlow;
+    }
+
+    private async Task CheckInDisabledScopeAsync(Task otherFlowChecked)
+    {
+        using (AuditPropertyScopeProvider.Disable())
+        {
+            await otherFlowChecked;
+            AuditPropertyScopeProvider.IsEnabled(AuditPropertyTypes.All).ShouldBeFalse();
+        }
     }
 
     private void SetAllProperties()

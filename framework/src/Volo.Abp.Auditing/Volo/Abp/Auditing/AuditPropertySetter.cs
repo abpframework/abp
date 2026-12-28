@@ -10,28 +10,28 @@ public class AuditPropertySetter : IAuditPropertySetter, ITransientDependency
     protected ICurrentUser CurrentUser { get; }
     protected ICurrentTenant CurrentTenant { get; }
     protected IClock Clock { get; }
-    protected IAuditPropertyOptionScope AuditPropertyOptionScope { get; }
+    protected IAuditPropertyScopeProvider AuditPropertyScopeProvider { get; }
 
     public AuditPropertySetter(
         ICurrentUser currentUser,
         ICurrentTenant currentTenant,
         IClock clock,
-        IAuditPropertyOptionScope auditPropertyOptionScope)
+        IAuditPropertyScopeProvider auditPropertyScopeProvider)
     {
         CurrentUser = currentUser;
         CurrentTenant = currentTenant;
         Clock = clock;
-        AuditPropertyOptionScope = auditPropertyOptionScope;
+        AuditPropertyScopeProvider = auditPropertyScopeProvider;
     }
 
     public virtual void SetCreationProperties(object targetObject)
     {
-        if (AuditPropertyOptionScope.IsEnabled(AuditPropertyTypes.CreationTime))
+        if (AuditPropertyScopeProvider.IsEnabled(AuditPropertyTypes.CreationTime))
         {
             SetCreationTime(targetObject);
         }
 
-        if (AuditPropertyOptionScope.IsEnabled(AuditPropertyTypes.CreatorId))
+        if (AuditPropertyScopeProvider.IsEnabled(AuditPropertyTypes.CreatorId))
         {
             SetCreatorId(targetObject);
         }
@@ -39,12 +39,12 @@ public class AuditPropertySetter : IAuditPropertySetter, ITransientDependency
 
     public virtual void SetModificationProperties(object targetObject)
     {
-        if (AuditPropertyOptionScope.IsEnabled(AuditPropertyTypes.LastModificationTime))
+        if (AuditPropertyScopeProvider.IsEnabled(AuditPropertyTypes.LastModificationTime))
         {
             SetLastModificationTime(targetObject);
         }
 
-        if (AuditPropertyOptionScope.IsEnabled(AuditPropertyTypes.LastModifierId))
+        if (AuditPropertyScopeProvider.IsEnabled(AuditPropertyTypes.LastModifierId))
         {
             SetLastModifierId(targetObject);
         }
@@ -52,12 +52,12 @@ public class AuditPropertySetter : IAuditPropertySetter, ITransientDependency
 
     public virtual void SetDeletionProperties(object targetObject)
     {
-        if (AuditPropertyOptionScope.IsEnabled(AuditPropertyTypes.DeletionTime))
+        if (AuditPropertyScopeProvider.IsEnabled(AuditPropertyTypes.DeletionTime))
         {
             SetDeletionTime(targetObject);
         }
 
-        if (AuditPropertyOptionScope.IsEnabled(AuditPropertyTypes.DeleterId))
+        if (AuditPropertyScopeProvider.IsEnabled(AuditPropertyTypes.DeleterId))
         {
             SetDeleterId(targetObject);
         }

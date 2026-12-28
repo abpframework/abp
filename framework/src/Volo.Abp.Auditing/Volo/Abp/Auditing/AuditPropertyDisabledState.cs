@@ -1,10 +1,10 @@
 namespace Volo.Abp.Auditing;
 
-public class AuditPropertyOptions
+public class AuditPropertyDisabledState
 {
     public AuditPropertyTypes DisabledProperties { get; }
 
-    public AuditPropertyOptions(AuditPropertyTypes disabledProperties)
+    public AuditPropertyDisabledState(AuditPropertyTypes disabledProperties)
     {
         DisabledProperties = disabledProperties;
     }

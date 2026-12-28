@@ -19,12 +19,12 @@ public class AuditPropertySetterTestBase
 
     protected readonly AuditPropertySetter AuditPropertySetter;
 
-    protected readonly IAuditPropertyOptionScope AuditPropertyOptionScope;
+    protected readonly IAuditPropertyScopeProvider AuditPropertyScopeProvider;
 
     public AuditPropertySetterTestBase()
     {
-        AuditPropertyOptionScope = new AuditPropertyOptionScope(
-            new AmbientDataContextAmbientScopeProvider<AuditPropertyOptions>(new AsyncLocalAmbientDataContext())
+        AuditPropertyScopeProvider = new AuditPropertyScopeProvider(
+            new AmbientDataContextAmbientScopeProvider<AuditPropertyDisabledState>(new AsyncLocalAmbientDataContext())
         );
         AuditPropertySetter = CreateAuditPropertySetter();
         TargetObject = new MyAuditedObject();
@@ -46,7 +46,7 @@ public class AuditPropertySetterTestBase
             currentUser,
             currentTenant,
             clock,
-            AuditPropertyOptionScope
+            AuditPropertyScopeProvider
         );
     }
 

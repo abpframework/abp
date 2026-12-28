@@ -22,14 +22,14 @@ public abstract class Auditing_Tests<TStartupModule> : TestAppTestBase<TStartupM
     protected readonly IRepository<Person, Guid> PersonRepository;
     protected readonly IClock Clock;
     protected readonly IDataFilter DataFilter;
-    protected readonly IAuditPropertyOptionScope AuditPropertyOptionScope;
+    protected readonly IAuditPropertyScopeProvider AuditPropertyScopeProvider;
 
     protected Auditing_Tests()
     {
         PersonRepository = GetRequiredService<IRepository<Person, Guid>>();
         Clock = GetRequiredService<IClock>();
         DataFilter = GetRequiredService<IDataFilter>();
-        AuditPropertyOptionScope = GetRequiredService<IAuditPropertyOptionScope>();
+        AuditPropertyScopeProvider = GetRequiredService<IAuditPropertyScopeProvider>();
     }
 
     protected override void AfterAddApplication(IServiceCollection services)
@@ -141,7 +141,7 @@ public abstract class Auditing_Tests<TStartupModule> : TestAppTestBase<TStartupM
 
         await WithUnitOfWorkAsync(async () =>
         {
-            using (AuditPropertyOptionScope.Disable(AuditPropertyTypes.Creation))
+            using (AuditPropertyScopeProvider.Disable(AuditPropertyTypes.Creation))
             {
                 await PersonRepository.InsertAsync(new Person(personId, "Adam", 42) { CreationTime = creationTime });
             }
@@ -154,6 +154,21 @@ public abstract class Auditing_Tests<TStartupModule> : TestAppTestBase<TStartupM
     }
 
     [Fact]
+    public async Task Should_Insert_With_Default_CreationTime_When_Disabled()
+    {
+        var personId = Guid.NewGuid();
+
+        using (AuditPropertyScopeProvider.Disable(AuditPropertyTypes.CreationTime))
+        {
+            await PersonRepository.InsertAsync(new Person(personId, "Adam", 42));
+        }
+
+        var person = await PersonRepository.GetAsync(personId);
+
+        person.CreationTime.ShouldBe(default);
+    }
+
+    [Fact]
     public async Task Should_Not_Set_Modification_Properties_When_Disabled()
     {
         CurrentUserId = Guid.NewGuid();
@@ -161,11 +176,11 @@ public abstract class Auditing_Tests<TStartupModule> : TestAppTestBase<TStartupM
         await WithUnitOfWorkAsync(async () =>
         {
             var douglas = await PersonRepository.GetAsync(TestDataBuilder.UserDouglasId);
-            douglas.Age++;
 
-            using (AuditPropertyOptionScope.Disable())
+            using (AuditPropertyScopeProvider.Disable())
             {
-                await PersonRepository.UpdateAsync(douglas);
+                douglas.Age++;
+                await PersonRepository.UpdateAsync(douglas, autoSave: true);
             }
         });
 
@@ -189,10 +204,13 @@ public abstract class Auditing_Tests<TStartupModule> : TestAppTestBase<TStartupM
     {
         CurrentUserId = Guid.NewGuid();
 
-        using (AuditPropertyOptionScope.Disable(AuditPropertyTypes.Deletion))
+        await WithUnitOfWorkAsync(async () =>
         {
-            await PersonRepository.DeleteAsync(TestDataBuilder.UserDouglasId);
-        }
+            using (AuditPropertyScopeProvider.Disable(AuditPropertyTypes.Deletion))
+            {
+                await PersonRepository.DeleteAsync(TestDataBuilder.UserDouglasId, autoSave: true);
+            }
+        });
 
         using (DataFilter.Disable<ISoftDelete>())
         {
