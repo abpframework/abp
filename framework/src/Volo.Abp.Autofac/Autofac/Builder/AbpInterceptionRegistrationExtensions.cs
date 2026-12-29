@@ -16,8 +16,9 @@ namespace Autofac.Builder;
 /// The class and interface interception of Autofac.Extras.DynamicProxy, generating proxies with
 /// <see cref="ProxyGenerator"/> instead of the single static generator that package keeps for the whole process.
 /// Interceptors are read from the same registration metadata as Autofac's, so <c>InterceptedBy</c> and
-/// <see cref="InterceptAttribute"/> keep working. It follows Autofac.Extras.DynamicProxy 7.1.0, whose metadata keys it
-/// reads; check it again when that package is upgraded.
+/// <see cref="InterceptAttribute"/> keep working. It follows Autofac.Extras.DynamicProxy 9.0.0, whose metadata keys it
+/// reads, but does not supply the default values of optional constructor arguments to class proxies; check it again when
+/// that package is upgraded.
 /// </summary>
 public static class AbpInterceptionRegistrationExtensions
 {

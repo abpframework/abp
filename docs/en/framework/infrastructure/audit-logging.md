@@ -278,6 +278,47 @@ This example will ignore update audit properties and publish entity updated even
 
 > The `UpdateModificationProps` and `PublishEntityEvent` only work for [Entity Framework Core](../data/entity-framework-core). It will not work for [MongoDB](../data/mongodb).
 
+## Disabling Audit Properties for a Scope
+
+ABP automatically sets the [audit properties](../architecture/domain-driven-design/entities.md#base-classes--interfaces-for-audit-properties) of your entities, like `CreationTime`, `CreatorId`, `LastModificationTime` and `LastModifierId`. You may want to skip that in some cases, for example, when you import data from another system or update entities in a background job that should not look like a user interaction.
+
+Inject the `IAuditPropertyScopeProvider` service and use its `Disable` method to create a scope:
+
+````csharp
+public class ProductImporter : ITransientDependency
+{
+    private readonly IRepository<Product, Guid> _productRepository;
+    private readonly IAuditPropertyScopeProvider _auditPropertyScopeProvider;
+
+    public ProductImporter(
+        IRepository<Product, Guid> productRepository,
+        IAuditPropertyScopeProvider auditPropertyScopeProvider)
+    {
+        _productRepository = productRepository;
+        _auditPropertyScopeProvider = auditPropertyScopeProvider;
+    }
+
+    public async Task UpdateStockCountAsync(Product product, int stockCount)
+    {
+        using (_auditPropertyScopeProvider.Disable(AuditPropertyTypes.Modification))
+        {
+            product.StockCount = stockCount;
+            await _productRepository.UpdateAsync(product, autoSave: true);
+        }
+    }
+}
+````
+
+* `Disable` skips the given properties in the scope. It skips all the audit properties if you don't pass a value. `AuditPropertyTypes` is a flags enum, so you can select a single property (e.g. `AuditPropertyTypes.LastModificationTime`), a group (`Creation`, `Modification` or `Deletion`) or a combination of them.
+* `Enable` enables the given properties again inside a `Disable` scope.
+* `IsEnabled` returns `true` if none of the given properties is disabled in the current scope.
+
+Scopes can be nested. Disposing a scope restores the previous state.
+
+ABP doesn't set the skipped properties. So, a new entity is saved with the default `CreationTime` value unless you set it yourself. This feature doesn't affect the `EntityVersion` property and it doesn't disable audit logging.
+
+> If you use [Entity Framework Core](../data/entity-framework-core), change the entity and save the changes inside the scope, by setting `autoSave` to `true` as shown above or calling the [SaveChangesAsync](../architecture/domain-driven-design/unit-of-work.md#savechangesasync) method of the current unit of work. ABP sets the audit properties when EF Core detects or saves the changes, so the scope also affects the other pending changes that are detected or saved inside it.
+
 ## IAuditingStore
 
 `IAuditingStore` is an interface that is used to save the audit log objects (explained below) by the ABP. If you need to save the audit log objects to a custom data store, you can implement the `IAuditingStore` in your own application and replace using the [dependency injection system](../fundamentals/dependency-injection.md).

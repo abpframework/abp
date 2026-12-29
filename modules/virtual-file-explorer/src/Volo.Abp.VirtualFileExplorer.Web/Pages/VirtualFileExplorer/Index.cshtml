@@ -63,7 +63,7 @@
                                     <div class="dropdown action-button">
                                         <ul class="dropdown-menu">
                                             <li>
-                                                <a class="dropdown-item" onclick="showContent('@item.FilePath')">@L["FileContent"]</a>
+                                                <a class="dropdown-item" data-file-path="@item.FilePath" onclick="showContent(this.dataset.filePath)">@L["FileContent"]</a>
                                             </li>
                                         </ul>
                                         <button class="btn btn-primary btn-sm dropdown-toggle" data-bs-toggle="dropdown">

@@ -107,7 +107,6 @@ After a run you have:
 - **It does not judge how pages look.** It compares data, errors and API results. Open your important pages yourself.
 - **It compares only what it can reach.** An endpoint that needs special input, or one that already failed before the upgrade, is not a proof of anything. The report names those endpoints.
 - **It uses your development database.** It applies migrations and adds data. If the settings point to a database on another machine, it asks first. Do not use one you cannot lose.
-- **It makes many AI calls.** With an ABP AI plan, they use your credits.
 - **It does not replace a review.** Read the branch before you merge it, as you would for a colleague.
 
 ## Try it

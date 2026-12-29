@@ -60,7 +60,7 @@ var abp = abp || {};
                         title: l("ResourcePermissionTarget"),
                         data: 'providerName',
                         render: function (data, type, row) {
-                            return '<span class="d-inline-block bg-light rounded-pill px-2 me-1 ms-1 mb-1" data-bs-toggle="tooltip" data-bs-placement="right" data-bs-title="' + row.providerNameDisplayName + '">' + row.providerName + '</span>' + row.providerDisplayName;
+                            return '<span class="d-inline-block bg-light rounded-pill px-2 me-1 ms-1 mb-1" data-bs-toggle="tooltip" data-bs-placement="right" data-bs-title="' + $.fn.dataTable.render.text().display(row.providerNameDisplayName) + '">' + $.fn.dataTable.render.text().display(row.providerName) + '</span>' + $.fn.dataTable.render.text().display(row.providerDisplayName);
                         },
                     },
                     {
@@ -69,7 +69,7 @@ var abp = abp || {};
                         render: function (data, type, row) {
                             var spans = '';
                             for (var i = 0; i < row.permissions.length; i++) {
-                                spans += '<span class="d-inline-block bg-light rounded-pill px-2 me-1 mb-1">' + row.permissions[i].displayName + '</span>';
+                                spans += '<span class="d-inline-block bg-light rounded-pill px-2 me-1 mb-1">' + $.fn.dataTable.render.text().display(row.permissions[i].displayName) + '</span>';
                             }
                             return spans;
                         },

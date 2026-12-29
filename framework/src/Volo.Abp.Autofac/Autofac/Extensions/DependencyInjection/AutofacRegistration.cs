@@ -47,6 +47,21 @@ namespace Autofac.Extensions.DependencyInjection;
 /// </summary>
 public static class AutofacRegistration
 {
+    // Not the key of Autofac.Extensions.DependencyInjection: its handler caches the constructor check by the type of the
+    // constructor finder, so it cannot replace this one for registrations with different custom constructor finders.
+    private const string PopulatedPropertyKey = "Volo.Abp.Autofac.Populated";
+
+    private static readonly IResolveMiddleware WithFromKeyedServicesParameterMiddleware = GetKeyedServiceMiddleware("InstanceWithFromKeyedServicesParameter");
+
+    private static readonly IResolveMiddleware WithoutFromKeyedServicesParameterMiddleware = GetKeyedServiceMiddleware("InstanceWithoutFromKeyedServicesParameter");
+
+    // Shared by every registration so Populate does not allocate a closure and delegate per component.
+    private static readonly EventHandler<IResolvePipelineBuilder> UseWithFromKeyedServicesParameterMiddleware =
+        static (_, pipeline) => pipeline.Use(WithFromKeyedServicesParameterMiddleware, MiddlewareInsertionMode.StartOfPhase);
+
+    private static readonly EventHandler<IResolvePipelineBuilder> UseWithoutFromKeyedServicesParameterMiddleware =
+        static (_, pipeline) => pipeline.Use(WithoutFromKeyedServicesParameterMiddleware, MiddlewareInsertionMode.StartOfPhase);
+
     /// <summary>
     /// Populates the Autofac container builder with the set of registered service descriptors
     /// and makes <see cref="IServiceProvider"/> and <see cref="IServiceScopeFactory"/>
@@ -122,8 +137,13 @@ public static class AutofacRegistration
             .As<IServiceScopeFactory>()
             .SingleInstance();
 
-        // Shims for keyed service compatibility.
-        builder.ComponentRegistryBuilder.Registered += AddFromKeyedServiceParameterMiddleware;
+        // Shims for keyed service compatibility. Child scopes inherit both the
+        // marker and the handler through Properties, so attach it only once.
+        if (!builder.Properties.ContainsKey(PopulatedPropertyKey))
+        {
+            builder.ComponentRegistryBuilder.Registered += AddFromKeyedServiceParameterMiddleware;
+            builder.Properties[PopulatedPropertyKey] = true;
+        }
 
         Register(builder, services, lifetimeScopeTagForSingletons);
     }
@@ -183,21 +203,15 @@ public static class AutofacRegistration
             needFromKeyedServiceParameter = true;
         }
 
-        e.ComponentRegistration.PipelineBuilding += (_, pipeline) =>
-        {
-            var keyedServiceMiddlewareType = typeof(AutofacServiceProvider).Assembly.GetType("Autofac.Extensions.DependencyInjection.KeyedServiceMiddleware");
-            var instanceWithFromKeyedServicesParameter = (IResolveMiddleware)keyedServiceMiddlewareType!.GetProperty("InstanceWithFromKeyedServicesParameter", BindingFlags.Public | BindingFlags.Static)!.GetValue(null, null)!;
-            var instanceWithoutFromKeyedServicesParameter = (IResolveMiddleware)keyedServiceMiddlewareType!.GetProperty("InstanceWithoutFromKeyedServicesParameter", BindingFlags.Public | BindingFlags.Static)!.GetValue(null, null)!;
+        e.ComponentRegistration.PipelineBuilding += needFromKeyedServiceParameter
+            ? UseWithFromKeyedServicesParameterMiddleware
+            : UseWithoutFromKeyedServicesParameterMiddleware;
+    }
 
-            if (needFromKeyedServiceParameter)
-            {
-                pipeline.Use(instanceWithFromKeyedServicesParameter, MiddlewareInsertionMode.StartOfPhase);
-            }
-            else
-            {
-                pipeline.Use(instanceWithoutFromKeyedServicesParameter, MiddlewareInsertionMode.StartOfPhase);
-            }
-        };
+    private static IResolveMiddleware GetKeyedServiceMiddleware(string propertyName)
+    {
+        var keyedServiceMiddlewareType = typeof(AutofacServiceProvider).Assembly.GetType("Autofac.Extensions.DependencyInjection.KeyedServiceMiddleware");
+        return (IResolveMiddleware)keyedServiceMiddlewareType!.GetProperty(propertyName, BindingFlags.Public | BindingFlags.Static)!.GetValue(null, null)!;
     }
 
     /// <summary>
