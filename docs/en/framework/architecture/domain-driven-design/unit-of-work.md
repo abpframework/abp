@@ -47,7 +47,7 @@ A method returning `IAsyncEnumerable<T>` does its work when the returned sequenc
 
 While the section above explains the UOW as it is database transaction, actually a UOW doesn't have to be transactional. By default;
 
-* **HTTP GET** and **HTTP QUERY** requests don't start a transactional UOW. They still start a UOW, but **don't create a database transaction**.
+* **HTTP GET**, **HTTP HEAD** and **HTTP QUERY** requests don't start a transactional UOW. They still start a UOW, but **don't create a database transaction**.
 * All other HTTP request types start a UOW with a database transaction, if database level transactions are supported by the underlying database provider.
 
 This is because they are safe HTTP methods that don't (and shouldn't) make any change in the database. You can change this behavior using the options explained below.
@@ -349,7 +349,7 @@ If your intent is just to save the changes after creating/updating/deleting an e
 
 * `OnCompleted` method gets a callback action which is called when the unit of work successfully completed (where you can be sure that all changes are saved).
 * `Failed` and `Disposed` events can be used to be notified if the UOW fails or when it is disposed.
-* `Complete` and `Rollback` methods are used to complete (commit) or roll backs the current UOW, which are normally used internally by the ABP but can be used if you manually start a transaction using the `IUnitOfWorkManager.Begin` method.
+* `Complete` and `Rollback` methods are used to complete (commit) or roll backs the current UOW, which are normally used internally by the ABP but can be used if you manually start a transaction using the `IUnitOfWorkManager.Begin` method. `RollbackAsync` runs even if the current request is canceled. Pass a `CancellationToken` if you want to be able to cancel it.
 * `Options` can be used to get options that was used while starting the UOW.
 * `Items` dictionary can be used to store and get arbitrary objects inside the same unit of work, which can be a point to implement custom logics.
 

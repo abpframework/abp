@@ -9,4 +9,6 @@ public class TestUnitOfWorkConfig : ISingletonDependency
     public bool ThrowExceptionOnComplete { get; set; }
 
     public bool? UowCompletedAfterResponseFlush { get; set; }
+
+    public bool? RollbackTokenCanceled { get; set; }
 }

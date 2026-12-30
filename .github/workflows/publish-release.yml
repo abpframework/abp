@@ -8,33 +8,34 @@ on:
         required: true
       prerelease:
         description: 'Pre-release?'     
-        required: true
+        type: boolean
+        default: false
       branchName:
         description: 'Branch Name'     
         required: true
+
+permissions:
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v2
+        uses: actions/checkout@v4
         with:
           ref: ${{ github.event.inputs.branchName }}
 
       - name: Create Release
-        id: create_release
-        uses: actions/create-release@v1
         env:
-          GITHUB_TOKEN: ${{ secrets.RELEASE_TOKEN }}
-        with:
-          tag_name: ${{ github.event.inputs.tag_name }}
-          release_name: ${{ github.event.inputs.tag_name }}
-          draft: false
-          prerelease: ${{ github.event.inputs.prerelease }}
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+          TAG_NAME: ${{ github.event.inputs.tag_name }}
+          BRANCH_NAME: ${{ github.event.inputs.branchName }}
+          PRERELEASE: ${{ github.event.inputs.prerelease }}
+        run: gh release create "$TAG_NAME" --target "$BRANCH_NAME" --title "$TAG_NAME" --notes "" --prerelease="$PRERELEASE"
 
       - name: Checkout code at tag
-        uses: actions/checkout@v2
+        uses: actions/checkout@v4
         with:
           ref: ${{ github.event.inputs.tag_name }}
 

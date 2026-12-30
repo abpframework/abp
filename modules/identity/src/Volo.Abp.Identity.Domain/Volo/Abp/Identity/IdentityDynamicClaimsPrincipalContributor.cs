@@ -28,10 +28,10 @@ public class IdentityDynamicClaimsPrincipalContributor : AbpDynamicClaimsPrincip
         }
         catch (EntityNotFoundException e)
         {
-            // In case if user not found, We force to clear the claims principal.
+            // In case if user not found or not active, We force to clear the claims principal.
             context.ClaimsPrincipal = new ClaimsPrincipal(new ClaimsIdentity());
             var logger = context.GetRequiredService<ILogger<IdentityDynamicClaimsPrincipalContributor>>();
-            logger.LogWarning(e, $"User not found: {userId.Value}");
+            logger.LogWarning(e, $"User not found or not active: {userId.Value}");
             return;
         }
 

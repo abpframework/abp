@@ -7,6 +7,16 @@
 
 # Package Version Changes
 
+## 11.1.0-rc.1
+
+| Package | Old Version | New Version | PR |
+|---------|-------------|-------------|-----|
+| Autofac | 9.1.0 | 10.0.0 | #26741 |
+| Autofac.Extensions.DependencyInjection | 11.0.0 | 12.0.0 | #26741 |
+| Autofac.Extras.DynamicProxy | 7.1.0 | 9.0.0 | #26741 |
+| Microsoft.Extensions.DependencyInjection | 11.0.0 | 11.0.1 | #26741 |
+| Microsoft.Extensions.DependencyInjection.Abstractions | 11.0.0 | 11.0.1 | #26741 |
+
 ## 11.0.2
 
 > This version has not been released yet.
@@ -23,6 +33,7 @@
 | OpenIddict.Server.AspNetCore | 7.10.0 | 7.10.1 | #26595 |
 | OpenIddict.Validation.AspNetCore | 7.10.0 | 7.10.1 | #26595 |
 | OpenIddict.Validation.ServerIntegration | 7.10.0 | 7.10.1 | #26595 |
+| Oracle.EntityFrameworkCore | 10.23.26301 | 11.23.26400 | #26758 |
 | System.Security.Cryptography.Pkcs | 11.0.0 | 11.0.1 | #26672 |
 | System.Security.Cryptography.Xml | 11.0.0 | 11.0.1 | #26672 |
 | System.Text.Encodings.Web | 11.0.0 | 11.0.1 | #26672 |
@@ -32,7 +43,15 @@
 
 | Package | Version | PR |
 |---------|---------|-----|
+| Microsoft.AspNetCore.SignalR.Client | 11.0.0 | #26726 |
 | Microsoft.Bcl.Cryptography | 11.0.1 | #26672 |
+| Microting.EntityFrameworkCore.MySql | 11.0.0 | #26758 |
+
+**Removed:**
+
+| Package | Version | PR |
+|---------|---------|-----|
+| Pomelo.EntityFrameworkCore.MySql | 9.0.0 | #26758 |
 
 ## 11.1.0
 

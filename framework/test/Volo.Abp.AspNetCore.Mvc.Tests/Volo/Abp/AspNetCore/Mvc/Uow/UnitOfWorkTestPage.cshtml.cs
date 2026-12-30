@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using System.Threading;
+using Microsoft.AspNetCore.Mvc;
 using Shouldly;
 using Volo.Abp.AspNetCore.Mvc.UI.RazorPages;
 using Volo.Abp.Uow;
@@ -46,6 +47,23 @@ public class UnitOfWorkTestPage : AbpPageModel
         CurrentUnitOfWork.Options.IsTransactional.ShouldBeTrue();
 
         throw new UserFriendlyException("This is a sample exception!");
+    }
+
+    [UnitOfWork(isTransactional: true)]
+    public ObjectResult OnGetExceptionAfterRequestAborted()
+    {
+        HttpContext.RequestAborted = new CancellationToken(canceled: true);
+
+        throw new UserFriendlyException("This is a sample exception!");
+    }
+
+    [UnitOfWork(isTransactional: true)]
+    public ObjectResult OnGetRequestAborted()
+    {
+        HttpContext.RequestAborted = new CancellationToken(canceled: true);
+
+        //Prevent rendering of pages.
+        return new ObjectResult("");
     }
 
     public ObjectResult OnGetExceptionOnComplete()

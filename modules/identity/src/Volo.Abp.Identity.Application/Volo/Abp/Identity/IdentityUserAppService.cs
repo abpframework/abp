@@ -18,6 +18,32 @@ namespace Volo.Abp.Identity;
 
 public class IdentityUserAppService : IdentityAppServiceBase, IIdentityUserAppService
 {
+    private static readonly string[] SortingFields =
+    {
+        nameof(IdentityUser.Id),
+        nameof(IdentityUser.TenantId),
+        nameof(IdentityUser.UserName),
+        nameof(IdentityUser.NormalizedUserName),
+        nameof(IdentityUser.Name),
+        nameof(IdentityUser.Surname),
+        nameof(IdentityUser.Email),
+        nameof(IdentityUser.NormalizedEmail),
+        nameof(IdentityUser.EmailConfirmed),
+        nameof(IdentityUser.PhoneNumber),
+        nameof(IdentityUser.PhoneNumberConfirmed),
+        nameof(IdentityUser.IsActive),
+        nameof(IdentityUser.LockoutEnabled),
+        nameof(IdentityUser.LockoutEnd),
+        nameof(IdentityUser.AccessFailedCount),
+        nameof(IdentityUser.LastPasswordChangeTime),
+        nameof(IdentityUser.ConcurrencyStamp),
+        nameof(IdentityUser.EntityVersion),
+        nameof(IdentityUser.CreationTime),
+        nameof(IdentityUser.CreatorId),
+        nameof(IdentityUser.LastModificationTime),
+        nameof(IdentityUser.LastModifierId)
+    };
+
     protected IdentityUserManager UserManager { get; }
     protected IIdentityUserRepository UserRepository { get; }
     protected IIdentityRoleRepository RoleRepository { get; }
@@ -55,6 +81,8 @@ public class IdentityUserAppService : IdentityAppServiceBase, IIdentityUserAppSe
     [Authorize(IdentityPermissions.Users.Default)]
     public virtual async Task<PagedResultDto<IdentityUserDto>> GetListAsync(GetIdentityUsersInput input)
     {
+        CheckSorting(input.Sorting, SortingFields);
+
         var count = await UserRepository.GetCountAsync(input.Filter);
         var list = await UserRepository.GetListAsync(input.Sorting, input.MaxResultCount, input.SkipCount, input.Filter);
 

@@ -66,6 +66,8 @@ public override void OnApplicationInitialization(
 
 The `DynamicClaims` middleware will use `IAbpClaimsPrincipalFactory` to dynamically generate claims for the current user(`HttpContext.User`) in each request.
 
+If the user is deleted or deactivated, the claims principal is cleared and the request continues as an anonymous request.
+
 There are three pre-built implementations of `IAbpDynamicClaimsPrincipalContributor` for different scenarios:
 
 * `IdentityDynamicClaimsPrincipalContributor`: Provided by the [Identity module](../../modules/identity.md) and generates and overrides the actual dynamic claims, and writes to the distributed cache. Typically works in the authentication server in a distributed system.

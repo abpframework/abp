@@ -3,7 +3,9 @@ using System.Net;
 using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
 using Shouldly;
+using Volo.Abp.AspNetCore.Uow;
 using Volo.Abp.Http;
 using Volo.Abp.Json;
 using Volo.Abp.Uow;
@@ -24,6 +26,29 @@ public class UnitOfWorkPageFilter_Exception_Rollback_Tests : AspNetCoreMvcTestBa
         var result = await GetResponseAsObjectAsync<RemoteServiceErrorResponse>("/Uow/UnitOfWorkTestPage?handler=HandledException", HttpStatusCode.Forbidden);
         result.Error.ShouldNotBeNull();
         result.Error.Message.ShouldBe("This is a sample exception!");
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Should_Not_Rollback_With_The_Canceled_Token_Of_An_Aborted_Request(bool useMiddleware)
+    {
+        if (!useMiddleware)
+        {
+            ServiceProvider.GetRequiredService<IOptions<AbpAspNetCoreUnitOfWorkOptions>>().Value.IgnoredUrls.Add("/Uow/UnitOfWorkTestPage");
+        }
+
+        await Client.GetAsync("/Uow/UnitOfWorkTestPage?handler=ExceptionAfterRequestAborted");
+
+        ServiceProvider.GetRequiredService<TestUnitOfWorkConfig>().RollbackTokenCanceled.ShouldBe(false);
+    }
+
+    [Fact]
+    public async Task Should_Not_Rollback_With_The_Canceled_Token_When_Saving_Changes_Is_Canceled()
+    {
+        await Client.GetAsync("/Uow/UnitOfWorkTestPage?handler=RequestAborted");
+
+        ServiceProvider.GetRequiredService<TestUnitOfWorkConfig>().RollbackTokenCanceled.ShouldBe(false);
     }
 
     [Fact]

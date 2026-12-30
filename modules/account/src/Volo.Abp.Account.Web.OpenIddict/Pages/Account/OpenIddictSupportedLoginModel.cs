@@ -36,7 +36,7 @@ public class OpenIddictSupportedLoginModel : LoginModel
     {
         LoginInput = new LoginInputModel();
 
-        var request = await OpenIddictRequestHelper.GetFromReturnUrlAsync(ReturnUrl);
+        var request = await OpenIddictRequestHelper.GetFromAuthorizationReturnUrlAsync(ReturnUrl, HttpContext);
         if (request?.ClientId != null)
         {
             // TODO: Find a proper cancel way.
@@ -46,9 +46,9 @@ public class OpenIddictSupportedLoginModel : LoginModel
 
             //TODO: Reference AspNetCore MultiTenancy module and use options to get the tenant key!
             var tenant = request.GetParameter(TenantResolverConsts.DefaultTenantKey)?.ToString();
-            if (!string.IsNullOrEmpty(tenant))
+            if (Guid.TryParse(tenant, out var tenantId))
             {
-                CurrentTenant.Change(Guid.Parse(tenant));
+                CurrentTenant.Change(tenantId);
                 Response.Cookies.Append(TenantResolverConsts.DefaultTenantKey, tenant);
             }
         }
@@ -60,7 +60,7 @@ public class OpenIddictSupportedLoginModel : LoginModel
     {
         if (action == "Cancel")
         {
-            var request = await OpenIddictRequestHelper.GetFromReturnUrlAsync(ReturnUrl);
+            var request = await OpenIddictRequestHelper.GetFromAuthorizationReturnUrlAsync(ReturnUrl, HttpContext);
 
             var transaction = HttpContext.GetOpenIddictServerTransaction();
             if (request?.ClientId != null && transaction != null)

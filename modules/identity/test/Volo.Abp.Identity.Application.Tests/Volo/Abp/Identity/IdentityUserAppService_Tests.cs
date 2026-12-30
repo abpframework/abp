@@ -8,6 +8,7 @@ using Volo.Abp.Data;
 using Volo.Abp.PermissionManagement;
 using Volo.Abp.PermissionManagement.Identity;
 using Volo.Abp.Security.Claims;
+using Volo.Abp.Validation;
 using Xunit;
 
 namespace Volo.Abp.Identity;
@@ -49,6 +50,34 @@ public class IdentityUserAppService_Tests : AbpIdentityApplicationTestBase
         result.Email.ShouldBe(johnNash.Email);
         result.LockoutEnabled.ShouldBe(johnNash.LockoutEnabled);
         result.PhoneNumber.ShouldBe(johnNash.PhoneNumber);
+    }
+
+    [Theory]
+    [InlineData("PasswordHash")]
+    [InlineData("passwordhash desc")]
+    [InlineData("SecurityStamp")]
+    [InlineData("Tokens.Count")]
+    [InlineData("UserName, PasswordHash desc")]
+    [InlineData("UserName desc desc")]
+    public async Task GetListAsync_And_SearchAsync_Should_Reject_Sorting_By_Fields_Absent_From_The_Response(string sorting)
+    {
+        await Should.ThrowAsync<AbpValidationException>(() =>
+            _userAppService.GetListAsync(new GetIdentityUsersInput { Sorting = sorting }));
+
+        await Should.ThrowAsync<AbpValidationException>(() =>
+            GetRequiredService<IIdentityUserLookupAppService>().SearchAsync(new UserLookupSearchInputDto { Sorting = sorting }));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("userName asc")]
+    [InlineData("email DESC, creationTime descending")]
+    [InlineData("phoneNumber,name , Surname desc")]
+    public async Task GetListAsync_And_SearchAsync_Should_Accept_Sorting_By_Returned_Fields(string sorting)
+    {
+        (await _userAppService.GetListAsync(new GetIdentityUsersInput { Sorting = sorting })).Items.ShouldNotBeEmpty();
+        (await GetRequiredService<IIdentityUserLookupAppService>().SearchAsync(new UserLookupSearchInputDto { Sorting = sorting })).Items.ShouldNotBeEmpty();
     }
 
     [Fact]

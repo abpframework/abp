@@ -165,6 +165,12 @@ var abp = abp || {};
             }
         },
 
+        getLoginUrl: function () {
+            return abp.appPath + 'Account/Login' +
+                '?returnUrl=' + encodeURIComponent(location.pathname + location.search) +
+                '&returnUrlHash=' + encodeURIComponent(location.hash);
+        },
+
         handleTargetUrl: function (targetUrl) {
             if (!targetUrl) {
                 location.href = abp.appPath;
@@ -178,7 +184,7 @@ var abp = abp || {};
                 case 401:
                     abp.ajax.handleUnAuthorizedRequest(
                         abp.ajax.showError(abp.ajax.defaultError401),
-                        abp.appPath
+                        abp.ajax.getLoginUrl()
                     );
                     break;
                 case 403:
@@ -222,6 +228,10 @@ var abp = abp || {};
         },
 
         handleUnAuthorizedRequest: function (messagePromise, targetUrl) {
+            if (targetUrl === undefined) {
+                targetUrl = abp.ajax.getLoginUrl();
+            }
+
             if (messagePromise) {
                 messagePromise.done(function () {
                     abp.ajax.handleTargetUrl(targetUrl);

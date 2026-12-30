@@ -330,7 +330,7 @@ There are a lot of auditing interfaces, so you can implement the one that you ne
   * `DeletionTime` 
   * `DeleterId`
 
-Once you implement any of the interfaces, or derive from a class defined in the next section, ABP automatically manages these properties wherever possible.
+Once you implement any of the interfaces, or derive from a class defined in the next section, ABP automatically manages these properties wherever possible. See the [audit logging document](../../infrastructure/audit-logging.md#disabling-audit-properties-for-a-scope) if you need to disable that temporarily.
 
 > Implementing `ISoftDelete`, `IDeletionAuditedObject` or `IFullAuditedObject` makes your entity **soft-delete**. See the [data filtering document](../../infrastructure/data-filtering.md) to learn about the soft-delete pattern.
 

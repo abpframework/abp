@@ -76,18 +76,16 @@ jobs:
             console.log(`\nFound ${changedMdFiles.length} added/modified markdown files in docs/en/:`);
             changedMdFiles.forEach(file => console.log(`  - ${file}`));
             
-            // Write to environment file for next steps
-            const fs = require('fs');
-            fs.writeFileSync(process.env.GITHUB_OUTPUT, 
-              `any_changed=${changedMdFiles.length > 0 ? 'true' : 'false'}\n` +
-              `all_changed_files=${changedMdFiles.join(' ')}\n`,
-              { flag: 'a' }
-            );
+            // The files are separated by new lines
+            core.setOutput('any_changed', changedMdFiles.length > 0 ? 'true' : 'false');
+            core.setOutput('all_changed_files', changedMdFiles.join('\n'));
             
             return changedMdFiles;
 
       - name: Create new branch for SEO updates
         if: steps.changed-files.outputs.any_changed == 'true'
+        env:
+          CHANGED_FILES: ${{ steps.changed-files.outputs.all_changed_files }}
         run: |
           git config --local user.email "github-actions[bot]@users.noreply.github.com"
           git config --local user.name "github-actions[bot]"
@@ -100,13 +98,13 @@ jobs:
           echo "✅ Created branch: $BRANCH_NAME"
           echo ""
           echo "📝 Files to process for SEO descriptions:"
-          for file in ${{ steps.changed-files.outputs.all_changed_files }}; do
+          while IFS= read -r file; do
             if [ -f "$file" ]; then
               echo "  ✓ $file"
             else
               echo "  ✗ $file (not found)"
             fi
-          done
+          done <<< "$CHANGED_FILES"
 
       - name: Process changed files and add SEO descriptions
         if: steps.changed-files.outputs.any_changed == 'true'

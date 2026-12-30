@@ -81,6 +81,7 @@ Here is the list of all available commands before explaining their details:
 - [generate-jwks](../cli#generate-jwks): Generates an RSA key pair (JWKS public key + PEM private key) for OpenIddict `private_key_jwt` client authentication.
 - [mcp](../cli#mcp): Runs a local MCP bridge to the ABP.IO MCP service, so AI coding assistants can search the ABP documentation, articles, support questions and source code.
 - [test](../cli#test): Runs the ABP Studio UI/UX Test or Security Test of a solution, or sets a GitHub repository up to run them on CI.
+- [modernize](../cli#modernize): Upgrades a solution to a newer ABP version, or switches its database provider, with the AI agent of ABP Studio.
 
 ### help
 
@@ -1434,6 +1435,8 @@ Options of `ui-ux` and `security`:
 - `--start`: Starts the solution's default run profile (containers, tasks, build and applications) before the test, and stops it afterwards.
 - `--profile`: The run profile `--start` uses.
 - `--changed-since`: Reviews only the code changed since a git ref (`origin/main`), a date (`2026-11-01`) or a time span (`7d`, `2w`).
+- `--page`: Tests one page instead of the whole application, as `[Name=]<path>` (such as `Web=/Orders`) or a full address. Default: the inputs file's `page`.
+- `--page-files`: With `--page`, the page's source files, comma-separated and relative to the solution folder. Default: found by the AI.
 - `--model`: The model to test with.
 - `--output`: The report folder. Default: `TestResults/ui-ux` or `TestResults/security`.
 - `--fail-on`: Which findings fail the test. `ui-ux`: `defect` (default), `confirmed`, `high` or `none`. `security`: `high` (default), `any`, `confirmed` or `none`.
@@ -1447,7 +1450,9 @@ Options of `init-ci`:
 - `--force`: Replaces an existing workflow file.
 - `--show-token`: Prints the CI token when the GitHub CLI (`gh`) is not installed, so you can add the secret yourself.
 
-Exit codes of `ui-ux` and `security`: `0` passed, `1` findings past `--fail-on`, `2` error, `3` the AI stopped the test, `4` the AI cannot be used.
+Exit codes of `ui-ux` and `security`: `0` passed, `1` findings past `--fail-on`, `2` error, `3` the test stopped before the end (the AI stopped it, or Ctrl+C), `4` the AI cannot be used.
+
+Ctrl+C stops the test and writes the reports of what it found until then; a second Ctrl+C ends it at once, without reports.
 
 Examples:
 
@@ -1456,10 +1461,72 @@ abp test ui-ux --mode both --start
 abp test security --url Web=https://localhost:44302 --fail-on confirmed
 abp test security --mode codebase --changed-since origin/main
 abp test ui-ux --mode codebase --changed-since 7d
+abp test security --url Web=https://localhost:44302 --page Web=/Orders
 abp test init-ci
 ```
 
 See [Running the AI Tests from the CLI and on CI](../studio/ai-testing-on-ci.md) for the details, the reports and the GitHub Actions workflow.
+
+### modernize
+
+Upgrades a solution to a newer ABP version, or switches its database provider, without the ABP Studio UI. It does the same as the [ABP Upgrade](../studio/abp-upgrade.md) and [Database Provider Switch](../studio/database-provider-switch.md) pages of ABP Studio.
+
+> `run`, `assess` and `smoke` need the ABP Studio agent server: `dotnet tool install -g Volo.Abp.Studio.AgentServer`. `run` uses AI, and `assess` uses it to write the checks that are missing, so sign in with `abp login` first.
+
+Usage:
+
+```bash
+abp modernize run [options]
+abp modernize assess [options]
+abp modernize verify [options]
+abp modernize smoke [options]
+```
+
+- `run`: Does the whole change with the AI agent on a new Git branch, and checks the result. The solution must be in a Git repository without uncommitted changes, and its applications must be stopped.
+- `assess`: Before the change, lists what it requires in the solution. It does not change the code.
+- `verify`: After the change, lists what is still left. It does not use AI.
+- `smoke`: Signs in and opens the solution's pages in a headless browser, before and after an ABP upgrade, and reports the pages that broke.
+
+Common options:
+
+- `--solution` or `-s`: The `.abpsln` file or the solution folder. Default: the current folder.
+- `--change`: `abp-version` (default) or `db-provider`.
+- `--to` or `-t`: The ABP version, or the database provider, to move to. Default for an ABP upgrade: the latest released version. Required for a database provider switch: `sqlserver`, `postgresql`, `mysql`, `mariadb`, `oracle`, `sqlite`, `mongodb`, `firebird`, `db2`, `informix`, `spanner`, `ydb`, or a Devart driver (`oracle-devart`, `postgresql-devart`, `mysql-devart`, `sqlite-devart`, `db2-devart`); a solution without ABP can also move to `cosmos`.
+- `--from`: The version or the provider before the change. Default: the one the solution uses. `verify` takes `--from` and `--to` from the last `assess` or `run`.
+- `--output` or `-o`: The report folder. Default: `TestResults/abp-upgrade` or `TestResults/db-switch`.
+- `--model`: The AI model to work with (`run` and `assess`).
+
+Options of `run`:
+
+- `--start`: Starts the applications to compare the pages and the API before and after the change.
+- `--rounds`: The maximum number of rounds. Default: `10`.
+- `--agent-timeout`: The maximum minutes of one agent session. Default: `90`.
+- `--resume`: Goes on with a run that was stopped or cut off.
+- `--allow-remote-database`: Runs although the development settings point to a database that is not on this machine. The run changes that database.
+- `--init-git`: Creates a Git repository for a solution that is not in one, without asking.
+- `--no-runtime-install`: Does not install a missing .NET runtime.
+- `--license-key`: Asks for the license key of a Devart driver without showing it. You can set the `Devart__LicenseKey` environment variable instead. Do not write the key in the command.
+
+Options of `assess`, `verify` and `smoke`:
+
+- `--fail-on`: What fails the command: `open` (default), `any` or `none`.
+- `--no-ai`: Only for `assess`: does not write the checks of the documents that have none yet.
+- `--start`: Only for `smoke`: starts the applications first. Otherwise they must be running.
+- `--phase`: Only for `smoke`: `before` or `after` the upgrade. Default: found from the solution's version.
+- `--base-url`: Only for `smoke`: the addresses of the applications, as `Name=url[,Name=url]`.
+- `--headed`: Only for `smoke`: shows the browser.
+
+Exit codes: `0` nothing left (for `run`: the solution is healthy), `1` items or problems left, `2` error.
+
+Examples:
+
+```bash
+abp modernize run --to 11.0.1 --start
+abp modernize run --resume
+abp modernize assess --to 11.0.1
+abp modernize verify --fail-on any
+abp modernize run --change db-provider --to postgresql --start
+```
 
 ## See Also
 

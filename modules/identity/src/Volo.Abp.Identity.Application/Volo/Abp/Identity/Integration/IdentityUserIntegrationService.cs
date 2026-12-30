@@ -9,6 +9,23 @@ namespace Volo.Abp.Identity.Integration;
 
 public class IdentityUserIntegrationService : IdentityAppServiceBase, IIdentityUserIntegrationService
 {
+    private static readonly string[] SortingFields =
+    {
+        nameof(IdentityUser.Id),
+        nameof(IdentityUser.TenantId),
+        nameof(IdentityUser.UserName),
+        nameof(IdentityUser.NormalizedUserName),
+        nameof(IdentityUser.Name),
+        nameof(IdentityUser.Surname),
+        nameof(IdentityUser.Email),
+        nameof(IdentityUser.NormalizedEmail),
+        nameof(IdentityUser.EmailConfirmed),
+        nameof(IdentityUser.PhoneNumber),
+        nameof(IdentityUser.PhoneNumberConfirmed),
+        nameof(IdentityUser.IsActive),
+        nameof(IdentityUser.CreationTime)
+    };
+
     protected IUserRoleFinder UserRoleFinder { get; }
     protected IdentityUserRepositoryExternalUserLookupServiceProvider UserLookupServiceProvider { get; }
     protected IIdentityUserRepository UserRepository { get; }
@@ -55,6 +72,8 @@ public class IdentityUserIntegrationService : IdentityAppServiceBase, IIdentityU
 
     public virtual async Task<ListResultDto<UserData>> SearchAsync(UserLookupSearchInputDto input)
     {
+        CheckSorting(input.Sorting, SortingFields);
+
         var users = await UserLookupServiceProvider.SearchAsync(
             input.Sorting,
             input.Filter,

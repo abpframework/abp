@@ -5,6 +5,7 @@ using Shouldly;
 using Volo.Abp.Caching;
 using Volo.Abp.MultiTenancy;
 using Volo.Abp.Uow;
+using Volo.Abp.Validation;
 using Xunit;
 
 namespace Volo.Abp.TenantManagement;
@@ -52,6 +53,23 @@ public class TenantAppService_Tests : AbpTenantManagementApplicationTestBase
         result.TotalCount.ShouldBeGreaterThan(0);
         result.Items.ShouldNotContain(t => t.Name == "acme");
         result.Items.ShouldContain(t => t.Name == "volosoft");
+    }
+
+    [Theory]
+    [InlineData("ConnectionStrings.Count")]
+    [InlineData("name, connectionStrings.Count desc")]
+    public async Task GetListAsync_Should_Reject_Sorting_By_Connection_Strings(string sorting)
+    {
+        await Should.ThrowAsync<AbpValidationException>(() =>
+            _tenantAppService.GetListAsync(new GetTenantsInput { Sorting = sorting }));
+    }
+
+    [Theory]
+    [InlineData("name asc")]
+    [InlineData("creationTime desc, Name")]
+    public async Task GetListAsync_Should_Accept_Sorting_By_Tenant_Fields(string sorting)
+    {
+        (await _tenantAppService.GetListAsync(new GetTenantsInput { Sorting = sorting })).Items.ShouldNotBeEmpty();
     }
 
     [Fact]

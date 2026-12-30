@@ -28,6 +28,14 @@ public class UnitOfWorkMiddleware_Tests : AspNetCoreMvcTestBase
     }
 
     [Fact]
+    public async Task Head_Actions_Should_Not_Be_Transactional()
+    {
+        using var requestMessage = new HttpRequestMessage(HttpMethod.Head, "/api/unitofwork-test/ActionRequiresUow");
+        var result = await Client.SendAsync(requestMessage);
+        result.IsSuccessStatusCode.ShouldBeTrue();
+    }
+
+    [Fact]
     public async Task Query_Actions_Should_Not_Be_Transactional()
     {
         using var requestMessage = new HttpRequestMessage(new HttpMethod("QUERY"), "/api/unitofwork-test/ActionRequiresUowQuery");

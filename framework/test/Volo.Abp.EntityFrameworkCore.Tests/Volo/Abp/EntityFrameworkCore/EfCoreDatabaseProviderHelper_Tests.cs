@@ -1,3 +1,4 @@
+using System;
 using Microsoft.EntityFrameworkCore;
 using Shouldly;
 using Xunit;
@@ -27,10 +28,12 @@ public class EfCoreDatabaseProviderHelper_Tests
     }
 
     [Fact]
-    public void Should_Detect_MySql_Pomelo_From_Assembly_Name()
+    public void Should_Detect_MySql_Microting_From_Real_Assembly()
     {
-        var providerName = typeof(Microsoft.EntityFrameworkCore.MySqlDbContextOptionsBuilderExtensions).Assembly.GetName().Name;
-        EfCoreDatabaseProviderHelper.GetDatabaseProviderOrNull(providerName)
+        var builder = new DbContextOptionsBuilder<EmptyDbContext>();
+        Microsoft.EntityFrameworkCore.MySqlDbContextOptionsBuilderExtensions.UseMySql(builder, "Server=localhost;Database=test", new MySqlServerVersion(new Version(8, 4, 6)));
+        using var context = new EmptyDbContext(builder.Options);
+        EfCoreDatabaseProviderHelper.GetDatabaseProviderOrNull(context.Database.ProviderName)
             .ShouldBe(EfCoreDatabaseProvider.MySql);
     }
 
@@ -44,7 +47,7 @@ public class EfCoreDatabaseProviderHelper_Tests
             .ShouldBe(EfCoreDatabaseProvider.MySql);
     }
 
-    [Fact(Skip = "Oracle.EntityFrameworkCore has no EF Core 11 build yet; UseOracle throws MissingMethodException. Remove the skip once the provider ships.")]
+    [Fact]
     public void Should_Detect_Oracle_From_Real_Assembly()
     {
         var builder = new DbContextOptionsBuilder<EmptyDbContext>();

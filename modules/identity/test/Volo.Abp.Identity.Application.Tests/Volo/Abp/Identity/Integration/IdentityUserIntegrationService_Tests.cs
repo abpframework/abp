@@ -3,6 +3,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Identity;
 using Shouldly;
+using Volo.Abp.Validation;
 using Xunit;
 
 namespace Volo.Abp.Identity.Integration;
@@ -94,5 +95,15 @@ public class IdentityUserIntegrationService_Tests : AbpIdentityApplicationTestBa
 
         result.Items.Count.ShouldBeGreaterThanOrEqualTo(1);
         result.Items.ShouldContain(u => u.UserName == "neo");
+    }
+
+    [Fact]
+    public async Task Search_With_Sorting()
+    {
+        var result = await _identityUserIntegrationService.SearchAsync(new UserLookupSearchInputDto { Sorting = "userName desc" });
+        result.Items.Select(x => x.UserName).ShouldBe(result.Items.Select(x => x.UserName).OrderByDescending(x => x, StringComparer.Ordinal));
+
+        await Should.ThrowAsync<AbpValidationException>(() => _identityUserIntegrationService.SearchAsync(new UserLookupSearchInputDto { Sorting = "PasswordHash" }));
+        await Should.ThrowAsync<AbpValidationException>(() => _identityUserIntegrationService.SearchAsync(new UserLookupSearchInputDto { Sorting = "UserName, SecurityStamp desc" }));
     }
 }

@@ -28,6 +28,29 @@ public class UnitOfWorkMiddleware_Exception_Rollback_Tests : AspNetCoreMvcTestBa
         result.Error.Message.ShouldBe("This is a sample exception!");
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Should_Not_Rollback_With_The_Canceled_Token_Of_An_Aborted_Request(bool useMiddleware)
+    {
+        if (!useMiddleware)
+        {
+            ServiceProvider.GetRequiredService<IOptions<AbpAspNetCoreUnitOfWorkOptions>>().Value.IgnoredUrls.Add("/api/unitofwork-test/ExceptionAfterRequestAborted");
+        }
+
+        await Client.GetAsync("/api/unitofwork-test/ExceptionAfterRequestAborted");
+
+        ServiceProvider.GetRequiredService<TestUnitOfWorkConfig>().RollbackTokenCanceled.ShouldBe(false);
+    }
+
+    [Fact]
+    public async Task Should_Not_Rollback_With_The_Canceled_Token_When_Saving_Changes_Is_Canceled()
+    {
+        await Client.GetAsync("/api/unitofwork-test/RequestAborted");
+
+        ServiceProvider.GetRequiredService<TestUnitOfWorkConfig>().RollbackTokenCanceled.ShouldBe(false);
+    }
+
     [Fact]
     public async Task Should_Gracefully_Handle_Exceptions_On_Complete()
     {

@@ -234,6 +234,10 @@ Configure<AbpSignalROptions>(options =>
 });
 ```
 
+`CurrentUser` and `ICurrentPrincipalAccessor` return the refreshed principal in the hub, and the authorization of the hub endpoint and the hub method is checked with it. `Context.User` is still the user of the connection. When the user is no longer authenticated, the connection is aborted and the hub method is not executed.
+
+A role or permission granted after the connection started may require a reconnect, since SignalR also authorizes the hub method with the user of the connection. If a hub method returns an `IAsyncEnumerable<T>`, get the values you need from `CurrentUser` before the enumeration, since the refreshed principal is not available while SignalR enumerates it.
+
 ### Auditing
 
 Use `AbpAspNetCoreAuditingOptions.IgnoredHubTypes` to ignore a hub (and the hubs derived from it) for [audit logging](../infrastructure/audit-logging.md):

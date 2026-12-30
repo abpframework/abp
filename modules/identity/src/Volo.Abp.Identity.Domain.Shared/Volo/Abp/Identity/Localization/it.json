@@ -66,7 +66,7 @@
     "Volo.Abp.Identity:UserNameNotFound": "L'utente {0} non esiste.",
     "Volo.Abp.Identity:UserNotInRole": "L'utente non è nel ruolo '{0}'.",
     "Volo.Abp.Identity:PasswordConfirmationFailed": "La password non corrisponde alla password di conferma.",
-    "Volo.Abp.Identity:NullSecurityStamp": "Il timbro di sicurezza dell&#39;utente non può essere nullo.",
+    "Volo.Abp.Identity:NullSecurityStamp": "Il timbro di sicurezza dell'utente non può essere nullo.",
     "Volo.Abp.Identity:RecoveryCodeRedemptionFailed": "Il riscatto del codice di ripristino non è riuscito.",
     "Volo.Abp.Identity:010001": "Non puoi cancellare il tuo account!",
     "Volo.Abp.Identity:010002": "Impossibile impostare più di {MaxUserMembershipCount} unità organizzativa per un utente!",

@@ -7,10 +7,12 @@ permissions:
 jobs:
   labeler:
     permissions:
+      contents: read
       pull-requests: write
     runs-on: ubuntu-latest
     steps:
-      - uses: paulfantom/periodic-labeler@master
+      # The action always runs the "latest" image, so use the image with its digest.
+      - uses: docker://quay.io/paulfantom/periodic-labeler@sha256:71260ac5e8d5e67bd27528f5383455519506f1e91bbdb89681bf9f029111bebe
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}

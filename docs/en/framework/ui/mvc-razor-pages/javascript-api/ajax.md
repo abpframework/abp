@@ -64,7 +64,7 @@ It also handles errors even if the standard error format was not sent by the ser
 
 The following HTTP Status Codes are pre-defined;
 
-* **401**: Shows an error message like "*You should be authenticated (sign in) in order to perform this operation*". When the users click the OK button, they are redirected to the home page of the application to make them login again.
+* **401**: Shows an error message like "*You should be authenticated (sign in) in order to perform this operation*". When the users click the OK button, they are redirected to the login page, and return to the current page after they login.
 * **403**: Shows an error message like "*You are not allowed to perform this operation*".
 * **404**: Shows an error message like "*The resource requested could not found on the server*".
 * **Others**: Shows a generic error message like "*An error has occurred. Error detail not sent by server*".
@@ -142,7 +142,8 @@ The following functions can be overridden to customize the logging and showing t
 * `abp.ajax.handleErrorStatusCode` handles different HTTP status codes and shows different messages based on the code.
 * `abp.ajax.handleAbpErrorResponse` handles the errors sent with the standard ABP error format.
 * `abp.ajax.handleNonAbpErrorResponse` handles the non-standard error responses.
-* `abp.ajax.handleUnAuthorizedRequest` handles responses with `401` status code and redirect users to the home page of the application.
+* `abp.ajax.handleUnAuthorizedRequest` handles responses with `401` status code and redirects users to the login page.
+* `abp.ajax.getLoginUrl` returns the login page URL used for `401` responses, with the current page as the return URL. Override it if the login page of your application is not `/Account/Login`.
 
 **Example: Override the `logError` function**
 

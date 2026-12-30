@@ -51,6 +51,7 @@ public class EfCoreTransactionApi : ITransactionApi, ISupportsRollback
 
     public async Task RollbackAsync(CancellationToken cancellationToken)
     {
+        // Don't fall back to the ambient token, a rollback should still run when the current operation is canceled.
         foreach (var dbContext in AttendedDbContexts)
         {
             if (dbContext.As<DbContext>().HasRelationalTransactionManager() &&
@@ -59,9 +60,9 @@ public class EfCoreTransactionApi : ITransactionApi, ISupportsRollback
                 continue; //Relational databases use the shared transaction if they are using the same connection
             }
 
-            await dbContext.Database.RollbackTransactionAsync(CancellationTokenProvider.FallbackToProvider(cancellationToken));
+            await dbContext.Database.RollbackTransactionAsync(cancellationToken);
         }
 
-        await DbContextTransaction.RollbackAsync(CancellationTokenProvider.FallbackToProvider(cancellationToken));
+        await DbContextTransaction.RollbackAsync(cancellationToken);
     }
 }

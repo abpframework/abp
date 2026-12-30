@@ -51,7 +51,7 @@ public class AbpUowActionFilter : IAsyncActionFilter, IAbpFilter, ITransientDepe
             }
             else
             {
-                await RollbackAsync(context, unitOfWorkManager, cancellationTokenProvider.Token);
+                await RollbackAsync(context, unitOfWorkManager);
             }
 
             return;
@@ -66,7 +66,8 @@ public class AbpUowActionFilter : IAsyncActionFilter, IAbpFilter, ITransientDepe
             }
             else
             {
-                await uow.RollbackAsync(cancellationTokenProvider.Token);
+                // The request token may already be canceled, the rollback should still run.
+                await uow.RollbackAsync(CancellationToken.None);
             }
         }
     }
@@ -82,6 +83,7 @@ public class AbpUowActionFilter : IAsyncActionFilter, IAbpFilter, ITransientDepe
             var abpUnitOfWorkDefaultOptions = context.GetRequiredService<IOptions<AbpUnitOfWorkDefaultOptions>>().Value;
             options.IsTransactional = abpUnitOfWorkDefaultOptions.CalculateIsTransactional(
                 autoValue: !(HttpMethodHelper.IsGet(context.HttpContext.Request.Method)
+                             || HttpMethodHelper.IsHead(context.HttpContext.Request.Method)
                              || HttpMethodHelper.IsQuery(context.HttpContext.Request.Method))
             );
         }
@@ -89,12 +91,12 @@ public class AbpUowActionFilter : IAsyncActionFilter, IAbpFilter, ITransientDepe
         return options;
     }
 
-    private async Task RollbackAsync(ActionExecutingContext context, IUnitOfWorkManager unitOfWorkManager, CancellationToken cancellationToken)
+    private async Task RollbackAsync(ActionExecutingContext context, IUnitOfWorkManager unitOfWorkManager)
     {
         var currentUow = unitOfWorkManager.Current;
         if (currentUow != null)
         {
-            await currentUow.RollbackAsync(cancellationToken);
+            await currentUow.RollbackAsync(CancellationToken.None);
         }
     }
 
@@ -109,7 +111,7 @@ public class AbpUowActionFilter : IAsyncActionFilter, IAbpFilter, ITransientDepe
             }
             catch (Exception)
             {
-                await currentUow.RollbackAsync(cancellationToken);
+                await currentUow.RollbackAsync(CancellationToken.None);
                 throw;
             }
         }
