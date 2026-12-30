@@ -40,7 +40,7 @@ For an example, this document explains how to switch to MySQL without using [the
 ## Replace the SQL Server Dependency
 
 * Remove the [Volo.Abp.EntityFrameworkCore.SqlServer](https://www.nuget.org/packages/Volo.Abp.EntityFrameworkCore.SqlServer) NuGet package dependency from the `.EntityFrameworkCore` project.
-* Add the [Pomelo.EntityFrameworkCore.MySql](https://www.nuget.org/packages/Pomelo.EntityFrameworkCore.MySql/) NuGet package dependency to your `.EntityFrameworkCore` project.
+* Add the [Microting.EntityFrameworkCore.MySql](https://www.nuget.org/packages/Microting.EntityFrameworkCore.MySql/) NuGet package dependency to your `.EntityFrameworkCore` project.
 
 ## Remove the Module Dependency 
 
@@ -76,7 +76,7 @@ Configure<AbpDbContextOptions>(options =>
 });
 ````
 
-* `UseMySql` calls in this code is defined by the Pomelo.EntityFrameworkCore.MySql package and you can use its additional options if you need.
+* `UseMySql` calls in this code is defined by the Microting.EntityFrameworkCore.MySql package and you can use its additional options if you need.
 * This code first checks if there is an existing (active) connection to the same database in the current request and reuses it if possible. This allows to share a single transaction among different DbContext types. ABP handles the rest of the things.
 * It uses `ctx.ConnectionString` and passes to the `UseMySql` if there is no active connection (which will cause to create a new database connection). Using the `ctx.ConnectionString` is important here. Don't pass a static connection string (or a connection string from a configuration). Because ABP [dynamically determines the correct connection string](../../fundamentals/connection-strings.md) in a multi-database or [multi-tenant](../../architecture/multi-tenancy) environment.
 
