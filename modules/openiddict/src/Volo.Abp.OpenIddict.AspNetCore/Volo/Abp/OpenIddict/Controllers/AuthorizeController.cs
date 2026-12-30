@@ -3,14 +3,21 @@ using System.Collections.Generic;
 using System.IdentityModel.Tokens.Jwt;
 using System.Linq;
 using System.Security.Claims;
+using System.Security.Cryptography;
 using System.Text.Encodings.Web;
+using System.Text.Json;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ViewFeatures;
+using Microsoft.AspNetCore.Mvc.ViewFeatures.Infrastructure;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OpenIddict.Abstractions;
 using OpenIddict.Server.AspNetCore;
@@ -30,6 +37,7 @@ public class AuthorizeController : AbpOpenIdDictControllerBase
     public virtual async Task<IActionResult> HandleAsync()
     {
         var request = await GetOpenIddictServerRequestAsync(HttpContext);
+        var interactionTempData = CreateInteractionTempData(request);
 
         // Try to retrieve the user principal stored in the authentication cookie and redirect
         // the user agent to the login page (or to an external provider) in the following cases:
@@ -42,11 +50,17 @@ public class AuthorizeController : AbpOpenIdDictControllerBase
         // For scenarios where the default authentication handler configured in the ASP.NET Core
         // authentication options shouldn't be used, a specific scheme can be specified here.
         var result = await HttpContext.AuthenticateAsync(IdentityConstants.ApplicationScheme);
+
+        // The flag is only for the requests that may challenge an authenticated user. It must not remain after
+        // the other requests, otherwise the challenge of a later request is skipped.
+        var mayRequireReauthentication = request.HasPromptValue(OpenIddictConstants.PromptValues.Login) || request.MaxAge is not null;
+        var ignoreAuthenticationChallenge = mayRequireReauthentication && interactionTempData["IgnoreAuthenticationChallenge"] is true;
+
         if (result is not { Succeeded: true } ||
             ((request.HasPromptValue(OpenIddictConstants.PromptValues.Login) || request.MaxAge is 0 ||
               (request.MaxAge is not null && result.Properties?.IssuedUtc is not null &&
                TimeProvider.System.GetUtcNow() - result.Properties.IssuedUtc > TimeSpan.FromSeconds(request.MaxAge.Value))) &&
-             TempData["IgnoreAuthenticationChallenge"] is null or false))
+             !ignoreAuthenticationChallenge))
         {
             // If the client application requested promptless authentication,
             // return an error indicating that the user is not logged in.
@@ -68,7 +82,10 @@ public class AuthorizeController : AbpOpenIdDictControllerBase
             // is needed, the existing authentication cookie MUST be deleted AND revoked (e.g using ASP.NET Core
             // Identity's security stamp feature with an extremely short revalidation time span) before triggering
             // a challenge to redirect the user agent to the login endpoint.
-            TempData["IgnoreAuthenticationChallenge"] = true;
+            if (mayRequireReauthentication)
+            {
+                interactionTempData["IgnoreAuthenticationChallenge"] = true;
+            }
 
             // For scenarios where the default challenge handler configured in the ASP.NET Core
             // authentication options shouldn't be used, a specific scheme can be specified here.
@@ -80,11 +97,15 @@ public class AuthorizeController : AbpOpenIdDictControllerBase
 
         // If prompt=select_account was specified by the client application,
         // We will redirect the user to the select_account page.
-        if (request.HasPromptValue(OpenIddictConstants.PromptValues.SelectAccount) && TempData["IgnoreSelectAccount"] is null or false)
+        if (request.HasPromptValue(OpenIddictConstants.PromptValues.SelectAccount) && interactionTempData["IgnoreSelectAccount"] is null or false)
         {
             // To avoid endless select account endpoint -> authorization endpoint redirects, a special temp data entry is
             // used to skip the redirect if the user agent has already been redirected to the select account endpoint.
-            TempData["IgnoreSelectAccount"] = true;
+            interactionTempData["IgnoreSelectAccount"] = true;
+
+            // Like the default TempData does for the redirects, keep the login flag that is read above.
+            // Otherwise, the user has to login again after selecting the account.
+            interactionTempData.Keep();
 
             var selectAccountPath = HttpContext.RequestServices.GetRequiredService<IOptions<AbpOpenIddictAspNetCoreOptions>>().Value.SelectAccountPage.RemovePostFix("/");
             return Redirect(Url.Content($"{selectAccountPath}?RedirectUri={UrlEncoder.Default.Encode(Request.PathBase + Request.Path + QueryString.Create(Request.HasFormContentType ? Request.Form : Request.Query))}"));
@@ -296,5 +317,64 @@ public class AuthorizeController : AbpOpenIdDictControllerBase
 
         // Returning a SignInResult will ask OpenIddict to issue the appropriate access/identity tokens.
         return SignIn(principal, OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
+    }
+
+    /// <summary>
+    /// Creates the temp data that prevents endless redirects between the authorization endpoint and the login or select account pages.
+    /// The cookie of the default <see cref="Controller.TempData"/> is shared by all the authorization requests and it is not essential,
+    /// it is not created until the user accepts the cookies if the application requires the cookie consent.
+    /// </summary>
+    protected virtual ITempDataDictionary CreateInteractionTempData(OpenIddictRequest request)
+    {
+        const string cookieNamePrefix = ".Abp.OpenIddict.Interaction.";
+        const int maxCookieCount = 10;
+
+        var options = new CookieTempDataProviderOptions();
+        options.Cookie.Name = cookieNamePrefix + GetInteractionId(request);
+        options.Cookie.Path = "/";
+        options.Cookie.IsEssential = true;
+        options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+        options.Cookie.MaxAge = TimeSpan.FromMinutes(15);
+
+        var tempData = new TempDataDictionary(HttpContext, new CookieTempDataProvider(
+            LazyServiceProvider.LazyGetRequiredService<IDataProtectionProvider>(),
+            LazyServiceProvider.LazyGetRequiredService<ILoggerFactory>(),
+            new OptionsWrapper<CookieTempDataProviderOptions>(options),
+            LazyServiceProvider.LazyGetRequiredService<TempDataSerializer>()));
+
+        // The abandoned requests leave their cookies, too many cookies exceed the header size limit of the servers.
+        var otherCookieNames = Request.Cookies.Keys.Where(x => x.StartsWith(cookieNamePrefix, StringComparison.Ordinal) && x != options.Cookie.Name).ToList();
+        if (otherCookieNames.Count >= maxCookieCount)
+        {
+            foreach (var cookieName in otherCookieNames)
+            {
+                Response.Cookies.Delete(cookieName, options.Cookie.Build(HttpContext));
+            }
+        }
+
+        // MVC only saves the default TempData.
+        Response.OnStarting(() =>
+        {
+            tempData.Save();
+            return Task.CompletedTask;
+        });
+
+        return tempData;
+    }
+
+    protected virtual string GetInteractionId(OpenIddictRequest request)
+    {
+        // The other parameters can be changed before the user comes back, e.g. the culture is replaced when the language is switched.
+        var parameters = JsonSerializer.SerializeToUtf8Bytes(new[]
+        {
+            request.ClientId,
+            request.RedirectUri,
+            request.State,
+            request.Nonce,
+            request.CodeChallenge,
+            request.RequestUri
+        });
+
+        return WebEncoders.Base64UrlEncode(SHA256.HashData(parameters));
     }
 }
