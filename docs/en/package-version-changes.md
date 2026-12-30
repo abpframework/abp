@@ -33,6 +33,7 @@
 | OpenIddict.Server.AspNetCore | 7.10.0 | 7.10.1 | #26595 |
 | OpenIddict.Validation.AspNetCore | 7.10.0 | 7.10.1 | #26595 |
 | OpenIddict.Validation.ServerIntegration | 7.10.0 | 7.10.1 | #26595 |
+| Oracle.EntityFrameworkCore | 10.23.26301 | 11.23.26400 | #26758 |
 | System.Security.Cryptography.Pkcs | 11.0.0 | 11.0.1 | #26672 |
 | System.Security.Cryptography.Xml | 11.0.0 | 11.0.1 | #26672 |
 | System.Text.Encodings.Web | 11.0.0 | 11.0.1 | #26672 |
@@ -44,6 +45,13 @@
 |---------|---------|-----|
 | Microsoft.AspNetCore.SignalR.Client | 11.0.0 | #26726 |
 | Microsoft.Bcl.Cryptography | 11.0.1 | #26672 |
+| Microting.EntityFrameworkCore.MySql | 11.0.0 | #26758 |
+
+**Removed:**
+
+| Package | Version | PR |
+|---------|---------|-----|
+| Pomelo.EntityFrameworkCore.MySql | 9.0.0 | #26758 |
 
 ## 11.1.0
 
