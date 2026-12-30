@@ -22,6 +22,8 @@ import {
   createTypeaheadOptions,
   getTypeaheadType,
   hasTypeaheadTextSuffix,
+  isTypeaheadTextProperty,
+  removeTypeaheadTextSuffix,
 } from './typeahead.util';
 import { getValidatorsFromProperty } from './validation.util';
 
@@ -90,10 +92,12 @@ export function mapEntitiesToContributors<T = any>(injector: Injector, resource:
                 return acc;
               }
 
-              const properties = entity.properties;
-              if (!properties) {
+              if (!entity.properties) {
                 return acc;
               }
+
+              // The policies are checked on a copy, so the shared object extensions of the configuration are not changed.
+              const properties = { ...entity.properties };
 
               checkPolicies(injector, properties);
 
@@ -138,13 +142,20 @@ function createPropertiesToContributorsMapper<T = any>(
       const property = properties[name];
       const propName = name;
       const lookup = property.ui.lookup || ({} as ExtensionPropertyUiLookupDto);
-      const type = getTypeaheadType(lookup, name) || getTypeFromProperty(property);
-      const generateDN = hasTypeaheadTextSuffix(name)
-        ? generateTypeaheadDisplayName
-        : generateDisplayName;
+      const isTypeaheadText = isTypeaheadTextProperty(name, properties);
+      const isStandaloneTextProperty = hasTypeaheadTextSuffix(name) && !isTypeaheadText;
+      const type =
+        (isStandaloneTextProperty && !lookup.url ? undefined : getTypeaheadType(lookup, name)) ||
+        getTypeFromProperty(property);
+      const generateDN = isTypeaheadText ? generateTypeaheadDisplayName : generateDisplayName;
       const displayName = generateDN(property.displayName, { name, resource });
 
-      if (property.ui.onTable.isVisible) {
+      const isAvailableOnGet =
+        property.api?.onGet?.isAvailable !== false &&
+        (!isTypeaheadText ||
+          properties[removeTypeaheadTextSuffix(name)].api?.onGet?.isAvailable !== false);
+
+      if (property.ui.onTable.isVisible && isAvailableOnGet) {
         const sortable = Boolean(property.ui.onTable.isSortable);
         const columnWidth = type === ePropType.Boolean ? 150 : 250;
         const valueResolver: PropCallback<T, Observable<any>> = type === ePropType.Enum &&

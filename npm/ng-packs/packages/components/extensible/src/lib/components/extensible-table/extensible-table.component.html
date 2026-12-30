@@ -164,7 +164,7 @@
                 @if (prop.type === 'datetime' || prop.type === 'date' || prop.type === 'time') {
                   <div
                     [innerHTML]="
-                      !prop.isExtra
+                      !prop.isExtra || row['_' + prop.name]?.isPlainText
                         ? (row['_' + prop.name]?.value | async | abpUtcToLocal: prop.type)
                         : ('::' + (row['_' + prop.name]?.value | async | abpUtcToLocal: prop.type)
                           | abpLocalization)
@@ -179,7 +179,7 @@
                 } @else {
                   <div
                     [innerHTML]="
-                      !prop.isExtra
+                      !prop.isExtra || row['_' + prop.name]?.isPlainText
                         ? (row['_' + prop.name]?.value | async)
                         : ('::' + (row['_' + prop.name]?.value | async) | abpLocalization)
                     "

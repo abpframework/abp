@@ -21,6 +21,7 @@ using Volo.Abp.EntityFrameworkCore.Sqlite;
 using Volo.Abp.Identity;
 using Volo.Abp.Identity.AspNetCore;
 using Volo.Abp.Identity.EntityFrameworkCore;
+using Volo.Abp.Localization;
 using Volo.Abp.Modularity;
 using Volo.Abp.OpenIddict.Applications;
 using Volo.Abp.OpenIddict.EntityFrameworkCore;
@@ -73,6 +74,12 @@ public class OpenIddictTokenIntegrationTestModule : AbpModule
         context.Services.AddSingleton<OpenIddictTestSettingValueProvider>();
         context.Services.Replace(ServiceDescriptor.Scoped<IdentityUserStore, TestIdentityUserStore>());
 
+        Configure<AbpLocalizationOptions>(options =>
+        {
+            options.Languages.Add(new LanguageInfo("en", "en", "English"));
+            options.Languages.Add(new LanguageInfo("tr", "tr", "Turkish"));
+        });
+
         Configure<AbpSecurityLogOptions>(options => options.IsEnabled = false);
         Configure<AbpSettingOptions>(options =>
         {
@@ -118,6 +125,7 @@ public class OpenIddictTokenIntegrationTestModule : AbpModule
         SeedDataAsync(context.ServiceProvider).GetAwaiter().GetResult();
 
         var app = context.GetApplicationBuilder();
+        app.UseAbpRequestLocalization();
         app.UseRouting();
 
         // Registered before UseUnitOfWork so its OnStarting runs after the unit of work commits
