@@ -9,8 +9,6 @@
 
 ## 11.0.2
 
-> This version has not been released yet.
-
 | Package | Old Version | New Version | PR |
 |---------|-------------|-------------|-----|
 | HtmlSanitizer | 9.0.892 | 9.0.967 | #26759 |
