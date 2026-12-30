@@ -23,6 +23,7 @@
 
 | Package | Old Version | New Version | PR |
 |---------|-------------|-------------|-----|
+| HtmlSanitizer | 9.0.892 | 9.0.967 | #26759 |
 | Microsoft.Bcl.AsyncInterfaces | 11.0.0 | 11.0.1 | #26672 |
 | Microsoft.Extensions.Configuration.UserSecrets | 11.0.0 | 11.0.1 | #26672 |
 | Microsoft.Extensions.FileProviders.Physical | 11.0.0 | 11.0.1 | #26672 |
