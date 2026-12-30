@@ -32,6 +32,8 @@ public class AzureDistributedEventBus : DistributedEventBusBase, ISingletonDepen
     protected ConcurrentDictionary<string, List<IEventHandlerFactory>> DynamicHandlerFactories { get; }
     protected IAzureServiceBusMessageConsumer Consumer { get; private set; } = default!;
 
+    protected List<IAzureServiceBusMessageConsumer> Consumers { get; private set; } = new();
+
     public AzureDistributedEventBus(
         IServiceScopeFactory serviceScopeFactory,
         ICurrentTenant currentTenant,
@@ -65,20 +67,214 @@ public class AzureDistributedEventBus : DistributedEventBusBase, ISingletonDepen
         DynamicHandlerFactories = new ConcurrentDictionary<string, List<IEventHandlerFactory>>();
     }
 
+    /// <summary>
+    /// Subscribes the handlers and starts consuming. The consumers create their subscriptions in the background,
+    /// so use <see cref="InitializeAsync"/> to create the subscriptions of <see cref="AbpAzureEventBusOptions.Topics"/> before consuming.
+    /// </summary>
     public void Initialize()
     {
-        Consumer = MessageConsumerFactory.CreateMessageConsumer(
-            Options.TopicName,
-            Options.SubscriberName,
-            Options.ConnectionName);
-
-        SubscribeHandlers(AbpDistributedEventBusOptions.Handlers);
-
-        // The consumer starts processing once a callback is registered, so register it after the handlers are subscribed.
-        Consumer.OnMessageReceived(ProcessEventAsync);
+        var topics = GetTopicOptions();
+        SubscribeHandlers(topics);
+        StartConsuming(topics);
     }
 
-    private async Task ProcessEventAsync(ServiceBusReceivedMessage message)
+    public virtual async Task InitializeAsync()
+    {
+        var topics = GetTopicOptions();
+        SubscribeHandlers(topics);
+
+        if (Options.Topics.Any())
+        {
+            // A handler of one topic can publish to another topic, and a topic doesn't keep the messages
+            // for a subscription created later, so create all the subscriptions before consuming.
+            await SetupSubscriptionsAsync();
+        }
+
+        StartConsuming(topics);
+    }
+
+    protected virtual void SubscribeHandlers(List<AzureEventBusTopicOptions> topics)
+    {
+        Consumer = CreateMessageConsumer(topics[0]);
+
+        // The inbox may already be processing, and it marks the events whose handlers aren't subscribed yet as processed,
+        // so subscribe them before anything that takes time.
+        SubscribeHandlers(AbpDistributedEventBusOptions.Handlers);
+    }
+
+    protected virtual void StartConsuming(List<AzureEventBusTopicOptions> topics)
+    {
+        Consumers = topics
+            .Skip(1)
+            .Select(CreateMessageConsumer)
+            .Prepend(Consumer)
+            .ToList();
+
+        // The consumers start processing once a callback is registered, so register it after the handlers are subscribed.
+        for (var i = 0; i < Consumers.Count; i++)
+        {
+            var inboxSource = GetInboxSource(topics[i], topics[0]);
+            Consumers[i].OnMessageReceived(message => ProcessEventAsync(message, inboxSource));
+        }
+    }
+
+    protected virtual IAzureServiceBusMessageConsumer CreateMessageConsumer(AzureEventBusTopicOptions topicOptions)
+    {
+        return MessageConsumerFactory.CreateMessageConsumer(
+            topicOptions.TopicName,
+            topicOptions.SubscriberName!,
+            topicOptions.ConnectionName);
+    }
+
+    /// <summary>
+    /// Resolves the topic of every event in <see cref="AbpAzureEventBusOptions.EventTopicMap"/>,
+    /// so a wrong mapping fails on startup instead of on the first publish.
+    /// </summary>
+    public virtual void ValidateEventTopicMap()
+    {
+        foreach (var eventName in Options.EventTopicMap.Keys)
+        {
+            GetTopicOptionsForEvent(eventName);
+        }
+    }
+
+    /// <summary>
+    /// Creates the subscriptions of all the topics this bus subscribes to, if they don't exist.
+    /// A topic doesn't keep the messages for a subscription created later, so this should be done before anything is published.
+    /// </summary>
+    public virtual async Task SetupSubscriptionsAsync()
+    {
+        await using (var scope = ServiceScopeFactory.CreateAsyncScope())
+        {
+            // The processors are created and cached in the pool, so the consumers don't check the subscriptions again when they start.
+            var processorPool = scope.ServiceProvider.GetRequiredService<IProcessorPool>();
+            foreach (var topicOptions in GetTopicOptions())
+            {
+                await processorPool.GetAsync(
+                    topicOptions.SubscriberName!,
+                    topicOptions.TopicName,
+                    topicOptions.ConnectionName ?? AzureServiceBusConnections.DefaultConnectionName);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Messages of different topics can have the same message id, so the inbox needs to know where a message comes from.
+    /// Returns null for the default topic, whose messages keep their message id in the inbox.
+    /// </summary>
+    protected virtual string? GetInboxSource(AzureEventBusTopicOptions topicOptions, AzureEventBusTopicOptions defaultTopicOptions)
+    {
+        if (IsSameTopic(topicOptions.TopicName, defaultTopicOptions.TopicName) &&
+            IsSameConnection(topicOptions.ConnectionName, defaultTopicOptions.ConnectionName))
+        {
+            return null;
+        }
+
+        var connectionName = topicOptions.ConnectionName ?? AzureServiceBusConnections.DefaultConnectionName;
+        var topicName = topicOptions.TopicName.ToLowerInvariant();
+        return $"{connectionName.Length}:{connectionName}{topicName.Length}:{topicName}";
+    }
+
+    /// <summary>
+    /// Creates a fixed-length inbox message id for a message of an additional topic.
+    /// It is longer than the 128 characters a Service Bus message id can have, so it never equals a message id of the default topic.
+    /// </summary>
+    protected virtual string CreateInboxMessageId(string inboxSource, string messageId)
+    {
+        return "azure-topic:" + $"{inboxSource}{messageId.Length}:{messageId}".ToSha512();
+    }
+
+    /// <summary>
+    /// Returns the topics this bus subscribes to: the default topic from
+    /// <see cref="AbpAzureEventBusOptions.TopicName"/> and every topic in <see cref="AbpAzureEventBusOptions.Topics"/>.
+    /// </summary>
+    protected virtual List<AzureEventBusTopicOptions> GetTopicOptions()
+    {
+        var topics = new List<AzureEventBusTopicOptions>();
+        var addedTopics = new HashSet<(string TopicName, string? SubscriberName, string ConnectionName)>();
+
+        foreach (var topicOptions in Options.Topics.Select(NormalizeTopicOptions).Prepend(GetDefaultTopicOptions()))
+        {
+            var connectionName = topicOptions.ConnectionName ?? AzureServiceBusConnections.DefaultConnectionName;
+            if (addedTopics.Add((topicOptions.TopicName.ToLowerInvariant(), topicOptions.SubscriberName?.ToLowerInvariant(), connectionName)))
+            {
+                topics.Add(topicOptions);
+            }
+        }
+
+        return topics;
+    }
+
+    /// <summary>
+    /// Resolves the topic an event should be published to: the entry in
+    /// <see cref="AbpAzureEventBusOptions.EventTopicMap"/> when the event has one,
+    /// otherwise the default topic from <see cref="AbpAzureEventBusOptions.TopicName"/>.
+    /// </summary>
+    protected virtual AzureEventBusTopicOptions GetTopicOptionsForEvent(string eventName)
+    {
+        if (!Options.EventTopicMap.TryGetValue(eventName, out var topicName))
+        {
+            return GetDefaultTopicOptions();
+        }
+
+        if (topicName.IsNullOrWhiteSpace())
+        {
+            throw new AbpException(
+                $"The topic mapped for the event '{eventName}' in {nameof(AbpAzureEventBusOptions)}.{nameof(AbpAzureEventBusOptions.EventTopicMap)} is empty.");
+        }
+
+        var mappedTopicOptions = NormalizeTopicOptions(new AzureEventBusTopicOptions { TopicName = topicName });
+
+        var topicOptions = Options.Topics
+            .Select(NormalizeTopicOptions)
+            .Prepend(GetDefaultTopicOptions())
+            .Where(t => IsSameTopic(t.TopicName, mappedTopicOptions.TopicName))
+            .ToList();
+
+        if (topicOptions.Select(t => t.ConnectionName ?? AzureServiceBusConnections.DefaultConnectionName).Distinct().Count() > 1)
+        {
+            throw new AbpException(
+                $"The topic '{topicName}' mapped for the event '{eventName}' is configured with more than one connection in {nameof(AbpAzureEventBusOptions)}.");
+        }
+
+        if (topicOptions.Any())
+        {
+            return topicOptions[0];
+        }
+
+        return mappedTopicOptions;
+    }
+
+    protected virtual AzureEventBusTopicOptions GetDefaultTopicOptions()
+    {
+        return NormalizeTopicOptions(new AzureEventBusTopicOptions { TopicName = Options.TopicName });
+    }
+
+    protected virtual AzureEventBusTopicOptions NormalizeTopicOptions(AzureEventBusTopicOptions topicOptions)
+    {
+        return new AzureEventBusTopicOptions
+        {
+            TopicName = topicOptions.TopicName,
+            SubscriberName = topicOptions.SubscriberName ?? Options.SubscriberName,
+            ConnectionName = topicOptions.ConnectionName ?? Options.ConnectionName
+        };
+    }
+
+    /// <summary>
+    /// Service Bus entity names are case-insensitive.
+    /// </summary>
+    protected virtual bool IsSameTopic(string topicName1, string topicName2)
+    {
+        return string.Equals(topicName1, topicName2, StringComparison.OrdinalIgnoreCase);
+    }
+
+    protected virtual bool IsSameConnection(string? connectionName1, string? connectionName2)
+    {
+        return (connectionName1 ?? AzureServiceBusConnections.DefaultConnectionName) ==
+               (connectionName2 ?? AzureServiceBusConnections.DefaultConnectionName);
+    }
+
+    private async Task ProcessEventAsync(ServiceBusReceivedMessage message, string? inboxSource)
     {
         var eventName = message.Subject;
         if (eventName == null)
@@ -106,7 +302,10 @@ public class AzureDistributedEventBus : DistributedEventBusBase, ISingletonDepen
             return;
         }
 
-        if (await AddToInboxAsync(message.MessageId, eventName, eventType, eventData, message.CorrelationId, tenantId))
+        var inboxMessageId = inboxSource == null || message.MessageId.IsNullOrEmpty() || AbpDistributedEventBusOptions.Inboxes.Count <= 0
+            ? message.MessageId
+            : CreateInboxMessageId(inboxSource, message.MessageId);
+        if (await AddToInboxAsync(inboxMessageId, eventName, eventType, eventData, message.CorrelationId, tenantId))
         {
             return;
         }
@@ -261,43 +460,73 @@ public class AzureDistributedEventBus : DistributedEventBusBase, ISingletonDepen
     {
         var outgoingEventArray =  outgoingEvents.ToArray();
 
-        var publisher = await PublisherPool.GetAsync(
-            Options.TopicName,
-            Options.ConnectionName);
+        // A ServiceBusMessageBatch belongs to one publisher (one topic), so
+        // group the events by their resolved topic and send one batch per topic.
+        var topicsByEventName = new Dictionary<string, AzureEventBusTopicOptions>();
+        var eventsByTopic = outgoingEventArray
+            .Select(outgoingEvent => (Event: outgoingEvent, Topic: topicsByEventName.GetOrAdd(outgoingEvent.EventName, GetTopicOptionsForEvent)))
+            .GroupBy(x => (
+                TopicName: x.Topic.TopicName.ToLowerInvariant(),
+                ConnectionName: x.Topic.ConnectionName ?? AzureServiceBusConnections.DefaultConnectionName));
 
-        using var messageBatch = await publisher.CreateMessageBatchAsync();
-
-        foreach (var outgoingEvent in outgoingEventArray)
+        var batches = new List<(ServiceBusSender Publisher, ServiceBusMessageBatch MessageBatch, OutgoingEventInfo[] Events)>();
+        try
         {
-            var message = new ServiceBusMessage(outgoingEvent.EventData) { Subject = outgoingEvent.EventName };
-
-            if (message.MessageId.IsNullOrWhiteSpace())
+            // Fill all the batches before sending any of them, so an event that doesn't fit doesn't leave the other topics published.
+            foreach (var topicGroup in eventsByTopic)
             {
-                message.MessageId = outgoingEvent.Id.ToString();
+                var topicOptions = topicGroup.First().Topic;
+                var publisher = await PublisherPool.GetAsync(
+                    topicOptions.TopicName,
+                    topicOptions.ConnectionName);
+
+                var messageBatch = await publisher.CreateMessageBatchAsync();
+                var events = topicGroup.Select(x => x.Event).ToArray();
+                batches.Add((publisher, messageBatch, events));
+
+                foreach (var outgoingEvent in events)
+                {
+                    var message = new ServiceBusMessage(outgoingEvent.EventData) { Subject = outgoingEvent.EventName };
+
+                    if (message.MessageId.IsNullOrWhiteSpace())
+                    {
+                        message.MessageId = outgoingEvent.Id.ToString();
+                    }
+
+                    message.CorrelationId = outgoingEvent.GetCorrelationId();
+                    SetTenantIdProperty(message, outgoingEvent.GetTenantId());
+
+                    if (!messageBatch.TryAddMessage(message))
+                    {
+                        throw new AbpException(
+                            "The message is too large to fit in the batch. Set AbpEventBusBoxesOptions.OutboxWaitingEventMaxCount to reduce the number");
+                    }
+                }
             }
 
-            message.CorrelationId = outgoingEvent.GetCorrelationId();
-            SetTenantIdProperty(message, outgoingEvent.GetTenantId());
-
-            if (!messageBatch.TryAddMessage(message))
+            foreach (var (publisher, messageBatch, events) in batches)
             {
-                throw new AbpException(
-                    "The message is too large to fit in the batch. Set AbpEventBusBoxesOptions.OutboxWaitingEventMaxCount to reduce the number");
+                await publisher.SendMessagesAsync(messageBatch);
+
+                foreach (var outgoingEvent in events)
+                {
+                    using (CorrelationIdProvider.Change(outgoingEvent.GetCorrelationId()))
+                    {
+                        await TriggerDistributedEventSentAsync(new DistributedEventSent()
+                        {
+                            Source = DistributedEventSource.Outbox,
+                            EventName = outgoingEvent.EventName,
+                            EventData = outgoingEvent.EventData
+                        });
+                    }
+                }
             }
         }
-
-        await publisher.SendMessagesAsync(messageBatch);
-
-        foreach (var outgoingEvent in outgoingEventArray)
+        finally
         {
-            using (CorrelationIdProvider.Change(outgoingEvent.GetCorrelationId()))
+            foreach (var batch in batches)
             {
-                await TriggerDistributedEventSentAsync(new DistributedEventSent()
-                {
-                    Source = DistributedEventSource.Outbox,
-                    EventName = outgoingEvent.EventName,
-                    EventData = outgoingEvent.EventData
-                });
+                batch.MessageBatch.Dispose();
             }
         }
     }
@@ -380,9 +609,11 @@ public class AzureDistributedEventBus : DistributedEventBusBase, ISingletonDepen
         message.CorrelationId = correlationId;
         SetTenantIdProperty(message, tenantId);
 
+        var topicOptions = GetTopicOptionsForEvent(eventName);
+
         var publisher = await PublisherPool.GetAsync(
-            Options.TopicName,
-            Options.ConnectionName);
+            topicOptions.TopicName,
+            topicOptions.ConnectionName);
 
         await publisher.SendMessageAsync(message);
     }

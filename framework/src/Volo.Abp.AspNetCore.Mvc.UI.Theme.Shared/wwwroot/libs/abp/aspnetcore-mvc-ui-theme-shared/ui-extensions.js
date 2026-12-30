@@ -116,6 +116,15 @@ var abp = abp || {};
                 }
             }
 
+            // The value may be the member name, e.g. a value saved before the property was defined as an enum.
+            if (typeof enumMemberValue === 'string') {
+                for (var j = 0; j < enumInfo.fields.length; j++) {
+                    if (enumInfo.fields[j].name.toLowerCase() === enumMemberValue.toLowerCase()) {
+                        return enumInfo.fields[j].name;
+                    }
+                }
+            }
+
             return null;
         };
 
@@ -188,18 +197,19 @@ var abp = abp || {};
                 var propertyName = propertyNames[i];
                 var propertyConfig = objectConfig.properties[propertyName];
 
-                var policy = propertyConfig.policy;
-                if (!checkPolicy(policy.globalFeatures.features, policy.globalFeatures.requiresAll, abp.globalFeatures.isEnabled) ||
-                    !checkPolicy(policy.features.features, policy.features.requiresAll, abp.features.isEnabled) ||
-                    !checkPolicy(policy.permissions.permissionNames, policy.permissions.requiresAll, abp.auth.isGranted)) {
+                if (!isPolicySatisfied(propertyConfig.policy)) {
                     continue;
                 }
 
-                if (propertyConfig.ui.onTable.isVisible) {
+                if (propertyConfig.ui.onTable.isVisible && propertyConfig.api.onGet.isAvailable) {
                     if (propertyName.endsWith("_Text")) {
-                        var lookupPropertyName = propertyName.replace("_Text", "");
+                        var lookupPropertyName = propertyName.substring(0, propertyName.length - "_Text".length);
                         var lookupProperty = objectConfig.properties[lookupPropertyName];
-                        if (lookupProperty) {
+                        if (lookupProperty && lookupProperty.ui && lookupProperty.ui.lookup && lookupProperty.ui.lookup.url) {
+                            if (!lookupProperty.api.onGet.isAvailable || !isPolicySatisfied(lookupProperty.policy)) {
+                                continue;
+                            }
+
                             tableProperties.push({
                                 name: propertyName,
                                 config: propertyConfig,
@@ -222,6 +232,12 @@ var abp = abp || {};
             }
 
             return tableProperties;
+        }
+
+        function isPolicySatisfied(policy) {
+            return checkPolicy(policy.globalFeatures.features, policy.globalFeatures.requiresAll, abp.globalFeatures.isEnabled) &&
+                checkPolicy(policy.features.features, policy.features.requiresAll, abp.features.isEnabled) &&
+                checkPolicy(policy.permissions.permissionNames, policy.permissions.requiresAll, abp.auth.isGranted);
         }
 
         function checkPolicy(names, requiresAll, checkFunc) {
@@ -248,12 +264,13 @@ var abp = abp || {};
         }
 
         function getValueFromRow(property, row) {
-            return row.extraProperties[property.name];
+            return row.extraProperties ? row.extraProperties[property.name] : undefined;
         }
 
         function convertPropertyToColumnConfig(property) {
             var columnConfig = {
                 data: "extraProperties." + property.name,
+                defaultContent: "",
                 orderable: false
             };
 
@@ -266,7 +283,7 @@ var abp = abp || {};
             if (property.config.typeSimple === 'enum') {
                 columnConfig.render = function (data, type, row) {
                     var value = getValueFromRow(property, row);
-                    return localizeEnumMember(property, value);
+                    return $.fn.dataTable.render.text().display(localizeEnumMember(property, value));
                 }
             } else {
                 var defaultRenderer = abp.libs.datatables.defaultRenderers[property.config.typeSimple];

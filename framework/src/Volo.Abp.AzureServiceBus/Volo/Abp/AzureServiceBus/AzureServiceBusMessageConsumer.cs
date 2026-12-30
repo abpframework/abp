@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Concurrent;
-using System.Threading;
 using System.Threading.Tasks;
 using Azure.Messaging.ServiceBus;
 using JetBrains.Annotations;
@@ -55,11 +54,17 @@ public class AzureServiceBusMessageConsumer : IAzureServiceBusMessageConsumer, I
 
     protected virtual void StartProcessing()
     {
-        Task.Factory.StartNew(function: async () =>
+        Task.Run(StartProcessingAsync);
+    }
+
+    protected virtual async Task StartProcessingAsync()
+    {
+        try
         {
             // Messages received before a callback is registered would be completed without being handled.
             await _callbackRegistered.Task;
 
+            // The processor keeps receiving messages after it is started, and the processor pool stops it on shutdown.
             var serviceBusProcessor = await _processorPool.GetAsync(_subscriptionName, _topicName, _connectionName);
             serviceBusProcessor.ProcessErrorAsync += HandleIncomingError;
             serviceBusProcessor.ProcessMessageAsync += HandleIncomingMessage;
@@ -68,12 +73,11 @@ public class AzureServiceBusMessageConsumer : IAzureServiceBusMessageConsumer, I
             {
                 await serviceBusProcessor.StartProcessingAsync();
             }
-
-            while (true)
-            {
-                Thread.Sleep(1000);
-            }
-        }, TaskCreationOptions.LongRunning);
+        }
+        catch (Exception exception)
+        {
+            await HandleError(exception);
+        }
     }
 
     protected virtual async Task HandleIncomingMessage(ProcessMessageEventArgs args)

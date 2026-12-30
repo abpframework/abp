@@ -4,6 +4,6 @@
     "private": true,
     "dependencies": {
         "@abp/aspnetcore.mvc.ui.theme.basic": "~11.0.1",
-        "@abp/cms-kit": "11.0.1"
+        "@abp/cms-kit": "11.1.0-rc.1"
     }
 }

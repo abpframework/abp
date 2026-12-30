@@ -1,5 +1,10 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
+using Autofac;
+using Autofac.Builder;
+using Autofac.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using Volo.Abp.Modularity;
@@ -75,6 +80,86 @@ public class AutofacRegistration_Tests : AbpIntegratedTest<AutofacRegistration_T
 
         big.Get("test").ShouldBe("big:test");
         small.Get("test").ShouldBe("small:test");
+    }
+
+    [Fact]
+    public void Should_Add_Keyed_Service_Middleware_Once_When_Populated_Multiple_Times()
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton(GetRequiredService<IModuleContainer>());
+        services.AddKeyedTransient<ITypedCache, BigTypedCache>("big");
+
+        var containerBuilder = new ContainerBuilder();
+        var factory = new AbpAutofacServiceProviderFactory(containerBuilder);
+        factory.CreateBuilder(services);
+        factory.CreateBuilder(services);
+
+        var middlewareCounts = new List<int>();
+        containerBuilder.ComponentRegistryBuilder.Registered += (_, args) =>
+        {
+            if (!args.ComponentRegistration.Services.OfType<global::Autofac.Core.KeyedService>().Any(x => x.ServiceType == typeof(ITypedCache)))
+            {
+                return;
+            }
+
+            args.ComponentRegistration.PipelineBuilding += (_, pipeline) =>
+                middlewareCounts.Add(pipeline.Middleware.Count(x => x.GetType().Name == "KeyedServiceMiddleware"));
+        };
+
+        using var container = containerBuilder.Build();
+
+        container.ResolveKeyed<ITypedCache>("big").ShouldBeOfType<BigTypedCache>();
+        middlewareCounts.ShouldNotBeEmpty();
+        middlewareCounts.ShouldAllBe(x => x == 1);
+    }
+
+    [Fact]
+    public void Should_Inject_Keyed_Services_With_Custom_Constructor_Finders_When_Autofac_Populates_First()
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton(GetRequiredService<IModuleContainer>());
+        services.AddKeyedTransient<ITypedCache, BigTypedCache>("big");
+
+        var containerBuilder = new ContainerBuilder();
+        containerBuilder.Populate(Array.Empty<ServiceDescriptor>());
+        new AbpAutofacServiceProviderFactory(containerBuilder).CreateBuilder(services);
+
+        containerBuilder.RegisterType<TypedCacheConsumer>()
+            .FindConstructorsWith(type => new[] { type.GetConstructor(Type.EmptyTypes)! })
+            .Named<TypedCacheConsumer>("without-cache");
+        containerBuilder.RegisterType<TypedCacheConsumer>()
+            .FindConstructorsWith(type => new[] { type.GetConstructor(new[] { typeof(ITypedCache) })! })
+            .Named<TypedCacheConsumer>("with-cache");
+
+        using var container = containerBuilder.Build();
+
+        container.ResolveNamed<TypedCacheConsumer>("without-cache").Cache.ShouldBeNull();
+        container.ResolveNamed<TypedCacheConsumer>("with-cache").Cache.ShouldBeOfType<BigTypedCache>();
+    }
+
+    [Fact]
+    public void Should_Inject_Keyed_Services_When_Populate_Is_Retried_After_A_Failure()
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton(GetRequiredService<IModuleContainer>());
+        services.AddKeyedTransient<ITypedCache, BigTypedCache>("big");
+
+        var shouldFail = true;
+        var containerBuilder = new ContainerBuilder();
+        containerBuilder.ComponentRegistryBuilder.Register(RegistrationBuilder.ForType<BigTypedCache>()
+            .FindConstructorsWith(type => shouldFail ? throw new AbpException("Failed to find constructors.") : type.GetConstructors())
+            .CreateRegistration());
+
+        var factory = new AbpAutofacServiceProviderFactory(containerBuilder);
+        Should.Throw<AbpException>(() => factory.CreateBuilder(services));
+
+        shouldFail = false;
+        factory.CreateBuilder(services);
+        containerBuilder.RegisterType<TypedCacheConsumer>();
+
+        using var container = containerBuilder.Build();
+
+        container.Resolve<TypedCacheConsumer>().Cache.ShouldBeOfType<BigTypedCache>();
     }
 
     [DependsOn(typeof(AbpAutofacModule))]
@@ -153,5 +238,19 @@ public class AutofacRegistration_Tests : AbpIntegratedTest<AutofacRegistration_T
     public class SmallTypedCache : ITypedCache
     {
         public string Get(string key) => $"small:{key}";
+    }
+
+    public class TypedCacheConsumer
+    {
+        public ITypedCache Cache { get; }
+
+        public TypedCacheConsumer()
+        {
+        }
+
+        public TypedCacheConsumer([FromKeyedServices("big")] ITypedCache cache)
+        {
+            Cache = cache;
+        }
     }
 }

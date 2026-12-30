@@ -109,6 +109,12 @@ public class AbpIdentityDomainModule : AbpModule
                 IdentityModuleExtensionConsts.EntityNames.IdentitySession,
                 typeof(IdentitySession)
             );
+
+            ModuleExtensionConfigurationHelper.ApplyEntityConfigurationToEntity(
+                IdentityModuleExtensionConsts.ModuleName,
+                IdentityModuleExtensionConsts.EntityNames.SecurityLog,
+                typeof(IdentitySecurityLog)
+            );
         });
     }
 }

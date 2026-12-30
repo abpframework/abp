@@ -71,6 +71,8 @@ New properties also appear in the data table of the related page:
 
 `SocialSecurityNumber` column comes into the table. Next sections will explain the option to hide this column from the data table.
 
+Property values are shown as plain text in the data table. Use a custom column component if you need to render HTML.
+
 ## Property Options
 
 There are some options that you can configure while defining a new property.
@@ -337,7 +339,7 @@ property =>
 }
 ````
 
-In addition to the `property.Api.OnUpdate`, you can set `property.Api.OnCreate` and `property.Api.OnGet` for a fine control the API endpoint.
+In addition to the `property.Api.OnUpdate`, you can set `property.Api.OnCreate` and `property.Api.OnGet` for a fine control the API endpoint. A property that is not available on `OnGet` is not shown on the data table. For a lookup property, this also applies to its text property (`<PropertyName>_Text`).
 
 ## Special Types
 
@@ -539,6 +541,8 @@ Once you update your database, you will see that the `AbpUsers` table has the ne
 > If you first created a property without a database table field, then you later needed to move this property to  a database table field, it is suggested to execute an SQL command in your migration to copy the old values to the new field.
 >
 > However, if you don't make it, the ABP seamlessly manages it. It uses the new database field, but fallbacks to the `ExtraProperties` field if it is null. When you save the entity, it moves the value to the new field.
+
+> The MongoDB provider stores the extension properties as fields of the document. It can not store `DateTimeOffset` values there, so use `DateTime` for date properties if you are using MongoDB.
 
 See the [Extending Entities](./customizing-application-modules-extending-entities.md) document for more.
 
