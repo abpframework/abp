@@ -39,11 +39,11 @@ public class MvcRemoteTenantStore : ITenantStore, ITransientDependency
     public async Task<TenantConfiguration?> FindAsync(string normalizedName)
     {
         var cacheKey = TenantConfigurationCacheItem.CalculateCacheKey(normalizedName);
-        var httpContext = HttpContextAccessor?.HttpContext;
+        var requestCache = MvcClientRequestCache.GetOrNull(HttpContextAccessor?.HttpContext);
 
-        if (httpContext != null && httpContext.Items[cacheKey] is TenantConfigurationCacheItem tenantConfigurationInHttpContext)
+        if (requestCache?.GetOrNull<TenantConfigurationCacheItem>(cacheKey) is { } tenantConfigurationInRequestCache)
         {
-            return tenantConfigurationInHttpContext?.Value;
+            return tenantConfigurationInRequestCache.Value;
         }
 
         var tenantConfiguration = await Cache.GetAsync(cacheKey);
@@ -58,9 +58,9 @@ public class MvcRemoteTenantStore : ITenantStore, ITransientDependency
             }
         }
 
-        if (httpContext != null)
+        if (tenantConfiguration != null)
         {
-            httpContext.Items[cacheKey] = tenantConfiguration;
+            requestCache?.Set(cacheKey, tenantConfiguration);
         }
 
         return tenantConfiguration?.Value;
@@ -69,11 +69,11 @@ public class MvcRemoteTenantStore : ITenantStore, ITransientDependency
     public async Task<TenantConfiguration?> FindAsync(Guid id)
     {
         var cacheKey = TenantConfigurationCacheItem.CalculateCacheKey(id);
-        var httpContext = HttpContextAccessor?.HttpContext;
+        var requestCache = MvcClientRequestCache.GetOrNull(HttpContextAccessor?.HttpContext);
 
-        if (httpContext != null && httpContext.Items[cacheKey] is TenantConfigurationCacheItem tenantConfigurationInHttpContext)
+        if (requestCache?.GetOrNull<TenantConfigurationCacheItem>(cacheKey) is { } tenantConfigurationInRequestCache)
         {
-            return tenantConfigurationInHttpContext?.Value;
+            return tenantConfigurationInRequestCache.Value;
         }
 
         var tenantConfiguration = await Cache.GetAsync(cacheKey);
@@ -88,9 +88,9 @@ public class MvcRemoteTenantStore : ITenantStore, ITransientDependency
             }
         }
 
-        if (httpContext != null)
+        if (tenantConfiguration != null)
         {
-            httpContext.Items[cacheKey] = tenantConfiguration;
+            requestCache?.Set(cacheKey, tenantConfiguration);
         }
 
         return tenantConfiguration?.Value;
@@ -104,11 +104,11 @@ public class MvcRemoteTenantStore : ITenantStore, ITransientDependency
     public TenantConfiguration? Find(string normalizedName)
     {
         var cacheKey = TenantConfigurationCacheItem.CalculateCacheKey(normalizedName);
-        var httpContext = HttpContextAccessor?.HttpContext;
+        var requestCache = MvcClientRequestCache.GetOrNull(HttpContextAccessor?.HttpContext);
 
-        if (httpContext != null && httpContext.Items[cacheKey] is TenantConfigurationCacheItem tenantConfigurationInHttpContext)
+        if (requestCache?.GetOrNull<TenantConfigurationCacheItem>(cacheKey) is { } tenantConfigurationInRequestCache)
         {
-            return tenantConfigurationInHttpContext?.Value;
+            return tenantConfigurationInRequestCache.Value;
         }
 
         var tenantConfiguration = Cache.Get(cacheKey);
@@ -123,9 +123,9 @@ public class MvcRemoteTenantStore : ITenantStore, ITransientDependency
             }
         }
 
-        if (httpContext != null)
+        if (tenantConfiguration != null)
         {
-            httpContext.Items[cacheKey] = tenantConfiguration;
+            requestCache?.Set(cacheKey, tenantConfiguration);
         }
 
         return tenantConfiguration?.Value;
@@ -134,11 +134,11 @@ public class MvcRemoteTenantStore : ITenantStore, ITransientDependency
     public TenantConfiguration? Find(Guid id)
     {
         var cacheKey = TenantConfigurationCacheItem.CalculateCacheKey(id);
-        var httpContext = HttpContextAccessor?.HttpContext;
+        var requestCache = MvcClientRequestCache.GetOrNull(HttpContextAccessor?.HttpContext);
 
-        if (httpContext != null && httpContext.Items[cacheKey] is TenantConfigurationCacheItem tenantConfigurationInHttpContext)
+        if (requestCache?.GetOrNull<TenantConfigurationCacheItem>(cacheKey) is { } tenantConfigurationInRequestCache)
         {
-            return tenantConfigurationInHttpContext?.Value;
+            return tenantConfigurationInRequestCache.Value;
         }
 
         var tenantConfiguration = Cache.Get(cacheKey);
@@ -153,9 +153,9 @@ public class MvcRemoteTenantStore : ITenantStore, ITransientDependency
             }
         }
 
-        if (httpContext != null)
+        if (tenantConfiguration != null)
         {
-            httpContext.Items[cacheKey] = tenantConfiguration;
+            requestCache?.Set(cacheKey, tenantConfiguration);
         }
 
         return tenantConfiguration?.Value;
