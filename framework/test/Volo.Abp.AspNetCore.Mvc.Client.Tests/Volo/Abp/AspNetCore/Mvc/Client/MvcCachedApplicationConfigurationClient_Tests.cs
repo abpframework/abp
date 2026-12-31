@@ -1,16 +1,21 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Net;
 using System.Security.Claims;
+using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using NSubstitute;
 using Shouldly;
 using Volo.Abp.AspNetCore.Mvc.ApplicationConfigurations;
 using Volo.Abp.AspNetCore.Mvc.ApplicationConfigurations.ClientProxies;
+using Volo.Abp.Caching;
 using Volo.Abp.Http.Client;
 using Volo.Abp.Localization;
+using Volo.Abp.MultiTenancy;
 using Volo.Abp.Security.Claims;
 using Xunit;
 
@@ -189,6 +194,125 @@ public class MvcCachedApplicationConfigurationClient_Tests : AbpAspNetCoreMvcCli
 
             await _configProxy.Received(2).GetAsync(Arg.Any<ApplicationConfigurationRequestOptions>());
         }
+    }
+
+    [Fact]
+    public async Task Should_Use_The_Same_Configuration_During_A_Request()
+    {
+        SetupProxies();
+
+        using (CultureHelper.Use("en"))
+        {
+            var httpContext = UseHttpContext();
+
+            var configuration = await _applicationConfigurationClient.GetAsync();
+
+            var results = await Task.WhenAll(Enumerable.Range(0, 20).Select(i => Task.Run(async () =>
+                i % 2 == 0 ? await _applicationConfigurationClient.GetAsync() : _applicationConfigurationClient.Get())));
+
+            results.ShouldAllBe(x => ReferenceEquals(x, configuration));
+            httpContext.Items.ReceivedCalls().ShouldBeEmpty();
+        }
+    }
+
+    [Fact]
+    public async Task Should_Fill_The_Request_Cache_Concurrently()
+    {
+        const int configurationCallCount = 4;
+
+        SetupProxies();
+
+        var startedCallCount = 0;
+        var allCallsStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        Task WaitForAllCallsAsync() => allCallsStarted.Task.WaitAsync(TimeSpan.FromSeconds(30));
+
+        _configProxy.GetAsync(Arg.Any<ApplicationConfigurationRequestOptions>()).Returns(async _ =>
+        {
+            if (Interlocked.Increment(ref startedCallCount) == configurationCallCount)
+            {
+                allCallsStarted.SetResult();
+            }
+
+            await WaitForAllCallsAsync();
+            return CreateConfigDto("en");
+        });
+
+        var tenant = await CreateCachedTenantAsync();
+
+        using (CultureHelper.Use("en"))
+        {
+            var httpContext = UseHttpContext();
+            var tenantStore = GetRequiredService<MvcRemoteTenantStore>();
+
+            var configurationTasks = Enumerable.Range(0, configurationCallCount).Select(i => Task.Run(async () =>
+                i % 2 == 0 ? await _applicationConfigurationClient.GetAsync() : _applicationConfigurationClient.Get())).ToList();
+            var tenantTasks = Enumerable.Range(0, 4).Select(i => Task.Run(async () =>
+            {
+                await WaitForAllCallsAsync();
+                return i % 2 == 0 ? await tenantStore.FindAsync(tenant.Id) : tenantStore.Find(tenant.Id);
+            })).ToList();
+
+            var configurations = await Task.WhenAll(configurationTasks);
+            var tenants = await Task.WhenAll(tenantTasks);
+
+            configurations.ShouldAllBe(x => x.Localization.CurrentCulture.Name == "en");
+            tenants.ShouldAllBe(x => x.Id == tenant.Id);
+
+            configurations.ShouldContain(await _applicationConfigurationClient.GetAsync());
+            httpContext.Items.ReceivedCalls().ShouldBeEmpty();
+        }
+    }
+
+    [Fact]
+    public async Task Should_Not_Share_The_Request_Cache_Between_Requests()
+    {
+        SetupProxies();
+
+        using (CultureHelper.Use("en"))
+        {
+            UseHttpContext();
+            var configuration1 = await _applicationConfigurationClient.GetAsync();
+
+            UseHttpContext();
+            var configuration2 = await _applicationConfigurationClient.GetAsync();
+
+            configuration2.ShouldNotBeSameAs(configuration1);
+        }
+    }
+
+    [Fact]
+    public async Task Should_Work_After_The_HttpContext_Is_Uninitialized()
+    {
+        SetupProxies();
+
+        using (CultureHelper.Use("en"))
+        {
+            UseHttpContext().Uninitialize();
+
+            (await _applicationConfigurationClient.GetAsync()).ShouldNotBeNull();
+            _applicationConfigurationClient.Get().ShouldNotBeNull();
+        }
+    }
+
+    private void SetupProxies()
+    {
+        _configProxy.GetAsync(Arg.Any<ApplicationConfigurationRequestOptions>()).Returns(_ => CreateConfigDto("en"));
+        _localizationProxy.GetAsync(Arg.Any<ApplicationLocalizationRequestDto>()).Returns(_ => new ApplicationLocalizationDto { Resources = new() });
+    }
+
+    private async Task<TenantConfiguration> CreateCachedTenantAsync()
+    {
+        var tenant = new TenantConfiguration(Guid.NewGuid(), "acme", "ACME");
+        await GetRequiredService<IDistributedCache<TenantConfigurationCacheItem>>()
+            .SetAsync(TenantConfigurationCacheItem.CalculateCacheKey(tenant.Id), new TenantConfigurationCacheItem(tenant));
+        return tenant;
+    }
+
+    private DefaultHttpContext UseHttpContext()
+    {
+        var httpContext = new DefaultHttpContext { Items = Substitute.For<IDictionary<object, object>>() };
+        GetRequiredService<IHttpContextAccessor>().HttpContext = httpContext;
+        return httpContext;
     }
 
     private IDisposable SignIn(Guid userId)

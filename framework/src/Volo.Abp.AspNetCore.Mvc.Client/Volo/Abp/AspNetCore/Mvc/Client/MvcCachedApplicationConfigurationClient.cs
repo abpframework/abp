@@ -55,9 +55,9 @@ public class MvcCachedApplicationConfigurationClient : ICachedApplicationConfigu
     public virtual async Task<ApplicationConfigurationDto> GetAsync()
     {
         string? cacheKey = null;
-        var httpContext = HttpContextAccessor?.HttpContext;
+        var requestCache = MvcClientRequestCache.GetOrNull(HttpContextAccessor?.HttpContext);
         var itemsKey = GetHttpContextItemsCacheKey();
-        if (httpContext != null && httpContext.Items[itemsKey] is string key)
+        if (requestCache?.GetOrNull<string>(itemsKey) is { } key)
         {
             cacheKey = key;
         }
@@ -65,13 +65,10 @@ public class MvcCachedApplicationConfigurationClient : ICachedApplicationConfigu
         if (cacheKey.IsNullOrWhiteSpace())
         {
             cacheKey = await CreateCacheKeyAsync();
-            if (httpContext != null)
-            {
-                httpContext.Items[itemsKey] = cacheKey;
-            }
+            requestCache?.Set(itemsKey, cacheKey);
         }
 
-        if (httpContext != null && httpContext.Items[cacheKey] is ApplicationConfigurationDto configuration)
+        if (requestCache?.GetOrNull<ApplicationConfigurationDto>(cacheKey) is { } configuration)
         {
             return configuration;
         }
@@ -79,11 +76,7 @@ public class MvcCachedApplicationConfigurationClient : ICachedApplicationConfigu
         var cached = await Cache.GetAsync(cacheKey);
         if (cached != null)
         {
-            if (httpContext != null)
-            {
-                httpContext.Items[cacheKey] = cached;
-            }
-
+            requestCache?.Set(cacheKey, cached);
             return cached;
         }
 
@@ -108,10 +101,7 @@ public class MvcCachedApplicationConfigurationClient : ICachedApplicationConfigu
             }
         );
 
-        if (httpContext != null)
-        {
-            httpContext.Items[cacheKey] = configuration;
-        }
+        requestCache?.Set(cacheKey, configuration);
 
         return configuration;
     }
@@ -185,9 +175,9 @@ public class MvcCachedApplicationConfigurationClient : ICachedApplicationConfigu
     public virtual ApplicationConfigurationDto Get()
     {
         string? cacheKey = null;
-        var httpContext = HttpContextAccessor?.HttpContext;
+        var requestCache = MvcClientRequestCache.GetOrNull(HttpContextAccessor?.HttpContext);
         var itemsKey = GetHttpContextItemsCacheKey();
-        if (httpContext != null && httpContext.Items[itemsKey] is string key)
+        if (requestCache?.GetOrNull<string>(itemsKey) is { } key)
         {
             cacheKey = key;
         }
@@ -195,13 +185,10 @@ public class MvcCachedApplicationConfigurationClient : ICachedApplicationConfigu
         if (cacheKey.IsNullOrWhiteSpace())
         {
             cacheKey = AsyncHelper.RunSync(CreateCacheKeyAsync);
-            if (httpContext != null)
-            {
-                httpContext.Items[itemsKey] = cacheKey;
-            }
+            requestCache?.Set(itemsKey, cacheKey);
         }
 
-        if (httpContext != null && httpContext.Items[cacheKey] is ApplicationConfigurationDto configuration)
+        if (requestCache?.GetOrNull<ApplicationConfigurationDto>(cacheKey) is { } configuration)
         {
             return configuration;
         }
