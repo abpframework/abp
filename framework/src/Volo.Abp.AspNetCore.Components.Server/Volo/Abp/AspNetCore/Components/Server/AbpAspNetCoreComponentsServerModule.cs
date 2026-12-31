@@ -34,6 +34,8 @@ public class AbpAspNetCoreComponentsServerModule : AbpModule
         context.Services.AddHttpClient(nameof(BlazorServerLookupApiRequestService))
             .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
             {
+                // The handler is shared by all users, so it must not keep the cookies of a response.
+                UseCookies = false,
                 AutomaticDecompression = DecompressionMethods.All
             });
         var serverSideBlazorBuilder = context.Services.AddServerSideBlazor(options =>
