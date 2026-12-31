@@ -61,12 +61,12 @@
     "@abp/popper.js" "~11.0.1"
     bootstrap "^5.3.8"
 
-"@abp/clipboard@~11.0.1":
-  version "11.0.1"
-  resolved "https://registry.yarnpkg.com/@abp/clipboard/-/clipboard-11.0.1.tgz#ec41e989d8cdc935d7e2468b8d58ff77022896ef"
-  integrity sha512-zuvBBXNHG3bXNEP2SZupoZSLJ32aCCQkf+fsunVl6NtW5exCeJsrZ/k50ep4H74lQTElM+cZoUf+nSL/8ExB6w==
+"@abp/clipboard@~11.1.0-rc.1":
+  version "11.1.0-rc.1"
+  resolved "https://registry.yarnpkg.com/@abp/clipboard/-/clipboard-11.1.0-rc.1.tgz#cf7d1e6dcace252416883be1ed3dc70419405602"
+  integrity sha512-o/HpGAEo04dW2u9iFZIHNnL7NQQunk3p3Z7ooFTEmWXs0pfRW3cXoJA8m1yRK/xVGgw3bUOLJRxryanP0jYvgQ==
   dependencies:
-    "@abp/core" "~11.0.1"
+    "@abp/core" "~11.1.0-rc.1"
     clipboard "^2.0.11"
 
 "@abp/core@~11.0.1":
@@ -75,6 +75,13 @@
   integrity sha512-U40o8m8n5DQQXp55rikx2l2xW35/sdOW1jqqD1u0aWmqlhZLjzNp+GE8VOmT4On/hAq4Sv+lrYvcJ64fKm0kvg==
   dependencies:
     "@abp/utils" "~11.0.1"
+
+"@abp/core@~11.1.0-rc.1":
+  version "11.1.0-rc.1"
+  resolved "https://registry.yarnpkg.com/@abp/core/-/core-11.1.0-rc.1.tgz#bc943d2871ec1bf325cc1e3443bf0bc9825c0f77"
+  integrity sha512-04k/YtkK8k05D+KVrj8OPh5NEjEJnY0gO4azKJFogLaeF01Eyl+oo7+4WI67sBYgxJlXzYl0W85fHmd81RHj7w==
+  dependencies:
+    "@abp/utils" "~11.1.0-rc.1"
 
 "@abp/datatables.net-bs5@~11.0.1":
   version "11.0.1"
@@ -155,13 +162,13 @@
     "@abp/core" "~11.0.1"
     "@popperjs/core" "^2.11.8"
 
-"@abp/prismjs@~11.0.1":
-  version "11.0.1"
-  resolved "https://registry.yarnpkg.com/@abp/prismjs/-/prismjs-11.0.1.tgz#71cc9acb731e62d4c58d1df6ec50139bec24bf8d"
-  integrity sha512-z7bZoZtnhEVUAcmfUJrl0PBFmElbVofy82//iANViS+2p1NPoy4jumX+GTPAGB8ycQphnxHXHFh4WpSgaTftbw==
+"@abp/prismjs@~11.1.0-rc.1":
+  version "11.1.0-rc.1"
+  resolved "https://registry.yarnpkg.com/@abp/prismjs/-/prismjs-11.1.0-rc.1.tgz#c7b20e25d30f4ae10271599d3ca60a7a8bd72117"
+  integrity sha512-6bxxzMRq08ApuFzgn9zRu/0A/b3lUpW2w3wf0GM90Jdd6L+iB4SOY9L4y9MP+SSYuJ7phLZha00u7klxK601bA==
   dependencies:
-    "@abp/clipboard" "~11.0.1"
-    "@abp/core" "~11.0.1"
+    "@abp/clipboard" "~11.1.0-rc.1"
+    "@abp/core" "~11.1.0-rc.1"
     prismjs "^1.30.0"
 
 "@abp/select2@~11.0.1":
@@ -192,6 +199,13 @@
   version "11.0.1"
   resolved "https://registry.yarnpkg.com/@abp/utils/-/utils-11.0.1.tgz#06017787ac99e2d34b2a22a8a720e5c76c4da5aa"
   integrity sha512-RtsLV+r+8MHezcCciMafxwRvmQxg9xE+fV3RsZbkltN4W0APNtH0H8qF7WE3wL56qq1G5wPWVyx2WVtdHy2gcA==
+  dependencies:
+    just-compare "^2.3.0"
+
+"@abp/utils@~11.1.0-rc.1":
+  version "11.1.0-rc.1"
+  resolved "https://registry.yarnpkg.com/@abp/utils/-/utils-11.1.0-rc.1.tgz#8fd3dd315c88e0a3018f9ae52ae1384a5f78f848"
+  integrity sha512-2x66FKJsaRCwHvgqv1fiGIwqEdOoGt1wsGKMWfQMfN4WZO2J90ugPpB1hdetTkwdmp98SwXxW86HnKo2EAn+DA==
   dependencies:
     just-compare "^2.3.0"
 

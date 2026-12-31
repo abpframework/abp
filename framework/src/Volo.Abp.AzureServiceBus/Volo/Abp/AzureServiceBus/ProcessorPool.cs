@@ -17,7 +17,7 @@ public class ProcessorPool : IProcessorPool, ISingletonDependency
     private bool _isDisposed;
     private readonly AbpAzureServiceBusOptions _options;
     private readonly IConnectionPool _connectionPool;
-    private readonly ConcurrentDictionary<string, Lazy<ServiceBusProcessor>> _processors;
+    private readonly ConcurrentDictionary<(string ConnectionName, string TopicName, string SubscriptionName), Lazy<ServiceBusProcessor>> _processors;
 
     public ProcessorPool(
         IOptions<AbpAzureServiceBusOptions> options,
@@ -25,17 +25,25 @@ public class ProcessorPool : IProcessorPool, ISingletonDependency
     {
         _options = options.Value;
         _connectionPool = connectionPool;
-        _processors = new ConcurrentDictionary<string, Lazy<ServiceBusProcessor>>();
+        _processors = new ConcurrentDictionary<(string ConnectionName, string TopicName, string SubscriptionName), Lazy<ServiceBusProcessor>>();
         Logger = new NullLogger<ProcessorPool>();
     }
 
     public async Task<ServiceBusProcessor> GetAsync(string subscriptionName, string topicName, string connectionName)
     {
+        var key = (connectionName, topicName, subscriptionName);
+
+        // The subscription of a processor in the pool is already set up, so don't check it again.
+        if (_processors.TryGetValue(key, out var processor))
+        {
+            return processor.Value;
+        }
+
         var admin = _connectionPool.GetAdministrationClient(connectionName);
         await admin.SetupSubscriptionAsync(topicName, subscriptionName);
 
         return _processors.GetOrAdd(
-            $"{topicName}-{subscriptionName}", new Lazy<ServiceBusProcessor>(() =>
+            key, new Lazy<ServiceBusProcessor>(() =>
             {
                 var config = _options.Connections.GetOrDefault(connectionName);
                 var client = _connectionPool.GetClient(connectionName);
