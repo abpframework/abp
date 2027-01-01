@@ -1,3 +1,5 @@
+using System.Net.Http;
+using System.Runtime.InteropServices;
 using Microsoft.Extensions.DependencyInjection;
 using Volo.Abp.Authorization;
 using Volo.Abp.Caching;
@@ -42,6 +44,27 @@ public class AbpAspNetCoreMvcClientCommonModule : AbpModule
         {
             context.Services.AddTransient<RemoteDynamicClaimsPrincipalContributor>();
             context.Services.AddTransient<RemoteDynamicClaimsPrincipalContributorCache>();
+
+            // The handler is shared by all users, so it must not keep the cookies of a response.
+            // The browser manages the cookies itself and doesn't support this option.
+            if (!RuntimeInformation.IsOSPlatform(OSPlatform.Create("BROWSER")))
+            {
+                context.Services.AddHttpClient(RemoteDynamicClaimsPrincipalContributorCache.HttpClientName)
+                    .ConfigurePrimaryHttpMessageHandler((handler, _) =>
+                    {
+                        switch (handler)
+                        {
+#if NET
+                            case SocketsHttpHandler socketsHttpHandler:
+                                socketsHttpHandler.UseCookies = false;
+                                break;
+#endif
+                            case HttpClientHandler httpClientHandler:
+                                httpClientHandler.UseCookies = false;
+                                break;
+                        }
+                    });
+            }
         }
     }
 }
