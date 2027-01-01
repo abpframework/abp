@@ -59,20 +59,12 @@
       "path": "test/Volo.Abp.SettingManagement.Tests/Volo.Abp.SettingManagement.Tests.abppkg",
       "folder": "test"
     },
-    "Volo.Abp.SettingManagement.MongoDB": {
-      "path": "src/Volo.Abp.SettingManagement.MongoDB/Volo.Abp.SettingManagement.MongoDB.abppkg",
-      "folder": "src"
-    },
     "Volo.Abp.SettingManagement.TestBase": {
       "path": "test/Volo.Abp.SettingManagement.TestBase/Volo.Abp.SettingManagement.TestBase.abppkg",
       "folder": "test"
     },
     "Volo.Abp.SettingManagement.EntityFrameworkCore.Tests": {
       "path": "test/Volo.Abp.SettingManagement.EntityFrameworkCore.Tests/Volo.Abp.SettingManagement.EntityFrameworkCore.Tests.abppkg",
-      "folder": "test"
-    },
-    "Volo.Abp.SettingManagement.MongoDB.Tests": {
-      "path": "test/Volo.Abp.SettingManagement.MongoDB.Tests/Volo.Abp.SettingManagement.MongoDB.Tests.abppkg",
       "folder": "test"
     }
   }

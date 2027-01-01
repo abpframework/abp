@@ -129,7 +129,6 @@
     <Project Path="src/Volo.Abp.Maui.Client/Volo.Abp.Maui.Client.csproj" />
     <Project Path="src/Volo.Abp.MemoryDb/Volo.Abp.MemoryDb.csproj" />
     <Project Path="src/Volo.Abp.Minify/Volo.Abp.Minify.csproj" />
-    <Project Path="src/Volo.Abp.MongoDB/Volo.Abp.MongoDB.csproj" />
     <Project Path="src/Volo.Abp.MudBlazorUI/Volo.Abp.MudBlazorUI.csproj" />
     <Project Path="src/Volo.Abp.MultiLingualObjects/Volo.Abp.MultiLingualObjects.csproj" />
     <Project Path="src/Volo.Abp.MultiTenancy.Abstractions/Volo.Abp.MultiTenancy.Abstractions.csproj" />
@@ -234,8 +233,6 @@
     <Project Path="test/Volo.Abp.Mapperly.Tests/Volo.Abp.Mapperly.Tests.csproj" />
     <Project Path="test/Volo.Abp.MemoryDb.Tests/Volo.Abp.MemoryDb.Tests.csproj" />
     <Project Path="test/Volo.Abp.Minify.Tests/Volo.Abp.Minify.Tests.csproj" />
-    <Project Path="test/Volo.Abp.MongoDB.Tests.SecondContext/Volo.Abp.MongoDB.Tests.SecondContext.csproj" />
-    <Project Path="test/Volo.Abp.MongoDB.Tests/Volo.Abp.MongoDB.Tests.csproj" />
     <Project Path="test/Volo.Abp.MultiLingualObjects.Tests/Volo.Abp.MultiLingualObjects.Tests.csproj" />
     <Project Path="test/Volo.Abp.MultiTenancy.Tests/Volo.Abp.MultiTenancy.Tests.csproj" />
     <Project Path="test/Volo.Abp.ObjectExtending.Tests/Volo.Abp.ObjectExtending.Tests.csproj" />

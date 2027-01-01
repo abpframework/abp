@@ -17,12 +17,10 @@
     <Project Path="src/Volo.Abp.SettingManagement.HttpApi.Client/Volo.Abp.SettingManagement.HttpApi.Client.csproj" />
     <Project Path="src/Volo.Abp.SettingManagement.HttpApi/Volo.Abp.SettingManagement.HttpApi.csproj" />
     <Project Path="src/Volo.Abp.SettingManagement.Installer/Volo.Abp.SettingManagement.Installer.csproj" />
-    <Project Path="src/Volo.Abp.SettingManagement.MongoDB/Volo.Abp.SettingManagement.MongoDB.csproj" />
     <Project Path="src/Volo.Abp.SettingManagement.Web/Volo.Abp.SettingManagement.Web.csproj" />
   </Folder>
   <Folder Name="/test/">
     <Project Path="test/Volo.Abp.SettingManagement.EntityFrameworkCore.Tests/Volo.Abp.SettingManagement.EntityFrameworkCore.Tests.csproj" />
-    <Project Path="test/Volo.Abp.SettingManagement.MongoDB.Tests/Volo.Abp.SettingManagement.MongoDB.Tests.csproj" />
     <Project Path="test/Volo.Abp.SettingManagement.TestBase/Volo.Abp.SettingManagement.TestBase.csproj" />
     <Project Path="test/Volo.Abp.SettingManagement.Tests/Volo.Abp.SettingManagement.Tests.csproj" />
   </Folder>

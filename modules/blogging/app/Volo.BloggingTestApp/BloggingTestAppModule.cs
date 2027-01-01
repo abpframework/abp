@@ -1,5 +1,3 @@
-#define MONGODB
-
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -26,11 +24,7 @@ using Volo.Abp.Autofac;
 using Volo.Abp.BlobStoring;
 using Volo.Abp.BlobStoring.Database;
 using Volo.Abp.Data;
-#if MONGODB
-using Volo.Abp.MongoDB;
-#else
 using Volo.Abp.EntityFrameworkCore;
-#endif
 using Volo.Abp.Identity;
 using Volo.Abp.Identity.Web;
 using Volo.Abp.Localization;
@@ -44,11 +38,7 @@ using Volo.Abp.VirtualFileSystem;
 using Volo.Blogging;
 using Volo.Blogging.Admin;
 using Volo.Blogging.Files;
-#if MONGODB
-using Volo.BloggingTestApp.MongoDB;
-#else
 using Volo.BloggingTestApp.EntityFrameworkCore;
-#endif
 
 namespace Volo.BloggingTestApp
 {
@@ -59,11 +49,7 @@ namespace Volo.BloggingTestApp
         typeof(BloggingAdminWebModule),
         typeof(BloggingAdminHttpApiModule),
         typeof(BloggingAdminApplicationModule),
-#if MONGODB
-               typeof(BloggingTestAppMongoDbModule),
-#else
         typeof(BloggingTestAppEntityFrameworkCoreModule),
-#endif
         typeof(AbpAccountWebModule),
         typeof(AbpAccountHttpApiModule),
         typeof(AbpAccountApplicationModule),
@@ -92,20 +78,14 @@ namespace Volo.BloggingTestApp
 
             Configure<AbpDbConnectionOptions>(options =>
             {
-#if MONGODB
-                const string connStringName = "MongoDb";
-#else
                 const string connStringName = "SqlServer";
-#endif
                 options.ConnectionStrings.Default = configuration.GetConnectionString(connStringName);
             });
 
-#if !MONGODB
             Configure<AbpDbContextOptions>(options =>
             {
                 options.UseSqlServer();
             });
-#endif
             if (hostingEnvironment.IsDevelopment())
             {
                 Configure<AbpVirtualFileSystemOptions>(options =>

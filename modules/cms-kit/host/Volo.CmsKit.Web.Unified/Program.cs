@@ -30,12 +30,6 @@ public class Program
             var builder = WebApplication.CreateBuilder(args);
 
             builder.Host
-#if MongoDB
-                .ConfigureAppConfiguration(options =>
-                {
-                    options.AddJsonFile("appsettings.MongoDB.json");
-                })
-#endif
                 .UseAutofac()
                 .UseSerilog();
 

@@ -24,7 +24,6 @@
     <Project Path="src/Volo.CmsKit.Domain/Volo.CmsKit.Domain.csproj" />
     <Project Path="src/Volo.CmsKit.EntityFrameworkCore/Volo.CmsKit.EntityFrameworkCore.csproj" />
     <Project Path="src/Volo.CmsKit.Installer/Volo.CmsKit.Installer.csproj" />
-    <Project Path="src/Volo.CmsKit.MongoDB/Volo.CmsKit.MongoDB.csproj" />
   </Folder>
   <Folder Name="/src/public/">
     <Project Path="src/Volo.CmsKit.Public.Application.Contracts/Volo.CmsKit.Public.Application.Contracts.csproj" />
@@ -46,7 +45,6 @@
     <Project Path="test/Volo.CmsKit.Domain.Tests/Volo.CmsKit.Domain.Tests.csproj" />
     <Project Path="test/Volo.CmsKit.EntityFrameworkCore.Tests/Volo.CmsKit.EntityFrameworkCore.Tests.csproj" />
     <Project Path="test/Volo.CmsKit.HttpApi.Client.ConsoleTestApp/Volo.CmsKit.HttpApi.Client.ConsoleTestApp.csproj" />
-    <Project Path="test/Volo.CmsKit.MongoDB.Tests/Volo.CmsKit.MongoDB.Tests.csproj" />
     <Project Path="test/Volo.CmsKit.Public.Web.Tests/Volo.CmsKit.Public.Web.Tests.csproj" />
     <Project Path="test/Volo.CmsKit.TestBase/Volo.CmsKit.TestBase.csproj" />
   </Folder>

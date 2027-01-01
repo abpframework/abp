@@ -45,7 +45,6 @@ using Volo.CmsKit.Public.Pages;
 using Volo.CmsKit.MarkedItems;
 
 
-#if EntityFrameworkCore
 using Volo.Abp.SettingManagement.EntityFrameworkCore;
 using Volo.Abp.TenantManagement.EntityFrameworkCore;
 using Volo.Abp.Identity.EntityFrameworkCore;
@@ -55,15 +54,6 @@ using Volo.Abp.EntityFrameworkCore;
 using Volo.Abp.EntityFrameworkCore.SqlServer;
 using Volo.Abp.BlobStoring.Database.EntityFrameworkCore;
 using Volo.CmsKit.EntityFrameworkCore;
-#elif MongoDB
-using Volo.Abp.SettingManagement.MongoDB;
-using Volo.Abp.TenantManagement.MongoDB;
-using Volo.Abp.Identity.MongoDB;
-using Volo.Abp.PermissionManagement.MongoDB;
-using Volo.Abp.FeatureManagement.MongoDB;
-using Volo.Abp.BlobStoring.Database.MongoDB;
-using Volo.CmsKit.MongoDB;
-#endif
 
 namespace Volo.CmsKit;
 
@@ -71,7 +61,6 @@ namespace Volo.CmsKit;
     typeof(CmsKitWebModule),
     typeof(CmsKitApplicationModule),
     typeof(CmsKitHttpApiModule),
-#if EntityFrameworkCore
     typeof(CmsKitEntityFrameworkCoreModule),
     typeof(AbpEntityFrameworkCoreSqlServerModule),
     typeof(AbpSettingManagementEntityFrameworkCoreModule),
@@ -80,15 +69,6 @@ namespace Volo.CmsKit;
     typeof(AbpFeatureManagementEntityFrameworkCoreModule),
     typeof(AbpTenantManagementEntityFrameworkCoreModule),
     typeof(BlobStoringDatabaseEntityFrameworkCoreModule),
-#elif MongoDB
-    typeof(CmsKitMongoDbModule),
-    typeof(AbpSettingManagementMongoDbModule),
-    typeof(AbpPermissionManagementMongoDbModule),
-    typeof(AbpIdentityMongoDbModule),
-    typeof(AbpFeatureManagementMongoDbModule),
-    typeof(AbpTenantManagementMongoDbModule),
-    typeof(BlobStoringDatabaseMongoDbModule),
-#endif
     typeof(AbpAutofacModule),
     typeof(AbpAccountWebModule),
     typeof(AbpAccountApplicationModule),
@@ -122,13 +102,11 @@ public class CmsKitWebUnifiedModule : AbpModule
 
         ConfigureCmsKit();
 
-#if EntityFrameworkCore
         context.Services.AddDbContext<UnifiedDbContext>();
         Configure<AbpDbContextOptions>(options =>
         {
             options.UseSqlServer();
         });
-#endif
 
         if (hostingEnvironment.IsDevelopment())
         {

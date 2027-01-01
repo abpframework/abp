@@ -50,10 +50,6 @@
       "path": "src/Volo.Abp.FeatureManagement.EntityFrameworkCore/Volo.Abp.FeatureManagement.EntityFrameworkCore.abppkg",
       "folder": "src"
     },
-    "Volo.Abp.FeatureManagement.MongoDB": {
-      "path": "src/Volo.Abp.FeatureManagement.MongoDB/Volo.Abp.FeatureManagement.MongoDB.abppkg",
-      "folder": "src"
-    },
     "Volo.Abp.FeatureManagement.TestBase": {
       "path": "test/Volo.Abp.FeatureManagement.TestBase/Volo.Abp.FeatureManagement.TestBase.abppkg",
       "folder": "test"
@@ -64,10 +60,6 @@
     },
     "Volo.Abp.FeatureManagement.EntityFrameworkCore.Tests": {
       "path": "test/Volo.Abp.FeatureManagement.EntityFrameworkCore.Tests/Volo.Abp.FeatureManagement.EntityFrameworkCore.Tests.abppkg",
-      "folder": "test"
-    },
-    "Volo.Abp.FeatureManagement.MongoDB.Tests": {
-      "path": "test/Volo.Abp.FeatureManagement.MongoDB.Tests/Volo.Abp.FeatureManagement.MongoDB.Tests.abppkg",
       "folder": "test"
     },
     "Volo.Abp.FeatureManagement.Application.Tests": {

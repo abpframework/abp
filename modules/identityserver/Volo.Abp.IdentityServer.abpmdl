@@ -26,16 +26,8 @@
       "path": "test/Volo.Abp.IdentityServer.EntityFrameworkCore.Tests/Volo.Abp.IdentityServer.EntityFrameworkCore.Tests.abppkg",
       "folder": "test"
     },
-    "Volo.Abp.IdentityServer.MongoDB": {
-      "path": "src/Volo.Abp.IdentityServer.MongoDB/Volo.Abp.IdentityServer.MongoDB.abppkg",
-      "folder": "src"
-    },
     "Volo.Abp.IdentityServer.TestBase": {
       "path": "test/Volo.Abp.IdentityServer.TestBase/Volo.Abp.IdentityServer.TestBase.abppkg",
-      "folder": "test"
-    },
-    "Volo.Abp.IdentityServer.MongoDB.Tests": {
-      "path": "test/Volo.Abp.IdentityServer.MongoDB.Tests/Volo.Abp.IdentityServer.MongoDB.Tests.abppkg",
       "folder": "test"
     },
     "Volo.Abp.IdentityServer.Domain.Tests": {

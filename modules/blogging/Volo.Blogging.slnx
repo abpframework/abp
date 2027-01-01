@@ -1,7 +1,6 @@
 <Solution>
   <Folder Name="/app/">
     <Project Path="app/Volo.BloggingTestApp.EntityFrameworkCore/Volo.BloggingTestApp.EntityFrameworkCore.csproj" />
-    <Project Path="app/Volo.BloggingTestApp.MongoDB/Volo.BloggingTestApp.MongoDB.csproj" />
     <Project Path="app/Volo.BloggingTestApp/Volo.BloggingTestApp.csproj" />
   </Folder>
   <Folder Name="/src/" />
@@ -16,7 +15,6 @@
     <Project Path="src/Volo.Blogging.Domain.Shared/Volo.Blogging.Domain.Shared.csproj" />
     <Project Path="src/Volo.Blogging.Domain/Volo.Blogging.Domain.csproj" />
     <Project Path="src/Volo.Blogging.EntityFrameworkCore/Volo.Blogging.EntityFrameworkCore.csproj" />
-    <Project Path="src/Volo.Blogging.MongoDB/Volo.Blogging.MongoDB.csproj" />
   </Folder>
   <Folder Name="/src/public-app/">
     <Project Path="src/Volo.Blogging.Application.Contracts/Volo.Blogging.Application.Contracts.csproj" />
@@ -34,7 +32,6 @@
     <Project Path="test/Volo.Blogging.Application.Tests/Volo.Blogging.Application.Tests.csproj" />
     <Project Path="test/Volo.Blogging.Domain.Tests/Volo.Blogging.Domain.Tests.csproj" />
     <Project Path="test/Volo.Blogging.EntityFrameworkCore.Tests/Volo.Blogging.EntityFrameworkCore.Tests.csproj" />
-    <Project Path="test/Volo.Blogging.MongoDB.Tests/Volo.Blogging.MongoDB.Tests.csproj" />
     <Project Path="test/Volo.Blogging.TestBase/Volo.Blogging.TestBase.csproj" />
   </Folder>
 </Solution>

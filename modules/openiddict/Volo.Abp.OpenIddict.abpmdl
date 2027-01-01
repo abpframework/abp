@@ -39,20 +39,12 @@
       "path": "src/Volo.Abp.OpenIddict.EntityFrameworkCore/Volo.Abp.OpenIddict.EntityFrameworkCore.abppkg",
       "folder": "src"
     },
-    "Volo.Abp.OpenIddict.MongoDB": {
-      "path": "src/Volo.Abp.OpenIddict.MongoDB/Volo.Abp.OpenIddict.MongoDB.abppkg",
-      "folder": "src"
-    },
     "Volo.Abp.OpenIddict.TestBase": {
       "path": "test/Volo.Abp.OpenIddict.TestBase/Volo.Abp.OpenIddict.TestBase.abppkg",
       "folder": "test"
     },
     "Volo.Abp.OpenIddict.EntityFrameworkCore.Tests": {
       "path": "test/Volo.Abp.OpenIddict.EntityFrameworkCore.Tests/Volo.Abp.OpenIddict.EntityFrameworkCore.Tests.abppkg",
-      "folder": "test"
-    },
-    "Volo.Abp.OpenIddict.MongoDB.Tests": {
-      "path": "test/Volo.Abp.OpenIddict.MongoDB.Tests/Volo.Abp.OpenIddict.MongoDB.Tests.abppkg",
       "folder": "test"
     },
     "Volo.Abp.OpenIddict.Domain.Tests": {

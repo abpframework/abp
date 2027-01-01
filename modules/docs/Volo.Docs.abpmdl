@@ -79,14 +79,6 @@
       "path": "test/Volo.Docs.Admin.Application.Tests/Volo.Docs.Admin.Application.Tests.abppkg",
       "folder": "test"
     },
-    "Volo.Docs.MongoDB": {
-      "path": "src/Volo.Docs.MongoDB/Volo.Docs.MongoDB.abppkg",
-      "folder": "src"
-    },
-    "Volo.Docs.MongoDB.Tests": {
-      "path": "test/Volo.Docs.MongoDB.Tests/Volo.Docs.MongoDB.Tests.abppkg",
-      "folder": "test"
-    },
     "Volo.Docs.Common.Application": {
       "path": "src/Volo.Docs.Common.Application/Volo.Docs.Common.Application.abppkg",
       "folder": "src"

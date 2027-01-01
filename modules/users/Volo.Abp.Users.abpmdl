@@ -20,10 +20,6 @@
     "Volo.Abp.Users.Abstractions": {
       "path": "src/Volo.Abp.Users.Abstractions/Volo.Abp.Users.Abstractions.abppkg",
       "folder": "src"
-    },
-    "Volo.Abp.Users.MongoDB": {
-      "path": "src/Volo.Abp.Users.MongoDB/Volo.Abp.Users.MongoDB.abppkg",
-      "folder": "src"
     }
   }
 }

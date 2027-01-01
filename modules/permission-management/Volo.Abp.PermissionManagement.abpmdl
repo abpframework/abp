@@ -62,14 +62,6 @@
       "path": "test/Volo.Abp.PermissionManagement.EntityFrameworkCore.Tests/Volo.Abp.PermissionManagement.EntityFrameworkCore.Tests.abppkg",
       "folder": "test"
     },
-    "Volo.Abp.PermissionManagement.MongoDB": {
-      "path": "src/Volo.Abp.PermissionManagement.MongoDB/Volo.Abp.PermissionManagement.MongoDB.abppkg",
-      "folder": "src"
-    },
-    "Volo.Abp.PermissionManagement.MongoDB.Tests": {
-      "path": "test/Volo.Abp.PermissionManagement.MongoDB.Tests/Volo.Abp.PermissionManagement.MongoDB.Tests.abppkg",
-      "folder": "test"
-    },
     "Volo.Abp.PermissionManagement.Application.Tests": {
       "path": "test/Volo.Abp.PermissionManagement.Application.Tests/Volo.Abp.PermissionManagement.Application.Tests.abppkg",
       "folder": "test"

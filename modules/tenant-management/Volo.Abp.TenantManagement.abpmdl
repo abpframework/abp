@@ -58,14 +58,6 @@
       "path": "test/Volo.Abp.TenantManagement.EntityFrameworkCore.Tests/Volo.Abp.TenantManagement.EntityFrameworkCore.Tests.abppkg",
       "folder": "test"
     },
-    "Volo.Abp.TenantManagement.MongoDB": {
-      "path": "src/Volo.Abp.TenantManagement.MongoDB/Volo.Abp.TenantManagement.MongoDB.abppkg",
-      "folder": "src"
-    },
-    "Volo.Abp.TenantManagement.MongoDB.Tests": {
-      "path": "test/Volo.Abp.TenantManagement.MongoDB.Tests/Volo.Abp.TenantManagement.MongoDB.Tests.abppkg",
-      "folder": "test"
-    },
     "Volo.Abp.TenantManagement.TestBase": {
       "path": "test/Volo.Abp.TenantManagement.TestBase/Volo.Abp.TenantManagement.TestBase.abppkg",
       "folder": "test"

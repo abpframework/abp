@@ -46,10 +46,6 @@
       "path": "src/Volo.Abp.TestBase/Volo.Abp.TestBase.abppkg",
       "folder": "src"
     },
-    "Volo.Abp.MongoDB": {
-      "path": "src/Volo.Abp.MongoDB/Volo.Abp.MongoDB.abppkg",
-      "folder": "src"
-    },
     "Volo.Abp.AspNetCore.Mvc.UI": {
       "path": "src/Volo.Abp.AspNetCore.Mvc.UI/Volo.Abp.AspNetCore.Mvc.UI.abppkg",
       "folder": "src"
@@ -288,10 +284,6 @@
     },
     "Volo.Abp.Auditing.Tests": {
       "path": "test/Volo.Abp.Auditing.Tests/Volo.Abp.Auditing.Tests.abppkg",
-      "folder": "test"
-    },
-    "Volo.Abp.MongoDB.Tests": {
-      "path": "test/Volo.Abp.MongoDB.Tests/Volo.Abp.MongoDB.Tests.abppkg",
       "folder": "test"
     },
     "Volo.Abp.EntityFrameworkCore.SqlServer": {
@@ -700,10 +692,6 @@
     },
     "Volo.Abp.TextTemplating.Scriban.Tests": {
       "path": "test/Volo.Abp.TextTemplating.Scriban.Tests/Volo.Abp.TextTemplating.Scriban.Tests.abppkg",
-      "folder": "test"
-    },
-    "Volo.Abp.MongoDB.Tests.SecondContext": {
-      "path": "test/Volo.Abp.MongoDB.Tests.SecondContext/Volo.Abp.MongoDB.Tests.SecondContext.abppkg",
       "folder": "test"
     },
     "Volo.Abp.IdentityModel.Tests": {
