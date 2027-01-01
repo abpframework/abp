@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using Volo.Abp.Security.Claims;
 
 namespace Volo.Abp.OpenIddict;
@@ -26,6 +27,13 @@ public class AbpOpenIddictAspNetCoreOptions
     /// Set the url of the select account page.
     /// </summary>
     public string SelectAccountPage { get; set; } = "~/Account/SelectAccount";
+
+    /// <summary>
+    /// Returns the layout of the OpenIddict views, such as the consent page.
+    /// A simple layout that needs no theme is used if it is <c>null</c> or returns <c>null</c>.
+    /// Default: null.
+    /// </summary>
+    public Func<IServiceProvider, string> LayoutProvider { get; set; }
 
     /// <summary>
     /// When set to <c>true</c>, the access token issued for the <c>client_credentials</c> grant

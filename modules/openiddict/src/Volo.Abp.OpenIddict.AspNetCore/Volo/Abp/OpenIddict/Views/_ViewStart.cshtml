@@ -1,5 +1,7 @@
-﻿@using Volo.Abp.AspNetCore.Mvc.UI.Theming
-@inject IThemeManager ThemeManager
+﻿@using Microsoft.Extensions.Options
+@using Volo.Abp.OpenIddict
+@inject IOptions<AbpOpenIddictAspNetCoreOptions> OpenIddictOptions
 @{
-    Layout = ThemeManager.CurrentTheme.GetAccountLayout();
+    Layout = OpenIddictOptions.Value.LayoutProvider?.Invoke(Context.RequestServices)
+             ?? "/Volo/Abp/OpenIddict/Views/Shared/_Layout.cshtml";
 }

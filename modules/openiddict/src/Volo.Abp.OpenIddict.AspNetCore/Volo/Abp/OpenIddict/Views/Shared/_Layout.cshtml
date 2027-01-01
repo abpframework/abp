@@ -1,0 +1,27 @@
+﻿@using System.Globalization
+@using Microsoft.AspNetCore.Mvc.Localization
+@using Volo.Abp.Localization
+@using Volo.Abp.OpenIddict.Localization
+@inject IHtmlLocalizer<AbpOpenIddictResource> L
+<!DOCTYPE html>
+<html lang="@CultureInfo.CurrentUICulture.Name" dir="@(CultureHelper.IsRtl ? "rtl" : "ltr")">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@L["Authorization"]</title>
+    <style>
+        :root { color-scheme: light dark; }
+        body { margin: 0; padding: 1rem; font-family: system-ui, sans-serif; line-height: 1.5; }
+        main { max-width: 28rem; margin: 10vh auto 0; }
+        h1 { font-size: 1.5rem; }
+        p { overflow-wrap: anywhere; }
+        .btn { padding: .5rem 1.25rem; font: inherit; border: 1px solid #767676; border-radius: .375rem; cursor: pointer; }
+        .btn-primary { background: #0b5ed7; border-color: #0b5ed7; color: #fff; }
+    </style>
+</head>
+<body>
+    <main>
+        @RenderBody()
+    </main>
+</body>
+</html>
