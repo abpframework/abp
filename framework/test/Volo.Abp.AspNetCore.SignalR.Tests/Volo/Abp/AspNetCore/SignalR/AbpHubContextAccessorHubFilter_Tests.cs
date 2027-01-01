@@ -108,6 +108,52 @@ public class AbpHubContextAccessorHubFilter_Tests : AbpAspNetCoreTestBase<Progra
         tokenWhileDisconnecting.ShouldBe(requestAborted.Token);
     }
 
+    [Fact]
+    public async Task Should_Not_Use_The_Request_Token_When_It_Is_Canceled_While_The_Connection_Starts()
+    {
+        var cancellationTokenProvider = GetRequiredService<ICancellationTokenProvider>();
+        using var requestAborted = new CancellationTokenSource();
+        GetRequiredService<IHttpContextAccessor>().HttpContext = new DefaultHttpContext { RequestAborted = requestAborted.Token };
+
+        bool? isCanceledWhileConnecting = null;
+        await ConnectAsync(() =>
+        {
+            requestAborted.Cancel();
+            isCanceledWhileConnecting = cancellationTokenProvider.Token.IsCancellationRequested;
+        });
+
+        isCanceledWhileConnecting.ShouldBe(false);
+        cancellationTokenProvider.Token.IsCancellationRequested.ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task Should_Keep_The_Token_That_The_Application_Set_When_The_Connection_Starts()
+    {
+        var cancellationTokenProvider = GetRequiredService<ICancellationTokenProvider>();
+        using var applicationTimeout = new CancellationTokenSource();
+
+        CancellationToken? tokenWhileConnecting = null;
+        using (cancellationTokenProvider.Use(applicationTimeout.Token))
+        {
+            await ConnectAsync(() => tokenWhileConnecting = cancellationTokenProvider.Token);
+        }
+
+        tokenWhileConnecting.ShouldBe(applicationTimeout.Token);
+    }
+
+    private Task ConnectAsync(Action onConnected)
+    {
+        // Through the interface, as SignalR calls the filter.
+        IHubFilter filter = new AbpHubContextAccessorHubFilter();
+        return filter.OnConnectedAsync(
+            new HubLifetimeContext(new TestHubCallerContext(), ServiceProvider, new TestHub()),
+            _ =>
+            {
+                onConnected();
+                return Task.CompletedTask;
+            });
+    }
+
     private class TestHub : Hub
     {
     }
