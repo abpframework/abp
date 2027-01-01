@@ -478,7 +478,7 @@ public partial class SourceTypeToDestinationTypeMapper : IAbpMapperlyMapper<Sour
 
 #### Solution 2: Consolidate Mapping Methods
 
-Copy the nested mapping methods from `SourceNestedTypeToDestinationNestedTypeMapper` to the parent `SourceTypeToDestinationTypeMapper` class. This ensures all mapping logic is contained within a single mapper.
+Copy the nested mapping methods from `SourceNestedTypeToDestinationNestedTypeMapper` to the parent `SourceTypeToDestinationTypeMapper` class. This ensures all mapping logic is contained within a single mapper. Remove the `override` keyword from the copied methods, because `MapperBase<SourceType, DestinationType>` doesn't define them.
 
 Example:
 
@@ -490,9 +490,9 @@ public partial class SourceTypeToDestinationTypeMapper : MapperBase<SourceType, 
     public override partial void Map(SourceType source, DestinationType destination);
 
     [MapperIgnoreTarget(nameof(SourceNestedType.Ignored))]
-    public override partial DestinationNestedType Map(SourceNestedType source);
+    public partial DestinationNestedType Map(SourceNestedType source);
     [MapperIgnoreTarget(nameof(SourceNestedType.Ignored))]
-    public override partial void Map(SourceNestedType source, DestinationNestedType destination);
+    public partial void Map(SourceNestedType source, DestinationNestedType destination);
 }
 
 [Mapper]
