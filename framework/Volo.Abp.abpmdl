@@ -298,10 +298,6 @@
       "path": "src/Volo.Abp.EntityFrameworkCore.SqlServer/Volo.Abp.EntityFrameworkCore.SqlServer.abppkg",
       "folder": "src"
     },
-    "Volo.Abp.EventBus.RabbitMQ": {
-      "path": "src/Volo.Abp.EventBus.RabbitMQ/Volo.Abp.EventBus.RabbitMQ.abppkg",
-      "folder": "src"
-    },
     "Volo.Abp.AspNetCore.Mvc.UI.Theme.Shared": {
       "path": "src/Volo.Abp.AspNetCore.Mvc.UI.Theme.Shared/Volo.Abp.AspNetCore.Mvc.UI.Theme.Shared.abppkg",
       "folder": "src"
@@ -352,14 +348,6 @@
     },
     "Volo.Abp.HangFire": {
       "path": "src/Volo.Abp.HangFire/Volo.Abp.HangFire.abppkg",
-      "folder": "src"
-    },
-    "Volo.Abp.BackgroundJobs.RabbitMQ": {
-      "path": "src/Volo.Abp.BackgroundJobs.RabbitMQ/Volo.Abp.BackgroundJobs.RabbitMQ.abppkg",
-      "folder": "src"
-    },
-    "Volo.Abp.RabbitMQ": {
-      "path": "src/Volo.Abp.RabbitMQ/Volo.Abp.RabbitMQ.abppkg",
       "folder": "src"
     },
     "Volo.Abp.Emailing.Tests": {
@@ -476,10 +464,6 @@
     },
     "Volo.Abp.ObjectMapping.Tests": {
       "path": "test/Volo.Abp.ObjectMapping.Tests/Volo.Abp.ObjectMapping.Tests.abppkg",
-      "folder": "test"
-    },
-    "Volo.Abp.RabbitMQ.Tests": {
-      "path": "test/Volo.Abp.RabbitMQ.Tests/Volo.Abp.RabbitMQ.Tests.abppkg",
       "folder": "test"
     },
     "Volo.Abp.Ddd.Application.Contracts": {
@@ -622,14 +606,6 @@
       "path": "test/Volo.Abp.BlobStoring.Aws.Tests/Volo.Abp.BlobStoring.Aws.Tests.abppkg",
       "folder": "test"
     },
-    "Volo.Abp.Kafka": {
-      "path": "src/Volo.Abp.Kafka/Volo.Abp.Kafka.abppkg",
-      "folder": "src"
-    },
-    "Volo.Abp.EventBus.Kafka": {
-      "path": "src/Volo.Abp.EventBus.Kafka/Volo.Abp.EventBus.Kafka.abppkg",
-      "folder": "src"
-    },
     "Volo.Abp.GlobalFeatures": {
       "path": "src/Volo.Abp.GlobalFeatures/Volo.Abp.GlobalFeatures.abppkg",
       "folder": "src"
@@ -668,10 +644,6 @@
     },
     "Volo.Abp.AspNetCore.Authentication.OpenIdConnect": {
       "path": "src/Volo.Abp.AspNetCore.Authentication.OpenIdConnect/Volo.Abp.AspNetCore.Authentication.OpenIdConnect.abppkg",
-      "folder": "src"
-    },
-    "Volo.Abp.EventBus.Rebus": {
-      "path": "src/Volo.Abp.EventBus.Rebus/Volo.Abp.EventBus.Rebus.abppkg",
       "folder": "src"
     },
     "Volo.Abp.ExceptionHandling": {
@@ -724,14 +696,6 @@
     },
     "Volo.Abp.AspNetCore.Mvc.UI.Bundling.Abstractions": {
       "path": "src/Volo.Abp.AspNetCore.Mvc.UI.Bundling.Abstractions/Volo.Abp.AspNetCore.Mvc.UI.Bundling.Abstractions.abppkg",
-      "folder": "src"
-    },
-    "Volo.Abp.AzureServiceBus": {
-      "path": "src/Volo.Abp.AzureServiceBus/Volo.Abp.AzureServiceBus.abppkg",
-      "folder": "src"
-    },
-    "Volo.Abp.EventBus.Azure": {
-      "path": "src/Volo.Abp.EventBus.Azure/Volo.Abp.EventBus.Azure.abppkg",
       "folder": "src"
     },
     "Volo.Abp.Authorization.Abstractions": {
@@ -820,30 +784,6 @@
     },
     "Volo.Abp.AspNetCore.Mvc.NewtonsoftJson": {
       "path": "src/Volo.Abp.AspNetCore.Mvc.NewtonsoftJson/Volo.Abp.AspNetCore.Mvc.NewtonsoftJson.abppkg",
-      "folder": "src"
-    },
-    "Volo.Abp.Dapr": {
-      "path": "src/Volo.Abp.Dapr/Volo.Abp.Dapr.abppkg",
-      "folder": "src"
-    },
-    "Volo.Abp.EventBus.Dapr": {
-      "path": "src/Volo.Abp.EventBus.Dapr/Volo.Abp.EventBus.Dapr.abppkg",
-      "folder": "src"
-    },
-    "Volo.Abp.Http.Client.Dapr": {
-      "path": "src/Volo.Abp.Http.Client.Dapr/Volo.Abp.Http.Client.Dapr.abppkg",
-      "folder": "src"
-    },
-    "Volo.Abp.AspNetCore.Mvc.Dapr": {
-      "path": "src/Volo.Abp.AspNetCore.Mvc.Dapr/Volo.Abp.AspNetCore.Mvc.Dapr.abppkg",
-      "folder": "src"
-    },
-    "Volo.Abp.AspNetCore.Mvc.Dapr.EventBus": {
-      "path": "src/Volo.Abp.AspNetCore.Mvc.Dapr.EventBus/Volo.Abp.AspNetCore.Mvc.Dapr.EventBus.abppkg",
-      "folder": "src"
-    },
-    "Volo.Abp.DistributedLocking.Dapr": {
-      "path": "src/Volo.Abp.DistributedLocking.Dapr/Volo.Abp.DistributedLocking.Dapr.abppkg",
       "folder": "src"
     }
   }

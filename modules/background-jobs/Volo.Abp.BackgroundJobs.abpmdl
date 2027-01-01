@@ -11,10 +11,6 @@
       "path": "app/Volo.Abp.BackgroundJobs.DemoApp/Volo.Abp.BackgroundJobs.DemoApp.abppkg",
       "folder": "app"
     },
-    "Volo.Abp.BackgroundJobs.DemoApp.RabbitMq": {
-      "path": "app/Volo.Abp.BackgroundJobs.DemoApp.RabbitMq/Volo.Abp.BackgroundJobs.DemoApp.RabbitMq.abppkg",
-      "folder": "app"
-    },
     "Volo.Abp.BackgroundJobs.DemoApp.Quartz": {
       "path": "app/Volo.Abp.BackgroundJobs.DemoApp.Quartz/Volo.Abp.BackgroundJobs.DemoApp.Quartz.abppkg",
       "folder": "app"

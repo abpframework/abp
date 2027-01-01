@@ -16,8 +16,6 @@
     <PackageVersion Include="AWSSDK.S3" Version="4.0.102.3" />
     <PackageVersion Include="AWSSDK.SecurityToken" Version="4.0.100.10" />
     <PackageVersion Include="BunnyCDN.Net.Storage" Version="1.0.4" />
-    <PackageVersion Include="Azure.Identity" Version="1.14.2" />
-    <PackageVersion Include="Azure.Messaging.ServiceBus" Version="7.20.1" />
     <PackageVersion Include="Azure.Storage.Blobs" Version="12.25.0" />
     <PackageVersion Include="Blazorise" Version="2.3.0" />
     <PackageVersion Include="Blazorise.Components" Version="2.3.0" />
@@ -27,10 +25,7 @@
     <PackageVersion Include="Castle.Core" Version="5.2.1" />
     <PackageVersion Include="Castle.Core.AsyncInterceptor" Version="2.1.0" />
     <PackageVersion Include="CommonMark.NET" Version="0.15.1" />
-    <PackageVersion Include="Confluent.Kafka" Version="2.11.1" />
     <PackageVersion Include="Dapper" Version="2.1.66" />
-    <PackageVersion Include="Dapr.AspNetCore" Version="1.16.0" />
-    <PackageVersion Include="Dapr.Client" Version="1.16.0" />
     <PackageVersion Include="ModelContextProtocol" Version="1.1.0" />
     <PackageVersion Include="ModelContextProtocol.AspNetCore" Version="1.1.0" />
     <PackageVersion Include="MyCSharp.HttpUserAgentParser" Version="3.0.28" />
@@ -151,9 +146,6 @@
     <PackageVersion Include="Quartz.Extensions.DependencyInjection" Version="3.15.0" />
     <PackageVersion Include="Quartz.Plugins.TimeZoneConverter" Version="3.15.0" />
     <PackageVersion Include="Quartz.Serialization.Json" Version="3.15.0" />
-    <PackageVersion Include="RabbitMQ.Client" Version="7.1.2" />
-    <PackageVersion Include="Rebus" Version="8.8.0" />
-    <PackageVersion Include="Rebus.ServiceProvider" Version="10.5.0" />
     <PackageVersion Include="Riok.Mapperly" Version="4.3.1" />
     <PackageVersion Include="Scriban" Version="7.2.5" />
     <PackageVersion Include="Serilog" Version="4.3.0" />
