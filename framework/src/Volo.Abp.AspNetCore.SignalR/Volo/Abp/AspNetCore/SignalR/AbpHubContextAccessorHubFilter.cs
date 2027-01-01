@@ -22,21 +22,33 @@ public class AbpHubContextAccessorHubFilter : IHubFilter
         }
     }
 
+    public virtual async Task OnConnectedAsync(HubLifetimeContext context, Func<HubLifetimeContext, Task> next)
+    {
+        // The client can leave while the connection starts: a prerendered Blazor Server component closes its connection within milliseconds.
+        using (UseNoneCancellationTokenIfNotOverridden(context.ServiceProvider))
+        {
+            await next(context);
+        }
+    }
+
     public virtual async Task OnDisconnectedAsync(HubLifetimeContext context, Exception? exception, Func<HubLifetimeContext, Exception?, Task> next)
     {
         // The request token can already be canceled when the connection ends, or be canceled while the connection ends.
-        // Do not let it cancel the work done while the connection ends, such as reading permissions from the cache.
-        // A token that the application set for this work is kept.
-        var cancellationTokenOverrideScopeProvider = context.ServiceProvider.GetRequiredService<IAmbientScopeProvider<CancellationTokenOverride>>();
-        if (cancellationTokenOverrideScopeProvider.GetValue(CancellationTokenProviderBase.CancellationTokenOverrideContextKey) != null)
+        using (UseNoneCancellationTokenIfNotOverridden(context.ServiceProvider))
         {
             await next(context, exception);
-            return;
         }
+    }
 
-        using (context.ServiceProvider.GetRequiredService<ICancellationTokenProvider>().Use(CancellationToken.None))
-        {
-            await next(context, exception);
-        }
+    /// <summary>
+    /// Does not let the request token cancel the work done while a connection starts or ends, such as reading permissions from the cache.
+    /// A token that the application set for this work is kept.
+    /// </summary>
+    private static IDisposable? UseNoneCancellationTokenIfNotOverridden(IServiceProvider serviceProvider)
+    {
+        var cancellationTokenOverrideScopeProvider = serviceProvider.GetRequiredService<IAmbientScopeProvider<CancellationTokenOverride>>();
+        return cancellationTokenOverrideScopeProvider.GetValue(CancellationTokenProviderBase.CancellationTokenOverrideContextKey) != null
+            ? null
+            : serviceProvider.GetRequiredService<ICancellationTokenProvider>().Use(CancellationToken.None);
     }
 }
