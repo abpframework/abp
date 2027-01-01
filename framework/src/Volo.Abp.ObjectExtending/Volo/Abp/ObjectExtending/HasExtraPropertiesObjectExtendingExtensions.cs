@@ -1,4 +1,4 @@
-﻿using JetBrains.Annotations;
+using JetBrains.Annotations;
 using Volo.Abp.Data;
 
 namespace Volo.Abp.ObjectExtending;
@@ -25,8 +25,6 @@ public static class HasExtraPropertiesObjectExtendingExtensions
         [NotNull] TDestination destination,
         MappingPropertyDefinitionChecks? definitionChecks = null,
         string[]? ignoredProperties = null)
-        where TSource : IHasExtraProperties
-        where TDestination : IHasExtraProperties
     {
         ExtensibleObjectMapper.MapExtraPropertiesTo(
             source,

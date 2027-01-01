@@ -7,48 +7,83 @@ namespace AutoMapper;
 
 public static class AbpAutoMapperExtensibleObjectExtensions
 {
-    public static IMappingExpression<TSource, TDestination> MapExtraProperties<TSource, TDestination>(
-        this IMappingExpression<TSource, TDestination> mappingExpression,
-        MappingPropertyDefinitionChecks? definitionChecks = null,
-        string[]? ignoredProperties = null,
-        bool mapToRegularProperties = false)
-        where TDestination : IHasExtraProperties
-        where TSource : IHasExtraProperties
+    public static IMappingExpression<TSource, TDestination>
+        MapExtraProperties<TSource, TDestination>(
+            this IMappingExpression<TSource, TDestination> mappingExpression,
+            MappingPropertyDefinitionChecks? definitionChecks = null,
+            string[]? ignoredProperties = null,
+            bool mapToRegularProperties = false)
     {
-        return mappingExpression
-            .ForMember(
-                x => x.ExtraProperties,
-                y => y.MapFrom(
+        var sourceIsExtensible =
+            typeof(IHasExtraProperties).IsAssignableFrom(typeof(TSource));
+
+        var destinationIsExtensible =
+            typeof(IHasExtraProperties).IsAssignableFrom(typeof(TDestination));
+
+        if (sourceIsExtensible && destinationIsExtensible)
+        {
+            mappingExpression.ForMember(
+                nameof(IHasExtraProperties.ExtraProperties),
+                options => options.MapFrom(
                     (source, destination, extraProps) =>
                     {
-                        var result = extraProps.IsNullOrEmpty()
-                            ? new Dictionary<string, object?>()
-                            : new Dictionary<string, object?>(extraProps);
+                        var result =
+                            extraProps is IDictionary<string, object?> properties
+                                ? new Dictionary<string, object?>(properties)
+                                : new Dictionary<string, object?>();
 
-                        if (source.ExtraProperties == null || destination.ExtraProperties == null)
+                        if (source is not IHasExtraProperties extensibleSource ||
+                            destination is not IHasExtraProperties extensibleDestination ||
+                            extensibleSource.ExtraProperties == null ||
+                            extensibleDestination.ExtraProperties == null)
                         {
                             return result;
                         }
 
-                        ExtensibleObjectMapper
-                            .MapExtraPropertiesTo<TSource, TDestination>(
-                                source.ExtraProperties,
-                                result,
-                                definitionChecks,
-                                ignoredProperties
-                            );
+                        ExtensibleObjectMapper.MapExtraPropertiesTo(
+                            typeof(TSource),
+                            typeof(TDestination),
+                            extensibleSource.ExtraProperties,
+                            result,
+                            definitionChecks,
+                            ignoredProperties
+                        );
 
                         return result;
                     })
-            )
-            .ForSourceMember(x => x.ExtraProperties, x => x.DoNotValidate())
-            .AfterMap((source, destination, context) =>
+            );
+        }
+        else if (destinationIsExtensible)
+        {
+            mappingExpression.ForMember(
+                nameof(IHasExtraProperties.ExtraProperties),
+                options => options.Ignore()
+            );
+        }
+
+        if (sourceIsExtensible)
+        {
+            mappingExpression.ForSourceMember(
+                nameof(IHasExtraProperties.ExtraProperties),
+                options => options.DoNotValidate()
+            );
+        }
+
+        return mappingExpression.AfterMap((source, destination, context) =>
+        {
+            if (mapToRegularProperties &&
+                destination is IHasExtraProperties extensibleDestination)
             {
-                if (mapToRegularProperties)
-                {
-                    destination.SetExtraPropertiesToRegularProperties();
-                }
-            });
+                extensibleDestination.SetExtraPropertiesToRegularProperties();
+            }
+
+            ExtensibleObjectMapper.MapBetweenExtraAndRegularProperties(
+                source,
+                destination,
+                definitionChecks,
+                ignoredProperties
+            );
+        });
     }
 
     public static IMappingExpression<TSource, TDestination> IgnoreExtraProperties<TSource, TDestination>(

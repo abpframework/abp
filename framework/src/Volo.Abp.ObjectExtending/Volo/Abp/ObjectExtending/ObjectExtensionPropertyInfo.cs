@@ -40,6 +40,14 @@ public class ObjectExtensionPropertyInfo : IHasNameWithLocalizableDisplayName, I
     /// </summary>
     public bool? CheckPairDefinitionOnMapping { get; set; }
 
+    /// <summary>
+    /// Indicates whether this extra property can be mapped
+    /// to a mapped property on another object.
+    ///
+    /// Default: false.
+    /// </summary>
+    public bool AutoMapToNormalProperty{get; set;}
+
     [NotNull]
     public Dictionary<object, object> Configuration { get; }
 

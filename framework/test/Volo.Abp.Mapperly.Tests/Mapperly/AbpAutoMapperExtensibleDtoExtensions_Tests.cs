@@ -116,4 +116,91 @@ public class AbpAutoMapperExtensibleDtoExtensions_Tests : AbpIntegratedTest<Mapp
         person.ExtraProperties.ShouldBe(null);
         personDto.ExtraProperties.ShouldBeEmpty();
     }
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void MapExtraProperties_Should_Map_Attributed_Regular_Property(
+        bool createNewDestination)
+    {
+        // Arrange
+        var source = new ExtensibleTestPerson()
+            .SetProperty("Name", "John");
+
+        AttributedMapperlyTestDto destination;
+
+        // Act
+        if (createNewDestination)
+        {
+            destination = _objectMapper.Map<
+                ExtensibleTestPerson,
+                AttributedMapperlyTestDto>(source);
+        }
+        else
+        {
+            destination = new AttributedMapperlyTestDto();
+
+            _objectMapper.Map(source, destination);
+        }
+
+        // Assert
+        destination.DisplayName.ShouldBe("John");
+    }
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void MapExtraProperties_Should_Map_To_NonExtensible_Dto(
+        bool createNewDestination)
+    {
+        var source = new ExtensibleTestPerson()
+            .SetProperty("Name", "John");
+
+        NormalMapperlyTestDto destination;
+
+        if (createNewDestination)
+        {
+            destination = _objectMapper.Map<
+                ExtensibleTestPerson,
+                NormalMapperlyTestDto>(source);
+        }
+        else
+        {
+            destination = new NormalMapperlyTestDto();
+            _objectMapper.Map(source, destination);
+        }
+
+        destination.DisplayName.ShouldBe("John");
+    }
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void MapExtraProperties_Should_Map_From_NonExtensible_Dto(
+        bool createNewDestination)
+    {
+        var source = new NormalMapperlyTestDto
+        {
+            DisplayName = "Alice"
+        };
+
+        ExtensibleTestPerson destination;
+
+        if (createNewDestination)
+        {
+            destination = _objectMapper.Map<
+                NormalMapperlyTestDto,
+                ExtensibleTestPerson>(source);
+        }
+        else
+        {
+            destination = new ExtensibleTestPerson()
+                .SetProperty("ExistingProperty", "existing-value");
+
+            _objectMapper.Map(source, destination);
+
+            destination.GetProperty<string>("ExistingProperty")
+                .ShouldBe("existing-value");
+        }
+
+        destination.GetProperty<string>("Name")
+            .ShouldBe("Alice");
+    }
 }
