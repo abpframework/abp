@@ -42,7 +42,6 @@
     <PackageVersion Include="MongoSandbox8.runtime.win-x64" Version="2.0.0" />
     <PackageVersion Include="FluentValidation" Version="12.0.0" />
     <PackageVersion Include="Google.Cloud.Storage.V1" Version="4.13.0" />
-    <PackageVersion Include="Hangfire.AspNetCore" Version="1.8.21" />
     <PackageVersion Include="HtmlSanitizer" Version="9.0.967" />
     <PackageVersion Include="Duende.IdentityModel" Version="7.1.0" />
     <PackageVersion Include="IdentityServer4" Version="4.1.2" />
@@ -139,9 +138,6 @@
     <PackageVersion Include="Microting.EntityFrameworkCore.MySql" Version="11.0.0" />
     <!-- MySql.EntityFrameworkCore 10.x fails on EF Core 11. 11.0.0-preview is built on EF Core 11 preview 7; move to the EF Core 11 release once it ships. -->
     <PackageVersion Include="MySql.EntityFrameworkCore" Version="11.0.0-preview" />
-    <PackageVersion Include="Quartz" Version="3.15.0" />
-    <PackageVersion Include="Quartz.Extensions.DependencyInjection" Version="3.15.0" />
-    <PackageVersion Include="Quartz.Plugins.TimeZoneConverter" Version="3.15.0" />
     <PackageVersion Include="Riok.Mapperly" Version="4.3.1" />
     <PackageVersion Include="Scriban" Version="7.2.5" />
     <PackageVersion Include="Serilog" Version="4.3.0" />
@@ -178,9 +174,6 @@
     <PackageVersion Include="System.Threading.Tasks.Extensions" Version="4.6.3" />
     <PackageVersion Include="TencentCloudSDK.Sms" Version="3.0.1273" />
     <PackageVersion Include="TimeZoneConverter" Version="7.2.0" />
-    <PackageVersion Include="TickerQ" Version="10.2.0" />
-    <PackageVersion Include="TickerQ.Utilities" Version="10.2.0" />
-    <PackageVersion Include="TickerQ.EntityFrameworkCore" Version="10.2.0" />
     <PackageVersion Include="Unidecode.NET" Version="2.1.0" />
     <PackageVersion Include="xunit" Version="2.9.3" />
     <PackageVersion Include="xunit.extensibility.execution" Version="2.9.3" />

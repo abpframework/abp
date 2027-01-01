@@ -342,14 +342,6 @@
       "path": "src/Volo.Abp.BackgroundJobs.Abstractions/Volo.Abp.BackgroundJobs.Abstractions.abppkg",
       "folder": "src"
     },
-    "Volo.Abp.BackgroundJobs.HangFire": {
-      "path": "src/Volo.Abp.BackgroundJobs.HangFire/Volo.Abp.BackgroundJobs.HangFire.abppkg",
-      "folder": "src"
-    },
-    "Volo.Abp.HangFire": {
-      "path": "src/Volo.Abp.HangFire/Volo.Abp.HangFire.abppkg",
-      "folder": "src"
-    },
     "Volo.Abp.Emailing.Tests": {
       "path": "test/Volo.Abp.Emailing.Tests/Volo.Abp.Emailing.Tests.abppkg",
       "folder": "test"
@@ -488,18 +480,6 @@
     },
     "Volo.Abp.Http.Client.IdentityModel.Web": {
       "path": "src/Volo.Abp.Http.Client.IdentityModel.Web/Volo.Abp.Http.Client.IdentityModel.Web.abppkg",
-      "folder": "src"
-    },
-    "Volo.Abp.BackgroundJobs.Quartz": {
-      "path": "src/Volo.Abp.BackgroundJobs.Quartz/Volo.Abp.BackgroundJobs.Quartz.abppkg",
-      "folder": "src"
-    },
-    "Volo.Abp.Quartz": {
-      "path": "src/Volo.Abp.Quartz/Volo.Abp.Quartz.abppkg",
-      "folder": "src"
-    },
-    "Volo.Abp.BackgroundWorkers.Quartz": {
-      "path": "src/Volo.Abp.BackgroundWorkers.Quartz/Volo.Abp.BackgroundWorkers.Quartz.abppkg",
       "folder": "src"
     },
     "Volo.Abp.AspNetCore.Mvc.UI.Theme.Shared.Demo": {
@@ -753,10 +733,6 @@
     "Volo.Abp.DistributedLocking.Abstractions.Tests": {
       "path": "test/Volo.Abp.DistributedLocking.Abstractions.Tests/Volo.Abp.DistributedLocking.Abstractions.Tests.abppkg",
       "folder": "test"
-    },
-    "Volo.Abp.BackgroundWorkers.Hangfire": {
-      "path": "src/Volo.Abp.BackgroundWorkers.Hangfire/Volo.Abp.BackgroundWorkers.Hangfire.abppkg",
-      "folder": "src"
     },
     "Volo.Abp.Gdpr.Abstractions": {
       "path": "src/Volo.Abp.Gdpr.Abstractions/Volo.Abp.Gdpr.Abstractions.abppkg",
