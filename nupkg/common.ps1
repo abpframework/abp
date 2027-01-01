@@ -70,8 +70,6 @@ function Read-File {
 $solutions = (
     "framework",
     "modules/account",
-    "modules/audit-logging",
-    "modules/background-jobs",
     "modules/basic-theme",
     "modules/blogging",
     "modules/client-simulation",
@@ -275,22 +273,6 @@ $projects = (
     "modules/account/src/Volo.Abp.Account.Installer",
     "source-code/Volo.Abp.Account.SourceCode",
         
-    # modules/audit-logging
-    "modules/audit-logging/src/Volo.Abp.AuditLogging.Domain",
-    "modules/audit-logging/src/Volo.Abp.AuditLogging.Domain.Shared",
-    "modules/audit-logging/src/Volo.Abp.AuditLogging.EntityFrameworkCore",
-    "modules/audit-logging/src/Volo.Abp.AuditLogging.MongoDB",
-    "modules/audit-logging/src/Volo.Abp.AuditLogging.Installer",
-    "source-code/Volo.Abp.AuditLogging.SourceCode",
-
-    # modules/background-jobs
-    "modules/background-jobs/src/Volo.Abp.BackgroundJobs.Domain",
-    "modules/background-jobs/src/Volo.Abp.BackgroundJobs.Domain.Shared",
-    "modules/background-jobs/src/Volo.Abp.BackgroundJobs.EntityFrameworkCore",
-    "modules/background-jobs/src/Volo.Abp.BackgroundJobs.MongoDB",
-    "modules/background-jobs/src/Volo.Abp.BackgroundJobs.Installer",
-    "source-code/Volo.Abp.BackgroundJobs.SourceCode",
-
     # modules/basic-theme
     "modules/basic-theme/src/Volo.Abp.AspNetCore.Components.Server.BasicTheme",
     "modules/basic-theme/src/Volo.Abp.AspNetCore.Components.Web.BasicTheme",

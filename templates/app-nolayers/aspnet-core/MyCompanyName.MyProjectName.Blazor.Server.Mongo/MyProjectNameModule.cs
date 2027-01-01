@@ -20,7 +20,6 @@ using Volo.Abp.AspNetCore.Mvc;
 using Volo.Abp.AspNetCore.Mvc.Localization;
 using Volo.Abp.AspNetCore.Mvc.UI.Bundling;
 using Volo.Abp.AspNetCore.Serilog;
-using Volo.Abp.AuditLogging.MongoDB;
 using Volo.Abp.Autofac;
 using Volo.Abp.Mapperly;
 using Volo.Abp.MongoDB;
@@ -82,7 +81,6 @@ namespace MyCompanyName.MyProjectName;
     typeof(AbpIdentityBlazorMudBlazorServerModule),
 
     // Audit logging module packages
-    typeof(AbpAuditLoggingMongoDbModule),
 
     // Permission Management module packages
     typeof(AbpPermissionManagementApplicationModule),

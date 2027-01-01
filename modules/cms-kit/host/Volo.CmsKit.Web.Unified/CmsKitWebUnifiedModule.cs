@@ -55,7 +55,6 @@ using Volo.Abp.EntityFrameworkCore;
 using Volo.Abp.EntityFrameworkCore.SqlServer;
 using Volo.Abp.BlobStoring.Database.EntityFrameworkCore;
 using Volo.CmsKit.EntityFrameworkCore;
-using Volo.Abp.AuditLogging.EntityFrameworkCore;
 #elif MongoDB
 using Volo.Abp.SettingManagement.MongoDB;
 using Volo.Abp.TenantManagement.MongoDB;
@@ -63,7 +62,6 @@ using Volo.Abp.Identity.MongoDB;
 using Volo.Abp.PermissionManagement.MongoDB;
 using Volo.Abp.FeatureManagement.MongoDB;
 using Volo.Abp.BlobStoring.Database.MongoDB;
-using Volo.Abp.AuditLogging.MongoDB;
 using Volo.CmsKit.MongoDB;
 #endif
 
@@ -75,7 +73,6 @@ namespace Volo.CmsKit;
     typeof(CmsKitHttpApiModule),
 #if EntityFrameworkCore
     typeof(CmsKitEntityFrameworkCoreModule),
-    typeof(AbpAuditLoggingEntityFrameworkCoreModule),
     typeof(AbpEntityFrameworkCoreSqlServerModule),
     typeof(AbpSettingManagementEntityFrameworkCoreModule),
     typeof(AbpPermissionManagementEntityFrameworkCoreModule),
@@ -85,7 +82,6 @@ namespace Volo.CmsKit;
     typeof(BlobStoringDatabaseEntityFrameworkCoreModule),
 #elif MongoDB
     typeof(CmsKitMongoDbModule),
-    typeof(AbpAuditLoggingMongoDbModule),
     typeof(AbpSettingManagementMongoDbModule),
     typeof(AbpPermissionManagementMongoDbModule),
     typeof(AbpIdentityMongoDbModule),

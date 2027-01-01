@@ -1,7 +1,5 @@
 <Solution>
   <Project Path="Volo.Abp.Account.SourceCode/Volo.Abp.Account.SourceCode.csproj" />
-  <Project Path="Volo.Abp.AuditLogging.SourceCode/Volo.Abp.AuditLogging.SourceCode.csproj" />
-  <Project Path="Volo.Abp.BackgroundJobs.SourceCode/Volo.Abp.BackgroundJobs.SourceCode.csproj" />
   <Project Path="Volo.Abp.BasicTheme.SourceCode/Volo.Abp.BasicTheme.SourceCode.csproj" />
   <Project Path="Volo.Abp.BlobStoring.Database.SourceCode/Volo.Abp.BlobStoring.Database.SourceCode.csproj" />
   <Project Path="Volo.Abp.FeatureManagement.SourceCode/Volo.Abp.FeatureManagement.SourceCode.csproj" />

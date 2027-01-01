@@ -1,5 +1,4 @@
 ﻿using Microsoft.EntityFrameworkCore;
-using Volo.Abp.AuditLogging.EntityFrameworkCore;
 using Volo.Abp.EntityFrameworkCore;
 using Volo.Abp.FeatureManagement.EntityFrameworkCore;
 using Volo.Abp.Identity.EntityFrameworkCore;
@@ -24,7 +23,6 @@ public class AuthServerDbContext : AbpDbContext<AuthServerDbContext>
 
         modelBuilder.ConfigurePermissionManagement();
         modelBuilder.ConfigureSettingManagement();
-        modelBuilder.ConfigureAuditLogging();
         modelBuilder.ConfigureIdentity();
         modelBuilder.ConfigureOpenIddict();
         modelBuilder.ConfigureFeatureManagement();

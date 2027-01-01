@@ -1,5 +1,4 @@
 ﻿using Microsoft.EntityFrameworkCore;
-using Volo.Abp.AuditLogging.EntityFrameworkCore;
 using Volo.Abp.EntityFrameworkCore;
 using Volo.Abp.Identity.EntityFrameworkCore;
 using Volo.Abp.IdentityServer.EntityFrameworkCore;
@@ -23,7 +22,6 @@ public class IdentityServerHostMigrationsDbContext : AbpDbContext<IdentityServer
 
         modelBuilder.ConfigurePermissionManagement();
         modelBuilder.ConfigureSettingManagement();
-        modelBuilder.ConfigureAuditLogging();
         modelBuilder.ConfigureIdentity();
         modelBuilder.ConfigureIdentityServer();
         modelBuilder.ConfigureTenantManagement();

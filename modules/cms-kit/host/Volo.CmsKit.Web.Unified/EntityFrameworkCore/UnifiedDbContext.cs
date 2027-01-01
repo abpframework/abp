@@ -1,6 +1,5 @@
 ﻿#if EntityFrameworkCore
 using Microsoft.EntityFrameworkCore;
-using Volo.Abp.AuditLogging.EntityFrameworkCore;
 using Volo.Abp.BlobStoring.Database.EntityFrameworkCore;
 using Volo.Abp.Data;
 using Volo.Abp.EntityFrameworkCore;
@@ -26,7 +25,6 @@ public class UnifiedDbContext : AbpDbContext<UnifiedDbContext>
 
         modelBuilder.ConfigurePermissionManagement();
         modelBuilder.ConfigureSettingManagement();
-        modelBuilder.ConfigureAuditLogging();
         modelBuilder.ConfigureIdentity();
         modelBuilder.ConfigureTenantManagement();
         modelBuilder.ConfigureFeatureManagement();

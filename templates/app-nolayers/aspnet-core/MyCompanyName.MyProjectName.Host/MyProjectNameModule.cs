@@ -18,7 +18,6 @@ using Volo.Abp.AspNetCore.Mvc.UI.Theme.LeptonXLite;
 using Volo.Abp.AspNetCore.Mvc.UI.Theme.LeptonXLite.Bundling;
 using Volo.Abp.AspNetCore.Mvc.UI.Theme.Shared;
 using Volo.Abp.AspNetCore.Serilog;
-using Volo.Abp.AuditLogging.EntityFrameworkCore;
 using Volo.Abp.Autofac;
 using Volo.Abp.Mapperly;
 using Volo.Abp.Emailing;
@@ -76,7 +75,6 @@ namespace MyCompanyName.MyProjectName;
     typeof(AbpOpenIddictEntityFrameworkCoreModule),
 
     // Audit logging module packages
-    typeof(AbpAuditLoggingEntityFrameworkCoreModule),
 
     // Permission Management module packages
     typeof(AbpPermissionManagementApplicationModule),
