@@ -7,6 +7,8 @@
 
 # Permission Management
 
+> This document is for the [modern templates](./modern-templates.md), which need an ABP license. For the free React application, see [React UI](./index.md).
+
 ABP permissions are defined on the server side and are exposed to the React app through ABP application configuration. The React template uses those permissions to protect routes, hide sidebar items, and conditionally render UI actions.
 
 For the server-side permission system, see [Authorization](../../../framework/fundamentals/authorization/index.md).

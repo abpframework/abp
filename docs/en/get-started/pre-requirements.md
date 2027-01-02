@@ -13,6 +13,7 @@ This document will guide you through preparing your development environment for 
 
 The prerequisites mentioned in this document are not necessary for every project type;
 
+* The [React application](../solution-templates/react-application/index.md) needs only the .NET SDK, Node.js v22.12+ and PowerShell.
 * You don't need to install the EF Core CLI if your application uses MongoDB instead of EF Core.
 * You don't need to install Helm, NGINX Ingress, or mkcert if you are developing a non-microservice application.
 
@@ -36,7 +37,7 @@ Visual Studio Code is a **free and cross-platform** lightweight code editor that
 
 ## .NET SDK
 
-ABP is based on .NET, so you need to install the .NET SDK. You can download the .NET SDK from the [.NET official website](https://dotnet.microsoft.com/en-us/download/dotnet/9.0).
+ABP is based on .NET, so you need to install the .NET SDK. You can download the .NET SDK from the [.NET official website](https://dotnet.microsoft.com/en-us/download).
 
 > Installing Visual Studio or JetBrains Rider may automatically install the .NET SDK.
 

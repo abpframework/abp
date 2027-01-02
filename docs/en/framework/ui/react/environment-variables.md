@@ -7,6 +7,8 @@
 
 # Environment Variables
 
+> This document is for the [modern templates](./modern-templates.md), which need an ABP license. For the free React application, see [React UI](./index.md).
+
 ABP React UI applications use a runtime configuration file and Vite environment variables together. The template is preconfigured by ABP Studio's modern wizard, available with ABP Studio **v3.0+**, so a newly created solution already contains working local values for the API, Auth Server, OpenIddict client, and Admin Console link.
 
 You usually change these values when moving the application to another environment such as staging or production.
@@ -116,6 +118,6 @@ If your server exposes `/getEnvConfig`, configure it to return the same JSON con
 
 ## See Also
 
-- [React UI](./index.md)
+- [React UI of the Modern Templates](./modern-templates.md)
 - [Authorization](./authorization.md)
 - [HTTP Requests](./http-requests.md)

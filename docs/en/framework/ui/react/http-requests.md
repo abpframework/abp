@@ -7,6 +7,8 @@
 
 # HTTP Requests
 
+> This document is for the [modern templates](./modern-templates.md), which need an ABP license. For the free React application, see [React UI](./index.md).
+
 ABP React UI templates use [Axios](https://axios-http.com/) for HTTP requests. The generated app contains a shared Axios instance with ABP-specific request and response interceptors, plus typed API modules for backend endpoints.
 
 The shared client is defined in `src/lib/api/axios.ts` and exported as `api`.

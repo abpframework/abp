@@ -7,6 +7,8 @@
 
 # Localization
 
+> This document is for the [modern templates](./modern-templates.md), which need an ABP license. For the free React application, see [React UI](./index.md).
+
 ABP React UI templates use [i18next](https://www.i18next.com/) with [react-i18next](https://react.i18next.com/). The generated app includes local JSON resources and integrates with ABP application configuration through the `@volo/abp-app-config` packages.
 
 ## Localization Files
@@ -153,6 +155,6 @@ The Admin Console host can expose available languages through `AdminConsole:Loca
 
 ## See Also
 
-- [React UI](./index.md)
+- [React UI of the Modern Templates](./modern-templates.md)
 - [HTTP Requests](./http-requests.md)
 - [Localization](../../../framework/fundamentals/localization.md)

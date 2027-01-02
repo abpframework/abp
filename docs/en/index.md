@@ -18,7 +18,7 @@ The following pages outline why you should use the ABP Platform and how it is us
 
 ## Get Started
 
-The [Getting Started](get-started) guide can be used to create and run ABP based solutions with different options and details.
+See the [Get Started](get-started) page to create your first application with your coding agent or with the ABP CLI.
 
 After getting started, you can read the following documents:
 
@@ -27,7 +27,7 @@ After getting started, you can read the following documents:
 
 ### UI Framework Options
 
-ABP can work with any UI framework, while the following frameworks are supported and well-integrated out of the box. React is available with the modern template system. See the [UI options](./framework/ui/index.md) page for details.
+ABP can work with any UI framework, while the following frameworks are supported and well-integrated out of the box. See the [UI options](./framework/ui/index.md) page for details.
 
 <img width="420" src="images/ui-options.png" alt="ABP UI options including React">
 

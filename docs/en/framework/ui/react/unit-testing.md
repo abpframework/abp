@@ -7,6 +7,8 @@
 
 # Unit Testing React UI
 
+> This document is for the [modern templates](./modern-templates.md), which need an ABP license. For the free React application, see [React UI](./index.md).
+
 ABP React UI templates are preconfigured for unit testing. A solution created with ABP Studio v3.0+ or `abp new --modern --ui-framework react` includes Vitest, jsdom, React Testing Library, and jest-dom.
 
 You can add a test file and run the test command without adding extra test infrastructure.

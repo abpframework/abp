@@ -1,142 +1,311 @@
 ```json
 //[doc-seo]
 {
-    "Description": "Learn how to build modern web applications with ABP React UI, including runtime configuration, authentication, Admin Console, shadcn/ui components, and testing."
+    "Description": "Develop the React application of an ABP solution: add a page, call the backend, check permissions, localize texts, change the theme and write tests."
 }
 ```
 
 # React UI
 
-ABP provides a **React UI** option for building modern, client-side web applications. React UI is part of the **modern template system** and is available with **ABP Studio v3.0+** through the Modern Wizard or with `abp new --modern` using [ABP CLI](../../../cli/index.md).
+This document explains how to develop the React application that the free [`app-react` template](../../../solution-templates/react-application/index.md) creates. All of its code is in your solution and it has no ABP package for React, so you can change every part of it.
 
-React UI is not available in classic, non-modern templates. Use ABP Studio's modern template flow or `Volo.Abp.Studio.Cli` to create a React-based solution.
+> The `--modern` templates have a different React application and an Admin Console. They need an ABP license and are explained in [React UI of the Modern Templates](./modern-templates.md).
 
-## Technology Stack
+## Libraries
 
-The React UI template is built with:
-
-| Technology | Purpose |
+| Library | Purpose |
 | --- | --- |
-| [Vite](https://vite.dev/) | Build tool and dev server |
-| [React](https://react.dev/) | UI framework |
-| [TanStack Router](https://tanstack.com/router) | Client-side routing |
-| [TanStack Query](https://tanstack.com/query) | Server state and API request orchestration |
-| [shadcn/ui](https://ui.shadcn.com/) | Source-owned component library built on Radix UI and Tailwind CSS |
-| [Zod](https://zod.dev/) | Schema validation |
-| [React Hook Form](https://react-hook-form.com/) | Form state management |
-| [Axios](https://axios-http.com/) | HTTP client |
-| [Vitest](https://vitest.dev/) | Unit testing |
-| [OpenID Connect / OIDC](https://openid.net/connect/) | Authentication against the ABP Auth Server |
+| [Vite](https://vite.dev/) | Development server and build |
+| [TanStack Router](https://tanstack.com/router) | Pages and their addresses |
+| [TanStack Query](https://tanstack.com/query) | Loading and changing data |
+| [React Hook Form](https://react-hook-form.com/) | Forms |
+| [Tailwind CSS](https://tailwindcss.com/) and [shadcn/ui](https://ui.shadcn.com/) | Styles and components |
+| [Vitest](https://vitest.dev/) | Tests |
 
-The template also includes ABP-specific NPM packages. These packages are maintained by ABP and published on npm; use the following links to view their package details:
-
-- [View `@volo/abp-app-config` on npm](https://www.npmjs.com/package/@volo/abp-app-config)
-- [View `@volo/abp-oidc-auth` on npm](https://www.npmjs.com/package/@volo/abp-oidc-auth)
-- [View `@volo/abp-react-app-config` on npm](https://www.npmjs.com/package/@volo/abp-react-app-config)
-- [View `@volo/abp-react-oidc-auth` on npm](https://www.npmjs.com/package/@volo/abp-react-oidc-auth)
-
-## React App and Admin Console
-
-A modern React solution contains two UI surfaces:
-
-- **Your React application**: the developer-owned SPA where you build application-specific pages and features.
-- **ABP Admin Console**: the React-based administration UI for ABP modules.
-
-The Admin Console is provided by the `Volo.Abp.AdminConsole` NuGet package in layered and single-layer templates. In microservice templates, it is also generated as a separate `apps/react-admin-console/` app and served through the Web Gateway.
-
-See [Admin Console](./admin-console.md) for hosting, module discovery, and permission details.
-
-## Solution Structure
-
-The React app location depends on the modern template type:
-
-- **Layered (`app --modern`) and single-layer (`app-nolayers --modern`)**: the React app lives in the `react/` folder at the solution root.
-- **Microservice (`microservice --modern`)**: the React app lives at `apps/react/`.
-
-Typical structure:
+## Structure
 
 ```text
-react/
-├── dynamic-env.json
-├── public/
-├── src/
-│   ├── components/
-│   ├── lib/
-│   ├── locales/
-│   ├── pages/
-│   ├── routes/
-│   └── main.tsx
-├── package.json
-├── vite.config.ts
-└── vitest.config.ts
+react/src/
+├── components/       Components that the pages share, and the menu
+│   └── ui/           Buttons, dialogs, inputs and the other shadcn/ui components
+├── lib/              Backend calls, user, permissions and texts
+├── pages/            One folder for each page
+├── index.css         Theme colors
+└── router.tsx        Addresses of the pages
 ```
 
-## Creating a Solution
+## Adding a Page
 
-Install or update `Volo.Abp.Studio.Cli`, then create a modern solution:
+The following example adds a page that lists, creates, edits and deletes products. It uses a `ProductAppService` [application service](../../architecture/domain-driven-design/application-services.md) with the `GetListAsync`, `CreateAsync`, `UpdateAsync` and `DeleteAsync` methods, which ABP exposes at `/api/app/product`.
+
+### 1. Define the Data
+
+Create a `products` folder in `src/pages` and add the `product.ts` file:
+
+```ts
+export const productsUrl = '/api/app/product'
+
+export interface Product {
+  id: string
+  name: string
+  price: number
+}
+```
+
+### 2. Create the Page
+
+Add `products.tsx` to the same folder:
+
+```tsx
+import { Plus } from 'lucide-react'
+import { useState } from 'react'
+import { DeleteDialog } from '@/components/delete-dialog'
+import { Page } from '@/components/page'
+import { PagedTable } from '@/components/paged-table'
+import { Button } from '@/components/ui/button'
+import { isGranted } from '@/lib/config'
+import { L } from '@/lib/localization'
+import { productsUrl, type Product } from './product'
+import { ProductDialog } from './product-dialog'
+
+type Dialog = { type: 'create' } | { type: 'edit' | 'delete'; product: Product }
+
+export function ProductsPage() {
+  const [dialog, setDialog] = useState<Dialog>()
+  const close = () => setDialog(undefined)
+
+  return (
+    <Page
+      title={L('Products')}
+      actions={
+        isGranted('BookStore.Products.Create') && (
+          <Button onClick={() => setDialog({ type: 'create' })}>
+            <Plus />
+            {L('NewProduct')}
+          </Button>
+        )
+      }
+    >
+      <PagedTable<Product>
+        url={productsUrl}
+        columns={[
+          { header: L('ProductName'), cell: (product) => product.name },
+          { header: L('Price'), cell: (product) => product.price },
+        ]}
+        actions={[
+          {
+            text: L('AbpUi::Edit'),
+            isVisible: () => isGranted('BookStore.Products.Edit'),
+            onSelect: (product) => setDialog({ type: 'edit', product }),
+          },
+          {
+            text: L('AbpUi::Delete'),
+            isVisible: () => isGranted('BookStore.Products.Delete'),
+            onSelect: (product) => setDialog({ type: 'delete', product }),
+          },
+        ]}
+      />
+
+      {dialog?.type === 'create' && <ProductDialog onClose={close} />}
+      {dialog?.type === 'edit' && <ProductDialog product={dialog.product} onClose={close} />}
+      {dialog?.type === 'delete' && (
+        <DeleteDialog
+          url={productsUrl}
+          id={dialog.product.id}
+          message={L('ProductDeletionConfirmation', dialog.product.name)}
+          onClose={close}
+        />
+      )}
+    </Page>
+  )
+}
+```
+
+`PagedTable` sends `filter`, `skipCount` and `maxResultCount` to the address and expects `items` and `totalCount`. These are the names in ABP's `PagedResultRequestDto` and `PagedResultDto` classes. Add the `Filter` property to your input class and use it in the query, so the search box works.
+
+### 3. Create the Form
+
+Add `product-dialog.tsx`:
+
+```tsx
+import { useForm } from 'react-hook-form'
+import { Field } from '@/components/field'
+import { FormDialog } from '@/components/form-dialog'
+import { api } from '@/lib/api'
+import { L } from '@/lib/localization'
+import { useSave } from '@/lib/use-save'
+import { productsUrl, type Product } from './product'
+
+type ProductForm = Omit<Product, 'id'>
+
+interface ProductDialogProps {
+  /** The product to edit. Empty for a new product. */
+  product?: Product
+  onClose: () => void
+}
+
+export function ProductDialog({ product, onClose }: ProductDialogProps) {
+  const { register, handleSubmit } = useForm<ProductForm>({ defaultValues: product })
+
+  const save = useSave({
+    url: productsUrl,
+    save: (form: ProductForm) =>
+      product ? api.put(`${productsUrl}/${product.id}`, form) : api.post(productsUrl, form),
+    onSaved: onClose,
+  })
+
+  return (
+    <FormDialog
+      title={product ? L('AbpUi::Edit') : L('NewProduct')}
+      isSaving={save.isPending}
+      onSubmit={handleSubmit((form) => save.mutate(form))}
+      onClose={onClose}
+    >
+      <Field label={L('ProductName')} required maxLength={128} {...register('name')} />
+      <Field
+        label={L('Price')}
+        type="number"
+        step="0.01"
+        min="0"
+        required
+        {...register('price', { valueAsNumber: true })}
+      />
+    </FormDialog>
+  )
+}
+```
+
+`useSave` saves the form, shows a message and loads the list again. If the backend refuses the data, its message is shown to the user.
+
+### 4. Add the Address and the Menu Item
+
+Define the route in `src/router.tsx`:
+
+```tsx
+const products = createRoute({
+  getParentRoute: () => app,
+  path: '/products',
+  component: ProductsPage,
+  beforeLoad: requirePermission('BookStore.Products'),
+})
+```
+
+Then add `products` to the `app.addChildren([...])` list at the end of the same file. The routes under `app` need a login. Use `root` as the parent for a page that is open to everyone.
+
+Add the menu item to `src/components/menu.ts`. Import its icon from [`lucide-react`](https://lucide.dev/icons/):
+
+```ts
+{ text: 'Products', to: '/products', icon: Package, permission: 'BookStore.Products' },
+```
+
+### 5. Add the Texts
+
+The page uses `Products`, `NewProduct`, `ProductName`, `Price` and `ProductDeletionConfirmation`. Add them to every language file in the `Localization/BookStore` folder of the backend, for example to `en.json`:
+
+```json
+"Products": "Products",
+"NewProduct": "New product",
+"ProductName": "Name",
+"Price": "Price",
+"ProductDeletionConfirmation": "The product {0} will be deleted."
+```
+
+## Calling the Backend
+
+Use `api` of `src/lib/api.ts` in `useQuery` to load data:
+
+```tsx
+const product = useQuery({
+  queryKey: [productsUrl, id],
+  queryFn: () => api.get<Product>(`${productsUrl}/${id}`),
+})
+```
+
+Use it in `useMutation` to change data:
+
+```tsx
+const queryClient = useQueryClient()
+const remove = useMutation({
+  mutationFn: (id: string) => api.delete(`${productsUrl}/${id}`),
+  onSuccess: () => queryClient.invalidateQueries({ queryKey: [productsUrl] }),
+})
+```
+
+`api` has the `get`, `post`, `put` and `delete` functions. It adds the anti-forgery token, and the login cookie is sent by the browser.
+
+You don't need to handle errors in the pages. When a call fails, its message is shown to the user. When the session has ended, the login page opens.
+
+The Swagger UI of the backend, at `/swagger`, lists the addresses and the data of all APIs.
+
+## User, Permissions and Settings
+
+The application loads this information once, before the first page is shown. Import it from `src/lib/config.ts`:
+
+```tsx
+import { config, isGranted, isSettingEnabled } from '@/lib/config'
+
+const userName = config.currentUser.userName
+const tenantName = config.currentTenant.name
+const canCreate = isGranted('BookStore.Products.Create')
+const canRegister = isSettingEnabled('Abp.Account.IsSelfRegistrationEnabled')
+```
+
+Call `reload()` of `src/lib/session.ts` after a change that affects this information.
+
+> `isGranted` only hides what the user can not use. The backend has to check the same permission, for example with the `[Authorize]` attribute. See [Authorization](../../fundamentals/authorization/index.md).
+
+## Localization
+
+Use the `L` function for every text that the user sees:
+
+```tsx
+L('Products')
+L('AbpUi::Save')
+L('ProductDeletionConfirmation', product.name)
+```
+
+* A key without a prefix is a text of your application. It comes from the JSON files of the backend, so both sides use the same texts.
+* `Resource::Key` is a text of an ABP module.
+* The other arguments replace `{0}`, `{1}` and so on.
+
+See [Localization](../../fundamentals/localization.md) for the backend side.
+
+## Theme and Components
+
+The colors are CSS variables in `src/index.css`. The values under `:root` are for the light theme, the ones under `.dark` for the dark theme. For example, change `--primary` in both to change the color of the buttons.
+
+The layout is in `src/components/layout.tsx`.
+
+The components in `src/components/ui` belong to your application too. You can change them, or add new ones with the shadcn/ui tool in the `react` folder:
 
 ```bash
-# Layered app with React UI
-abp new Acme.BookStore --template app --modern --ui-framework react
-
-# Single-layer app with React UI
-abp new Acme.BookStore --template app-nolayers --modern --ui-framework react
-
-# Microservice solution with React UI
-abp new Acme.BookStore --template microservice --modern --ui-framework react
+npx shadcn@latest add tabs
 ```
 
-You can also use ABP Studio v3.0+ and select the modern template flow in the New Solution wizard. The wizard preconfigures local ports, runtime configuration, OIDC clients, theme options, and React/Admin Console wiring based on the selected template and modules.
+## The Pages of the ABP Modules
 
-## Running the Application
+The login, profile, user, role, tenant and settings pages are in `src/pages` like your own pages. You can add a column to the users, remove a field or design the login page again.
 
-Start the backend from ABP Studio or by running the backend host projects, then start the React development server.
+These pages are not updated when you update the ABP packages, because they are your code. The `tenants` folder is a small example to start from.
 
-For layered and single-layer templates:
+## Testing
 
-```bash
-cd react
-npm install
-npm run dev
+Write the tests next to the code, in files that end with `.test.ts`, and run them with `npm run test`:
+
+```ts
+import { expect, test } from 'vitest'
+import { toQueryString } from './api'
+
+test('leaves out the empty values', () => {
+  expect(toQueryString({ filter: '', skipCount: 20 })).toBe('?skipCount=20')
+})
 ```
 
-For microservice templates:
+The tests run without a browser. To test components, add [jsdom](https://vitest.dev/guide/environment) and [React Testing Library](https://testing-library.com/react).
 
-```bash
-cd apps/react
-npm install
-npm run dev
-```
-
-Run tests with:
-
-```bash
-npm run test
-```
-
-Build for production with:
-
-```bash
-npm run build
-```
-
-## Documentation Map
-
-Use these pages to learn each part of the React UI:
-
-- [Environment Variables](./environment-variables.md): runtime configuration, `dynamic-env.json`, Vite variables, and Studio-generated defaults.
-- [Authorization](./authorization.md): OIDC, Authorization Code flow with PKCE, auth provider, hooks, and route guards.
-- [Localization](./localization.md): i18next, local JSON resources, ABP localization keys, and request culture.
-- [Permission Management](./permission-management.md): fetching granted policies, `usePermissions()`, route protection, and conditional UI.
-- [HTTP Requests](./http-requests.md): Axios setup, interceptors, typed API modules, and TanStack Query usage.
-- [Customization](./customization.md): changing pages, themes, sidebar items, user menu entries, and shadcn/ui components.
-- [Components](./components/index.md): component architecture, UI primitives, layout components, forms, and routing.
-- [Unit Testing](./unit-testing.md): Vitest, React Testing Library, examples, and test workflow.
-- [Admin Console](./admin-console.md): the `Volo.Abp.AdminConsole` package, `/admin-console/*` hosting, module discovery, and optional modules.
+Permissions, validation and business rules are in the backend, so test them with the [backend tests](../../../testing/overall.md) of the solution.
 
 ## See Also
 
-- [ABP Studio](../../../studio/index.md)
-- [ABP CLI](../../../cli/index.md)
-- [Authorization](../../../framework/fundamentals/authorization/index.md)
-- [Localization](../../../framework/fundamentals/localization.md)
+* [React Application Template](../../../solution-templates/react-application/index.md)
+* [React UI of the Modern Templates](./modern-templates.md)

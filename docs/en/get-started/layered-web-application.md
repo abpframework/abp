@@ -20,7 +20,7 @@ In this quick start guide, you will learn how to create and run a layered (and p
 
 > This page documents the **classic** layered flow.
 >
-> If you want **React UI**, use the **modern** template flow instead. Modern layered solutions create your application in the `react/` folder and host the ABP Admin Console from the backend at `/admin-console/`. See [React UI](../framework/ui/react/index.md) and the [ABP CLI modern templates](../cli/index.md#modern-templates) section for the correct path.
+> If you want **React UI**, see [Get Started](index.md) for the free single-layer React application. ABP license holders can also create a layered solution with the **modern** templates. See [React UI of the Modern Templates](../framework/ui/react/modern-templates.md).
 
 ## Setup your development environment
 

@@ -9,6 +9,22 @@
 
 The `abp new` command creates an ABP solution or other artifacts based on an ABP template. [ABP CLI](../cli/index.md) has several parameters to create a new ABP solution. In this document we will show you some sample commands to create a new solution. All the project names are `Acme.BookStore`. Currently, the available mobile projects are `React Native` and `MAUI` mobile app (they are *available for* ***Team*** *or higher licenses*). Available database providers are `Entity Framework Core` and `MongoDB`. All the commands starts with `abp new`.
 
+## React
+
+The following commands create the free [React application](../solution-templates/react-application/index.md):
+
+* **SQLite**, creates the project in a new folder:
+
+  ```bash
+  abp new Acme.BookStore -t app-react -csf
+  ```
+
+* **PostgreSQL**, custom connection string:
+
+  ```bash
+  abp new Acme.BookStore -t app-react -csf -dbms PostgreSQL -cs "Host=localhost;Database=BookStore;Username=postgres;Password=<password>"
+  ```
+
 ## Angular
 
 The following commands are for creating Angular UI projects:

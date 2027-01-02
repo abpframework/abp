@@ -7,6 +7,8 @@
 
 # Admin Console
 
+> This document is for the [modern templates](./modern-templates.md), which need an ABP license. For the free React application, see [React UI](./index.md).
+
 The **ABP Admin Console** is the React-based administration UI for ABP applications. It provides management pages for ABP modules and is available in React UI solutions created with ABP Studio v3.0+ or `abp new --modern --ui-framework react`.
 
 The Admin Console is delivered as the `Volo.Abp.AdminConsole` NuGet package for layered and single-layer solutions. In microservice solutions, the template also includes a standalone `apps/react-admin-console/` React app.
@@ -187,6 +189,6 @@ For layered and single-layer hosts, the package supports host-side options such 
 
 ## See Also
 
-- [React UI](./index.md)
+- [React UI of the Modern Templates](./modern-templates.md)
 - [Environment Variables](./environment-variables.md)
 - [Permission Management](./permission-management.md)

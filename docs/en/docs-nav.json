@@ -9,16 +9,21 @@
           "isIndex": true
         },
         {
-          "text": "Single Layer Web Application",
-          "path": "get-started/single-layer-web-application.md"
-        },
-        {
-          "text": "Layered Web Application",
-          "path": "get-started/layered-web-application.md"
-        },
-        {
-          "text": "Microservice Solution",
-          "path": "get-started/microservice.md"
+          "text": "Other Solution Templates",
+          "items": [
+            {
+              "text": "Single Layer Web Application",
+              "path": "get-started/single-layer-web-application.md"
+            },
+            {
+              "text": "Layered Web Application",
+              "path": "get-started/layered-web-application.md"
+            },
+            {
+              "text": "Microservice Solution",
+              "path": "get-started/microservice.md"
+            }
+          ]
         },
         {
           "text": "Others",
@@ -2009,56 +2014,66 @@
                   "isIndex": true
                 },
                 {
-                  "text": "Configuration and Development",
+                  "text": "Modern Templates",
                   "items": [
                     {
-                      "text": "Environment Variables",
-                      "path": "framework/ui/react/environment-variables.md"
-                    },
-                    {
-                      "text": "Unit Testing",
-                      "path": "framework/ui/react/unit-testing.md"
-                    }
-                  ]
-                },
-                {
-                  "text": "Core Features",
-                  "items": [
-                    {
-                      "text": "Authorization",
-                      "path": "framework/ui/react/authorization.md"
-                    },
-                    {
-                      "text": "Localization",
-                      "path": "framework/ui/react/localization.md"
-                    },
-                    {
-                      "text": "Permission Management",
-                      "path": "framework/ui/react/permission-management.md"
-                    },
-                    {
-                      "text": "HTTP Requests",
-                      "path": "framework/ui/react/http-requests.md"
-                    }
-                  ]
-                },
-                {
-                  "text": "Customization and Components",
-                  "items": [
-                    {
-                      "text": "Customization",
-                      "path": "framework/ui/react/customization.md"
-                    },
-                    {
-                      "text": "Components",
-                      "path": "framework/ui/react/components/index.md",
+                      "text": "Overview",
+                      "path": "framework/ui/react/modern-templates.md",
                       "isIndex": true
+                    },
+                    {
+                      "text": "Configuration and Development",
+                      "items": [
+                        {
+                          "text": "Environment Variables",
+                          "path": "framework/ui/react/environment-variables.md"
+                        },
+                        {
+                          "text": "Unit Testing",
+                          "path": "framework/ui/react/unit-testing.md"
+                        }
+                      ]
+                    },
+                    {
+                      "text": "Core Features",
+                      "items": [
+                        {
+                          "text": "Authorization",
+                          "path": "framework/ui/react/authorization.md"
+                        },
+                        {
+                          "text": "Localization",
+                          "path": "framework/ui/react/localization.md"
+                        },
+                        {
+                          "text": "Permission Management",
+                          "path": "framework/ui/react/permission-management.md"
+                        },
+                        {
+                          "text": "HTTP Requests",
+                          "path": "framework/ui/react/http-requests.md"
+                        }
+                      ]
+                    },
+                    {
+                      "text": "Customization and Components",
+                      "items": [
+                        {
+                          "text": "Customization",
+                          "path": "framework/ui/react/customization.md"
+                        },
+                        {
+                          "text": "Components",
+                          "path": "framework/ui/react/components/index.md",
+                          "isIndex": true
+                        }
+                      ]
+                    },
+                    {
+                      "text": "Admin Console",
+                      "path": "framework/ui/react/admin-console.md"
                     }
                   ]
-                },
-                {
-                  "text": "Admin Console",
-                  "path": "framework/ui/react/admin-console.md"
                 }
               ]
             },
@@ -2326,6 +2341,10 @@
         {
           "text": "Modern vs Classic Templates",
           "path": "solution-templates/modern-vs-classic.md"
+        },
+        {
+          "text": "React Application",
+          "path": "solution-templates/react-application/index.md"
         },
         {
           "text": "Single-Layer Solution",

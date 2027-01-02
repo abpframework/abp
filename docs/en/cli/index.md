@@ -136,7 +136,7 @@ abp new <solution-name> [options]
 Examples:
 
 ```bash
-abp new Acme.BookStore --template app
+abp new Acme.BookStore --template app-react
 ```
 
 - `Acme.BookStore` is the solution name here.
@@ -146,8 +146,9 @@ For more samples, go to [ABP CLI Create Solution Samples](new-command-samples.md
 
 #### Options
 
-- `--template` or `-t`: Specifies the template name. Default template name is `app`, which generates an application solution. Available templates:
+- `--template` or `-t`: Specifies the template name. Default template name is `app`, or `app-react` if you have no ABP license. Available templates:
   - **`empty`**: Empty solution template.
+  - **`app-react`**: Single-layer application with a React UI. It is free and uses only open source packages. See [its options](../solution-templates/react-application/index.md#options).
   - **`app`**: Application template. Additional options:
     - `--ui-framework` or `-u`: Specifies the UI framework. Default framework is `mvc`. Available frameworks:
       - `mvc`: ASP.NET Core MVC. There are some additional options for this template:

@@ -62,6 +62,12 @@ When you create a new ABP solution, **fundamental modules are already installed*
 
 Up to this point, it is explained what a startup template is and the features it offers. In the following section, you will see the types of  startup solution templates and  **which one is best for you**.
 
+### React Application Template
+
+The [React application template](react-application/index.md) (`app-react`) is the simplest way to start, and it is free. It creates an ASP.NET Core backend in a **single project**, a **React** application and a test project. The management pages are in your application, so you can change them. It doesn't have a mobile application, a public website or layers.
+
+Start with this template if you want a React application and a single backend project is enough for you.
+
 ### Single-Layer Application Solution Template
 
 The [single-layer solution template](single-layer-web-application/index.md) is the simplest classic option. It provides a **minimal solution architecture** while starting a new project. In the modern solution wizard, the comparable architecture is **Simple Monolith**. Your .NET solution typically contains a **single, or a few .NET projects** depending on your UI and other preferences while creating your solution.

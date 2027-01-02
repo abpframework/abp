@@ -7,6 +7,8 @@
 
 # Components
 
+> This document is for the [modern templates](../modern-templates.md), which need an ABP license. For the free React application, see [React UI](../index.md).
+
 ABP React UI templates use a source-owned component architecture. The generated app includes shadcn/ui-style primitives, layout components, feature components, route pages, and shared infrastructure under `src/lib/`.
 
 The goal is to give you a working React application that you can customize without replacing framework-owned black boxes.
