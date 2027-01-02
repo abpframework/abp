@@ -37,7 +37,7 @@ When Angular reports the packages above, your command would look like this:
 yarn ng update @angular/cli @angular/core ng-zorro-antd --force
 ```
 
-> If Angular complains about uncommited changes in your repo, you can either commit/stash them or add `--allow-dirty` parameter to the command.
+> If Angular complains about uncommitted changes in your repo, you can either commit/stash them or add `--allow-dirty` parameter to the command.
 
 
 ### Config Modules

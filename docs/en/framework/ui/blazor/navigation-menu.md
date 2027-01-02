@@ -144,7 +144,7 @@ context.Menu.Items.Add(
         );
 ```
 
-_AboutMenuItemComponent.razor component will be renderd for the menu item._
+_AboutMenuItemComponent.razor component will be rendered for the menu item._
 
 
 

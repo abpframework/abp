@@ -213,7 +213,7 @@ ABP libraries are referenced from NuGet by default in the ABP solutions. Sometim
 * MVC UI,  Entity Framework Core, **ABP libraries are local project references**:
 
 The local path must be the root directory of ABP repository. 
-If `C:\source\abp\framework\Volo.Abp.sln` is your framework solution path, then you must write `C:\source\abp` to the `--abp-path` paramter.
+If `C:\source\abp\framework\Volo.Abp.sln` is your framework solution path, then you must write `C:\source\abp` to the `--abp-path` parameter.
 
   ```bash
   abp new Acme.BookStore --local-framework-ref --abp-path C:\source\abp
@@ -236,7 +236,7 @@ As seen below, ABP libraries are local project references.
 
 ## Using Existing Configuration
 
-If you want to programmaticaly create solutions, you can use an existing configuration instead of passing parameters to CLI one by one. ABP Studio keeps the solution creation history locally in `(UserProfile)\.abp\studio\solution-creation-history.json` file, there you can find the configurations of the solutions created in your machine.
+If you want to programmatically create solutions, you can use an existing configuration instead of passing parameters to CLI one by one. ABP Studio keeps the solution creation history locally in `(UserProfile)\.abp\studio\solution-creation-history.json` file, there you can find the configurations of the solutions created in your machine.
 
 ### Using a Solution Id
 

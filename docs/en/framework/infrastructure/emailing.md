@@ -231,7 +231,7 @@ This template uses the "Abp.StandardEmailTemplates.Layout" as its layout.
 
 The final rendered message was shown above.
 
-> These template names are contants defined in the `Volo.Abp.Emailing.Templates.StandardEmailTemplates` class.
+> These template names are constants defined in the `Volo.Abp.Emailing.Templates.StandardEmailTemplates` class.
 
 ### Overriding/Replacing the Standard Templates
 
