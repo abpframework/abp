@@ -21,9 +21,15 @@ namespace Volo.Abp.Application.Services;
 /// entities. The guard assumes the matching indexer getter behaves like a property
 /// getter; defining an indexer that performs IO or mutates state will expose those
 /// effects through sorting.
+/// The number of sorting fields and the depth of every sort key are limited too, because
+/// LINQ providers process them recursively and a stack overflow terminates the process.
 /// </summary>
 internal static class AbpDynamicSortingGuard
 {
+    private const string Message = "Sorting expression is not supported.";
+    private const int MaxFieldCount = 50;
+    private const int MaxSelectorDepth = 50;
+
     private static readonly object InstallLock = new();
     private static Func<Expression, Expression>? _activeOptimizer;
 
@@ -40,6 +46,7 @@ internal static class AbpDynamicSortingGuard
             var previous = current;
             _activeOptimizer = expression =>
             {
+                CheckFieldCount(expression);
                 new OrderByMethodVisitor().Visit(expression);
                 return previous != null ? previous(expression) : expression;
             };
@@ -59,12 +66,36 @@ internal static class AbpDynamicSortingGuard
         }
     }
 
+    // Must stay iterative and run before the visitors, which are recursive themselves.
+    private static void CheckFieldCount(Expression expression)
+    {
+        var count = 0;
+        while (expression is MethodCallExpression { Object: null, Arguments.Count: > 0 } node &&
+               typeof(IQueryable).IsAssignableFrom(node.Arguments[0].Type))
+        {
+            if (IsOrderByMethod(node.Method) && ++count > MaxFieldCount)
+            {
+                throw new AbpValidationException(Message);
+            }
+
+            expression = node.Arguments[0];
+        }
+    }
+
+    private static bool IsOrderByMethod(MethodInfo method)
+    {
+        return method.DeclaringType == typeof(Queryable) &&
+               method.Name is nameof(Queryable.OrderBy)
+                   or nameof(Queryable.OrderByDescending)
+                   or nameof(Queryable.ThenBy)
+                   or nameof(Queryable.ThenByDescending);
+    }
+
     private sealed class OrderByMethodVisitor : ExpressionVisitor
     {
         protected override Expression VisitMethodCall(MethodCallExpression node)
         {
-            if (node.Method.DeclaringType == typeof(Queryable) &&
-                IsOrderByMethod(node.Method.Name) &&
+            if (IsOrderByMethod(node.Method) &&
                 node.Arguments.Count >= 2 &&
                 node.Arguments[1] is UnaryExpression { Operand: LambdaExpression lambda })
             {
@@ -73,19 +104,29 @@ internal static class AbpDynamicSortingGuard
 
             return base.VisitMethodCall(node);
         }
-
-        private static bool IsOrderByMethod(string name)
-        {
-            return name == nameof(Queryable.OrderBy)
-                || name == nameof(Queryable.OrderByDescending)
-                || name == nameof(Queryable.ThenBy)
-                || name == nameof(Queryable.ThenByDescending);
-        }
     }
 
     private sealed class PropertyOnlySelectorVisitor : ExpressionVisitor
     {
-        private const string Message = "Sorting expression is not supported.";
+        private int _depth;
+
+        public override Expression? Visit(Expression? node)
+        {
+            if (_depth >= MaxSelectorDepth)
+            {
+                throw new AbpValidationException(Message);
+            }
+
+            _depth++;
+            try
+            {
+                return base.Visit(node);
+            }
+            finally
+            {
+                _depth--;
+            }
+        }
 
         protected override Expression VisitMethodCall(MethodCallExpression node)
         {

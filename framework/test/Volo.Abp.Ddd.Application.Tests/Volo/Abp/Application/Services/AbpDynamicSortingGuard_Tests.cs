@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Linq.Dynamic.Core;
+using System.Linq.Dynamic.Core.Exceptions;
 using System.Threading.Tasks;
 using Shouldly;
 using Volo.Abp.Validation;
@@ -278,6 +279,89 @@ public class AbpDynamicSortingGuard_Tests : AbpDddApplicationTestBase
             .Message.ShouldBe("Sorting expression is not supported.");
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(50)]
+    public void Should_Accept_Sorting_Up_To_The_Field_Limit(int count)
+    {
+        Should.NotThrow(() => _users.OrderBy(RepeatField("Name", count)).ToList());
+    }
+
+    [Theory]
+    [InlineData(51)]
+    [InlineData(20000)]
+    public void Should_Reject_Too_Many_Sorting_Fields(int count)
+    {
+        // Every field adds a ThenBy call. LINQ providers walk that chain recursively, and a
+        // stack overflow can not be caught.
+        Should.Throw<AbpValidationException>(() => _users.OrderBy(RepeatField("Name", count)))
+            .Message.ShouldBe("Sorting expression is not supported.");
+    }
+
+    [Fact]
+    public void Should_Count_Fields_Of_Explicit_ThenBy_Calls()
+    {
+        var sorted = _users.OrderBy(RepeatField("Name", 30)).ThenBy(RepeatField("Age", 20));
+
+        Should.Throw<AbpValidationException>(() => sorted.ThenBy("Name"));
+    }
+
+    [Fact]
+    public void Should_Count_Fields_Across_Other_Query_Operators()
+    {
+        var query = _users.OrderBy(RepeatField("Name", 30)).Where(x => x.Age > 0).Take(10);
+
+        Should.NotThrow(() => query.OrderBy(RepeatField("Age", 20)).ToList());
+        Should.Throw<AbpValidationException>(() => query.OrderBy(RepeatField("Age", 21)));
+    }
+
+    [Theory]
+    [InlineData(48)]
+    public void Should_Accept_Property_Path_Up_To_The_Depth_Limit(int count)
+    {
+        Should.NotThrow(() => FakeNodes().OrderBy(RepeatPath("Next", count) + "Name"));
+    }
+
+    [Theory]
+    [InlineData("{0}Name", 49)]
+    [InlineData("{0}Name", 20000)]
+    [InlineData("Name, {0}Name desc", 20000)]
+    [InlineData("-{0}Age", 20000)]
+    public void Should_Reject_Too_Deep_Property_Path(string format, int count)
+    {
+        Should.Throw<AbpValidationException>(() =>
+                FakeNodes().OrderBy(string.Format(format, RepeatPath("Next", count))))
+            .Message.ShouldBe("Sorting expression is not supported.");
+    }
+
+    [Theory]
+    [InlineData("(", ")")]
+    [InlineData("-", "")]
+    [InlineData("-(", ")")]
+    public void Should_Reject_Deeply_Nested_Sorting(string open, string close)
+    {
+        // The parser of Dynamic.Core is recursive, so this has to be stopped by its own depth limit.
+        var sorting = string.Concat(Enumerable.Repeat(open, 20000)) + "Age" +
+                      string.Concat(Enumerable.Repeat(close, 20000));
+
+        Should.Throw<ParseException>(() => _users.OrderBy(sorting));
+    }
+
+    private static string RepeatField(string field, int count)
+    {
+        return string.Join(",", Enumerable.Repeat(field, count));
+    }
+
+    private static string RepeatPath(string property, int count)
+    {
+        return string.Concat(Enumerable.Repeat(property + ".", count));
+    }
+
+    private static IQueryable<FakeNode> FakeNodes()
+    {
+        return new List<FakeNode>().AsQueryable();
+    }
+
     private static IQueryable<FakeBagUser> FakeBagUsers()
     {
         return new List<FakeBagUser>
@@ -299,6 +383,13 @@ public class AbpDynamicSortingGuard_Tests : AbpDddApplicationTestBase
     private class FakeChildUser : FakeUser
     {
         public string ExtraField { get; set; } = "";
+    }
+
+    private class FakeNode
+    {
+        public string Name { get; set; } = "";
+        public int Age { get; set; }
+        public FakeNode Next { get; set; } = null!;
     }
 
     private class FakeTenant
