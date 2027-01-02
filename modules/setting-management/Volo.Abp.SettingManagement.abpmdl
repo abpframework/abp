@@ -7,14 +7,6 @@
     }
   },
   "packages": {
-    "Volo.Abp.SettingManagement.DemoApp": {
-      "path": "app/Volo.Abp.SettingManagement.DemoApp/Volo.Abp.SettingManagement.DemoApp.abppkg",
-      "folder": "app"
-    },
-    "Volo.Abp.SettingManagement.Web": {
-      "path": "src/Volo.Abp.SettingManagement.Web/Volo.Abp.SettingManagement.Web.abppkg",
-      "folder": "src"
-    },
     "Volo.Abp.SettingManagement.Blazor": {
       "path": "src/Volo.Abp.SettingManagement.Blazor/Volo.Abp.SettingManagement.Blazor.abppkg",
       "folder": "src"

@@ -6,10 +6,6 @@
     }
   },
   "packages": {
-    "Volo.Abp.PermissionManagement.Web": {
-      "path": "src/Volo.Abp.PermissionManagement.Web/Volo.Abp.PermissionManagement.Web.abppkg",
-      "folder": "src"
-    },
     "Volo.Abp.PermissionManagement.Blazor": {
       "path": "src/Volo.Abp.PermissionManagement.Blazor/Volo.Abp.PermissionManagement.Blazor.abppkg",
       "folder": "src"

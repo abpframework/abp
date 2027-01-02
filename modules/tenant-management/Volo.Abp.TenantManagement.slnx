@@ -14,7 +14,6 @@
     <Project Path="src/Volo.Abp.TenantManagement.HttpApi.Client/Volo.Abp.TenantManagement.HttpApi.Client.csproj" />
     <Project Path="src/Volo.Abp.TenantManagement.HttpApi/Volo.Abp.TenantManagement.HttpApi.csproj" />
     <Project Path="src/Volo.Abp.TenantManagement.Installer/Volo.Abp.TenantManagement.Installer.csproj" />
-    <Project Path="src/Volo.Abp.TenantManagement.Web/Volo.Abp.TenantManagement.Web.csproj" />
   </Folder>
   <Folder Name="/test/">
     <Project Path="test/Volo.Abp.TenantManagement.Application.Tests/Volo.Abp.TenantManagement.Application.Tests.csproj" />

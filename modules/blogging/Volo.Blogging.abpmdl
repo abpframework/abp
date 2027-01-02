@@ -7,10 +7,6 @@
     }
   },
   "packages": {
-    "Volo.BloggingTestApp": {
-      "path": "app/Volo.BloggingTestApp/Volo.BloggingTestApp.abppkg",
-      "folder": "app"
-    },
     "Volo.Blogging.Domain": {
       "path": "src/Volo.Blogging.Domain/Volo.Blogging.Domain.abppkg",
       "folder": "src"
@@ -38,14 +34,6 @@
     "Volo.Blogging.HttpApi.Client": {
       "path": "src/Volo.Blogging.HttpApi.Client/Volo.Blogging.HttpApi.Client.abppkg",
       "folder": "src"
-    },
-    "Volo.Blogging.Web": {
-      "path": "src/Volo.Blogging.Web/Volo.Blogging.Web.abppkg",
-      "folder": "src"
-    },
-    "Volo.BloggingTestApp.EntityFrameworkCore": {
-      "path": "app/Volo.BloggingTestApp.EntityFrameworkCore/Volo.BloggingTestApp.EntityFrameworkCore.abppkg",
-      "folder": "app"
     },
     "Volo.Blogging.TestBase": {
       "path": "test/Volo.Blogging.TestBase/Volo.Blogging.TestBase.abppkg",
@@ -77,10 +65,6 @@
     },
     "Volo.Blogging.Admin.HttpApi.Client": {
       "path": "src/Volo.Blogging.Admin.HttpApi.Client/Volo.Blogging.Admin.HttpApi.Client.abppkg",
-      "folder": "src"
-    },
-    "Volo.Blogging.Admin.Web": {
-      "path": "src/Volo.Blogging.Admin.Web/Volo.Blogging.Admin.Web.abppkg",
       "folder": "src"
     },
     "Volo.Blogging.Application.Contracts.Shared": {

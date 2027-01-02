@@ -55,37 +55,17 @@
       "path": "host/MyCompanyName.MyProjectName.HttpApi.Host/MyCompanyName.MyProjectName.HttpApi.Host.abppkg",
       "folder": "host"
     },
-    "MyCompanyName.MyProjectName.Web": {
-      "path": "src/MyCompanyName.MyProjectName.Web/MyCompanyName.MyProjectName.Web.abppkg",
-      "folder": "src"
-    },
     "MyCompanyName.MyProjectName.HttpApi.Client.ConsoleTestApp": {
       "path": "test/MyCompanyName.MyProjectName.HttpApi.Client.ConsoleTestApp/MyCompanyName.MyProjectName.HttpApi.Client.ConsoleTestApp.abppkg",
       "folder": "test"
-    },
-    "MyCompanyName.MyProjectName.Web.Host": {
-      "path": "host/MyCompanyName.MyProjectName.Web.Host/MyCompanyName.MyProjectName.Web.Host.abppkg",
-      "folder": "host"
-    },
-    "MyCompanyName.MyProjectName.AuthServer": {
-      "path": "host/MyCompanyName.MyProjectName.AuthServer/MyCompanyName.MyProjectName.AuthServer.abppkg",
-      "folder": "host"
     },
     "MyCompanyName.MyProjectName.Host.Shared": {
       "path": "host/MyCompanyName.MyProjectName.Host.Shared/MyCompanyName.MyProjectName.Host.Shared.abppkg",
       "folder": "host"
     },
-    "MyCompanyName.MyProjectName.Web.Unified": {
-      "path": "host/MyCompanyName.MyProjectName.Web.Unified/MyCompanyName.MyProjectName.Web.Unified.abppkg",
-      "folder": "host"
-    },
     "MyCompanyName.MyProjectName.Blazor": {
       "path": "src/MyCompanyName.MyProjectName.Blazor/MyCompanyName.MyProjectName.Blazor.abppkg",
       "folder": "src"
-    },
-    "MyCompanyName.MyProjectName.Blazor.Host": {
-      "path": "host/MyCompanyName.MyProjectName.Blazor.Host/MyCompanyName.MyProjectName.Blazor.Host.abppkg",
-      "folder": "host"
     },
     "MyCompanyName.MyProjectName.Blazor.Server": {
       "path": "src/MyCompanyName.MyProjectName.Blazor.Server/MyCompanyName.MyProjectName.Blazor.Server.abppkg",
@@ -94,10 +74,6 @@
     "MyCompanyName.MyProjectName.Blazor.WebAssembly": {
       "path": "src/MyCompanyName.MyProjectName.Blazor.WebAssembly/MyCompanyName.MyProjectName.Blazor.WebAssembly.abppkg",
       "folder": "src"
-    },
-    "MyCompanyName.MyProjectName.Blazor.Server.Host": {
-      "path": "host/MyCompanyName.MyProjectName.Blazor.Server.Host/MyCompanyName.MyProjectName.Blazor.Server.Host.abppkg",
-      "folder": "host"
     }
   }
 }

@@ -1,7 +1,4 @@
 <Solution>
-  <Folder Name="/app/">
-    <Project Path="app/Volo.Abp.SettingManagement.DemoApp/Volo.Abp.SettingManagement.DemoApp.csproj" />
-  </Folder>
   <Folder Name="/src/">
     <Project Path="src/Volo.Abp.SettingManagement.Application.Contracts/Volo.Abp.SettingManagement.Application.Contracts.csproj" />
     <Project Path="src/Volo.Abp.SettingManagement.Application/Volo.Abp.SettingManagement.Application.csproj" />
@@ -17,7 +14,6 @@
     <Project Path="src/Volo.Abp.SettingManagement.HttpApi.Client/Volo.Abp.SettingManagement.HttpApi.Client.csproj" />
     <Project Path="src/Volo.Abp.SettingManagement.HttpApi/Volo.Abp.SettingManagement.HttpApi.csproj" />
     <Project Path="src/Volo.Abp.SettingManagement.Installer/Volo.Abp.SettingManagement.Installer.csproj" />
-    <Project Path="src/Volo.Abp.SettingManagement.Web/Volo.Abp.SettingManagement.Web.csproj" />
   </Folder>
   <Folder Name="/test/">
     <Project Path="test/Volo.Abp.SettingManagement.EntityFrameworkCore.Tests/Volo.Abp.SettingManagement.EntityFrameworkCore.Tests.csproj" />

@@ -6,14 +6,6 @@
     }
   },
   "packages": {
-    "Volo.Abp.AspNetCore.Mvc.UI.Theme.Basic.Demo": {
-      "path": "test/Volo.Abp.AspNetCore.Mvc.UI.Theme.Basic.Demo/Volo.Abp.AspNetCore.Mvc.UI.Theme.Basic.Demo.abppkg",
-      "folder": "test"
-    },
-    "Volo.Abp.AspNetCore.Mvc.UI.Bootstrap.Demo": {
-      "path": "test/Volo.Abp.AspNetCore.Mvc.UI.Bootstrap.Demo/Volo.Abp.AspNetCore.Mvc.UI.Bootstrap.Demo.abppkg",
-      "folder": "test"
-    },
     "Volo.Abp.AspNetCore.Components.Server.BasicTheme": {
       "path": "src/Volo.Abp.AspNetCore.Components.Server.BasicTheme/Volo.Abp.AspNetCore.Components.Server.BasicTheme.abppkg",
       "folder": "src"
@@ -25,14 +17,6 @@
     "Volo.Abp.AspNetCore.Components.WebAssembly.BasicTheme": {
       "path": "src/Volo.Abp.AspNetCore.Components.WebAssembly.BasicTheme/Volo.Abp.AspNetCore.Components.WebAssembly.BasicTheme.abppkg",
       "folder": "src"
-    },
-    "Volo.Abp.AspNetCore.Mvc.UI.Theme.Basic": {
-      "path": "src/Volo.Abp.AspNetCore.Mvc.UI.Theme.Basic/Volo.Abp.AspNetCore.Mvc.UI.Theme.Basic.abppkg",
-      "folder": "src"
-    },
-    "Volo.Abp.AspNetCore.Mvc.UI.Bootstrap.Demo.Tests": {
-      "path": "test/Volo.Abp.AspNetCore.Mvc.UI.Bootstrap.Demo.Tests/Volo.Abp.AspNetCore.Mvc.UI.Bootstrap.Demo.Tests.abppkg",
-      "folder": "test"
     },
     "Volo.Abp.AspNetCore.Components.Server.MudBlazorBasicTheme": {
       "path": "src/Volo.Abp.AspNetCore.Components.Server.MudBlazorBasicTheme/Volo.Abp.AspNetCore.Components.Server.MudBlazorBasicTheme.abppkg",

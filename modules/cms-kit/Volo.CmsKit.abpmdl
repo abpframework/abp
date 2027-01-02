@@ -7,26 +7,6 @@
     }
   },
   "packages": {
-    "Volo.CmsKit.Web.Unified": {
-      "path": "host/Volo.CmsKit.Web.Unified/Volo.CmsKit.Web.Unified.abppkg",
-      "folder": "host"
-    },
-    "Volo.CmsKit.Web.Host": {
-      "path": "host/Volo.CmsKit.Web.Host/Volo.CmsKit.Web.Host.abppkg",
-      "folder": "host"
-    },
-    "Volo.CmsKit.HttpApi.Host": {
-      "path": "host/Volo.CmsKit.HttpApi.Host/Volo.CmsKit.HttpApi.Host.abppkg",
-      "folder": "host"
-    },
-    "Volo.CmsKit.IdentityServer": {
-      "path": "host/Volo.CmsKit.IdentityServer/Volo.CmsKit.IdentityServer.abppkg",
-      "folder": "host"
-    },
-    "Volo.CmsKit.Host.Shared": {
-      "path": "host/Volo.CmsKit.Host.Shared/Volo.CmsKit.Host.Shared.abppkg",
-      "folder": "host"
-    },
     "Volo.CmsKit.Domain.Shared": {
       "path": "src/Volo.CmsKit.Domain.Shared/Volo.CmsKit.Domain.Shared.abppkg",
       "folder": "src"
@@ -71,10 +51,6 @@
       "path": "test/Volo.CmsKit.Application.Tests/Volo.CmsKit.Application.Tests.abppkg",
       "folder": "test"
     },
-    "Volo.CmsKit.Web": {
-      "path": "src/Volo.CmsKit.Web/Volo.CmsKit.Web.abppkg",
-      "folder": "src"
-    },
     "Volo.CmsKit.HttpApi.Client.ConsoleTestApp": {
       "path": "test/Volo.CmsKit.HttpApi.Client.ConsoleTestApp/Volo.CmsKit.HttpApi.Client.ConsoleTestApp.abppkg",
       "folder": "test"
@@ -95,10 +71,6 @@
       "path": "src/Volo.CmsKit.Admin.HttpApi.Client/Volo.CmsKit.Admin.HttpApi.Client.abppkg",
       "folder": "src"
     },
-    "Volo.CmsKit.Admin.Web": {
-      "path": "src/Volo.CmsKit.Admin.Web/Volo.CmsKit.Admin.Web.abppkg",
-      "folder": "src"
-    },
     "Volo.CmsKit.Public.Application": {
       "path": "src/Volo.CmsKit.Public.Application/Volo.CmsKit.Public.Application.abppkg",
       "folder": "src"
@@ -113,14 +85,6 @@
     },
     "Volo.CmsKit.Public.HttpApi.Client": {
       "path": "src/Volo.CmsKit.Public.HttpApi.Client/Volo.CmsKit.Public.HttpApi.Client.abppkg",
-      "folder": "src"
-    },
-    "Volo.CmsKit.Public.Web": {
-      "path": "src/Volo.CmsKit.Public.Web/Volo.CmsKit.Public.Web.abppkg",
-      "folder": "src"
-    },
-    "Volo.CmsKit.Common.Web": {
-      "path": "src/Volo.CmsKit.Common.Web/Volo.CmsKit.Common.Web.abppkg",
       "folder": "src"
     },
     "Volo.CmsKit.Common.Application.Contracts": {

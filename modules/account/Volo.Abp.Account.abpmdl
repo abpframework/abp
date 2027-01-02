@@ -6,18 +6,6 @@
     }
   },
   "packages": {
-    "Volo.Abp.Account.Web.OpenIddict": {
-      "path": "src/Volo.Abp.Account.Web.OpenIddict/Volo.Abp.Account.Web.OpenIddict.abppkg",
-      "folder": "src"
-    },
-    "Volo.Abp.Account.Web.IdentityServer": {
-      "path": "src/Volo.Abp.Account.Web.IdentityServer/Volo.Abp.Account.Web.IdentityServer.abppkg",
-      "folder": "src"
-    },
-    "Volo.Abp.Account.Web": {
-      "path": "src/Volo.Abp.Account.Web/Volo.Abp.Account.Web.abppkg",
-      "folder": "src"
-    },
     "Volo.Abp.Account.HttpApi.Client": {
       "path": "src/Volo.Abp.Account.HttpApi.Client/Volo.Abp.Account.HttpApi.Client.abppkg",
       "folder": "src"
@@ -36,10 +24,6 @@
     },
     "Volo.Abp.Account.Application.Tests": {
       "path": "test/Volo.Abp.Account.Application.Tests/Volo.Abp.Account.Application.Tests.abppkg",
-      "folder": "test"
-    },
-    "Volo.Abp.Account.Web.Tests": {
-      "path": "test/Volo.Abp.Account.Web.Tests/Volo.Abp.Account.Web.Tests.abppkg",
       "folder": "test"
     },
     "Volo.Abp.Account.Blazor": {

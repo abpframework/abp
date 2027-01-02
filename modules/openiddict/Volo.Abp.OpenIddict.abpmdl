@@ -7,26 +7,6 @@
     }
   },
   "packages": {
-    "OpenIddict.Demo.Server": {
-      "path": "app/OpenIddict.Demo.Server/OpenIddict.Demo.Server.abppkg",
-      "folder": "app"
-    },
-    "OpenIddict.Demo.Client.Mvc": {
-      "path": "app/OpenIddict.Demo.Client.Mvc/OpenIddict.Demo.Client.Mvc.abppkg",
-      "folder": "app"
-    },
-    "OpenIddict.Demo.Client.Console": {
-      "path": "app/OpenIddict.Demo.Client.Console/OpenIddict.Demo.Client.Console.abppkg",
-      "folder": "app"
-    },
-    "OpenIddict.Demo.API": {
-      "path": "app/OpenIddict.Demo.API/OpenIddict.Demo.API.abppkg",
-      "folder": "app"
-    },
-    "OpenIddict.Demo.Client.BlazorWASM": {
-      "path": "app/OpenIddict.Demo.Client.BlazorWASM/OpenIddict.Demo.Client.BlazorWASM.abppkg",
-      "folder": "app"
-    },
     "Volo.Abp.OpenIddict.Domain": {
       "path": "src/Volo.Abp.OpenIddict.Domain/Volo.Abp.OpenIddict.Domain.abppkg",
       "folder": "src"

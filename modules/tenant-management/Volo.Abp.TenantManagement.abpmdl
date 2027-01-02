@@ -6,10 +6,6 @@
     }
   },
   "packages": {
-    "Volo.Abp.TenantManagement.Web": {
-      "path": "src/Volo.Abp.TenantManagement.Web/Volo.Abp.TenantManagement.Web.abppkg",
-      "folder": "src"
-    },
     "Volo.Abp.TenantManagement.Blazor": {
       "path": "src/Volo.Abp.TenantManagement.Blazor/Volo.Abp.TenantManagement.Blazor.abppkg",
       "folder": "src"

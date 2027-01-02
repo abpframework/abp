@@ -6,10 +6,6 @@
     }
   },
   "packages": {
-    "Volo.Abp.FeatureManagement.Web": {
-      "path": "src/Volo.Abp.FeatureManagement.Web/Volo.Abp.FeatureManagement.Web.abppkg",
-      "folder": "src"
-    },
     "Volo.Abp.FeatureManagement.Blazor": {
       "path": "src/Volo.Abp.FeatureManagement.Blazor/Volo.Abp.FeatureManagement.Blazor.abppkg",
       "folder": "src"

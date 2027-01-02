@@ -1,11 +1,11 @@
 ﻿using Microsoft.AspNetCore.Mvc.ApplicationParts;
 using Microsoft.Extensions.DependencyInjection;
-using Volo.Abp.AspNetCore.Mvc.UI.Theme.Shared;
+using Volo.Abp.AspNetCore.Mvc.UI.Bootstrap;
 using Volo.Abp.Modularity;
 
 namespace Volo.Abp.AspNetCore.Mvc.PlugIn;
 
-[DependsOn(typeof(AbpAspNetCoreMvcUiThemeSharedModule))]
+[DependsOn(typeof(AbpAspNetCoreMvcUiBootstrapModule))]
 public class MyPlungInModule : AbpModule
 {
     public override void PreConfigureServices(ServiceConfigurationContext context)

@@ -6,10 +6,6 @@
     }
   },
   "packages": {
-    "Volo.Abp.Identity.Web": {
-      "path": "src/Volo.Abp.Identity.Web/Volo.Abp.Identity.Web.abppkg",
-      "folder": "src"
-    },
     "Volo.Abp.Identity.HttpApi": {
       "path": "src/Volo.Abp.Identity.HttpApi/Volo.Abp.Identity.HttpApi.abppkg",
       "folder": "src"

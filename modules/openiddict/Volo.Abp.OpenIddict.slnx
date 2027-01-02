@@ -1,11 +1,4 @@
 <Solution>
-  <Folder Name="/app/">
-    <Project Path="app/OpenIddict.Demo.API/OpenIddict.Demo.API.csproj" />
-    <Project Path="app/OpenIddict.Demo.Client.BlazorWASM/OpenIddict.Demo.Client.BlazorWASM.csproj" />
-    <Project Path="app/OpenIddict.Demo.Client.Console/OpenIddict.Demo.Client.Console.csproj" />
-    <Project Path="app/OpenIddict.Demo.Client.Mvc/OpenIddict.Demo.Client.Mvc.csproj" />
-    <Project Path="app/OpenIddict.Demo.Server/OpenIddict.Demo.Server.csproj" />
-  </Folder>
   <Folder Name="/src/">
     <Project Path="src/Volo.Abp.OpenIddict.AgentTools/Volo.Abp.OpenIddict.AgentTools.csproj" />
     <Project Path="src/Volo.Abp.OpenIddict.AspNetCore/Volo.Abp.OpenIddict.AspNetCore.csproj" />

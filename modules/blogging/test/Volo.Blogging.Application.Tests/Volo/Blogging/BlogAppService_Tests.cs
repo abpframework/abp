@@ -2,7 +2,6 @@
 using System.Threading.Tasks;
 using Shouldly;
 using Volo.Blogging.Blogs;
-using Volo.Blogging.Pages.Blogs.Shared.Helpers;
 using Volo.Blogging.Admin.Blogs;
 using Xunit;
 
@@ -38,25 +37,6 @@ namespace Volo.Blogging
 
             blog.ShouldNotBeNull();
             blog.Name.ShouldBe(targetBlog.Name);
-        }
-
-        [Theory]
-        [InlineData("favicon.ICO")]
-        [InlineData("favicon.ico")]
-        [InlineData("wp-login.php")]
-        [InlineData("wp-login.PHP")]
-        [InlineData("robots.txt")]
-        public void Should_Return_True_For_FileExtension_Shortname(string blogShortName)
-        {
-            BlogNameControlHelper.IsProhibitedFileFormatName(blogShortName).ShouldBe(true);
-        }
-
-        [Theory]
-        [InlineData("test-post")]
-        [InlineData("Test.Module")]
-        public void Should_Return_False_For_Normal_Shortname(string blogShortName)
-        {
-            BlogNameControlHelper.IsProhibitedFileFormatName(blogShortName).ShouldBe(false);
         }
 
         [Fact]

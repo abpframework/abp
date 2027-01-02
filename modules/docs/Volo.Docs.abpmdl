@@ -7,10 +7,6 @@
     }
   },
   "packages": {
-    "Volo.Docs.Web": {
-      "path": "src/Volo.Docs.Web/Volo.Docs.Web.abppkg",
-      "folder": "src"
-    },
     "Volo.Docs.Application": {
       "path": "src/Volo.Docs.Application/Volo.Docs.Application.abppkg",
       "folder": "src"
@@ -53,10 +49,6 @@
     },
     "Volo.Docs.Admin.HttpApi.Client": {
       "path": "src/Volo.Docs.Admin.HttpApi.Client/Volo.Docs.Admin.HttpApi.Client.abppkg",
-      "folder": "src"
-    },
-    "Volo.Docs.Admin.Web": {
-      "path": "src/Volo.Docs.Admin.Web/Volo.Docs.Admin.Web.abppkg",
       "folder": "src"
     },
     "Volo.Docs.Application.Tests": {

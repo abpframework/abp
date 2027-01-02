@@ -290,10 +290,6 @@
       "path": "src/Volo.Abp.EntityFrameworkCore.SqlServer/Volo.Abp.EntityFrameworkCore.SqlServer.abppkg",
       "folder": "src"
     },
-    "Volo.Abp.AspNetCore.Mvc.UI.Theme.Shared": {
-      "path": "src/Volo.Abp.AspNetCore.Mvc.UI.Theme.Shared/Volo.Abp.AspNetCore.Mvc.UI.Theme.Shared.abppkg",
-      "folder": "src"
-    },
     "Volo.Abp.AspNetCore.Mvc.UI.Tests": {
       "path": "test/Volo.Abp.AspNetCore.Mvc.UI.Tests/Volo.Abp.AspNetCore.Mvc.UI.Tests.abppkg",
       "folder": "test"
@@ -337,10 +333,6 @@
     "Volo.Abp.Emailing.Tests": {
       "path": "test/Volo.Abp.Emailing.Tests/Volo.Abp.Emailing.Tests.abppkg",
       "folder": "test"
-    },
-    "Volo.Abp.AspNetCore.Mvc.UI.MultiTenancy": {
-      "path": "src/Volo.Abp.AspNetCore.Mvc.UI.MultiTenancy/Volo.Abp.AspNetCore.Mvc.UI.MultiTenancy.abppkg",
-      "folder": "src"
     },
     "Volo.Abp.EntityFrameworkCore.PostgreSql": {
       "path": "src/Volo.Abp.EntityFrameworkCore.PostgreSql/Volo.Abp.EntityFrameworkCore.PostgreSql.abppkg",
@@ -418,10 +410,6 @@
       "path": "test/Volo.Abp.Cli.Core.Tests/Volo.Abp.Cli.Core.Tests.abppkg",
       "folder": "test"
     },
-    "Volo.Abp.AspNetCore.Mvc.UI.Widgets": {
-      "path": "src/Volo.Abp.AspNetCore.Mvc.UI.Widgets/Volo.Abp.AspNetCore.Mvc.UI.Widgets.abppkg",
-      "folder": "src"
-    },
     "Volo.Abp.Ldap": {
       "path": "src/Volo.Abp.Ldap/Volo.Abp.Ldap.abppkg",
       "folder": "src"
@@ -474,10 +462,6 @@
       "path": "src/Volo.Abp.Http.Client.IdentityModel.Web/Volo.Abp.Http.Client.IdentityModel.Web.abppkg",
       "folder": "src"
     },
-    "Volo.Abp.AspNetCore.Mvc.UI.Theme.Shared.Demo": {
-      "path": "src/Volo.Abp.AspNetCore.Mvc.UI.Theme.Shared.Demo/Volo.Abp.AspNetCore.Mvc.UI.Theme.Shared.Demo.abppkg",
-      "folder": "src"
-    },
     "Volo.Abp.Http.Client.IdentityModel.Web.Tests": {
       "path": "test/Volo.Abp.Http.Client.IdentityModel.Web.Tests/Volo.Abp.Http.Client.IdentityModel.Web.Tests.abppkg",
       "folder": "test"
@@ -508,10 +492,6 @@
     },
     "Volo.Abp.AspNetCore.SignalR.Tests": {
       "path": "test/Volo.Abp.AspNetCore.SignalR.Tests/Volo.Abp.AspNetCore.SignalR.Tests.abppkg",
-      "folder": "test"
-    },
-    "Volo.Abp.AspNetCore.Mvc.UI.Theme.Shared.Tests": {
-      "path": "test/Volo.Abp.AspNetCore.Mvc.UI.Theme.Shared.Tests/Volo.Abp.AspNetCore.Mvc.UI.Theme.Shared.Tests.abppkg",
       "folder": "test"
     },
     "Volo.Abp.BlobStoring": {
