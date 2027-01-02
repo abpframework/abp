@@ -70,9 +70,10 @@ internal static class AbpDynamicSortingGuard
     private static void CheckFieldCount(Expression expression)
     {
         var count = 0;
-        while (expression is MethodCallExpression node && IsOrderByMethod(node.Method))
+        while (expression is MethodCallExpression { Object: null, Arguments.Count: > 0 } node &&
+               typeof(IQueryable).IsAssignableFrom(node.Arguments[0].Type))
         {
-            if (++count > MaxFieldCount)
+            if (IsOrderByMethod(node.Method) && ++count > MaxFieldCount)
             {
                 throw new AbpValidationException(Message);
             }

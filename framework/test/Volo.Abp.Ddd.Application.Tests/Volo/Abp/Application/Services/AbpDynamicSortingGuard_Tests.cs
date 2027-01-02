@@ -306,6 +306,15 @@ public class AbpDynamicSortingGuard_Tests : AbpDddApplicationTestBase
         Should.Throw<AbpValidationException>(() => sorted.ThenBy("Name"));
     }
 
+    [Fact]
+    public void Should_Count_Fields_Across_Other_Query_Operators()
+    {
+        var query = _users.OrderBy(RepeatField("Name", 30)).Where(x => x.Age > 0).Take(10);
+
+        Should.NotThrow(() => query.OrderBy(RepeatField("Age", 20)).ToList());
+        Should.Throw<AbpValidationException>(() => query.OrderBy(RepeatField("Age", 21)));
+    }
+
     [Theory]
     [InlineData(48)]
     public void Should_Accept_Property_Path_Up_To_The_Depth_Limit(int count)
