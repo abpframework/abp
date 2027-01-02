@@ -299,7 +299,6 @@ modules/docs/app/Volo.DocsTestApp/Logs/logs.txt
 framework/test/Volo.Abp.AspNetCore.Mvc.UI.Theme.Basic.Demo/Logs/logs.txt
 samples/MicroserviceDemo/microservices/TenantManagementService.Host/Logs/logs.txt
 /framework/test/Volo.Abp.AspNetCore.Mvc.UI.Theme.Basic.Demo/package-lock.json
-/npm/packs/bootstrap/package-lock.json
 /templates/app/aspnet-core/src/MyCompanyName.MyProjectName.Web.Host/package-lock.json
 /templates/app/aspnet-core/src/MyCompanyName.MyProjectName.Web/package-lock.json
 /templates/app/aspnet-core/src/MyCompanyName.MyProjectName.AuthServer/package-lock.json
