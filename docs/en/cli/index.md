@@ -229,6 +229,8 @@ For more samples, go to [ABP CLI Create Solution Samples](new-command-samples.md
     - `--public-website`: Public Website is a front-facing website for describing your project, listing your products and doing SEO for marketing purposes. Users can login and register on your website with this website. This option is only included in PRO templates.
     - `--no-grafana-dashboard` or `-ngd`: Does not add example Grafana Dashboard to the solution.
 - `--modern`: Uses the modern variant of the selected template. Modern templates are React-first and use a different template source shipped with ABP Studio, instead of NuGet extension packages. See [Modern Templates](#modern-templates) below.
+- `--version` or `-v`: Specifies the ABP version of the solution (ABP 10.6.0 or later), for example `-v 10.7.0`. The CLI installs the matching ABP Studio CLI to a temporary folder to create it. See [version mappings](../studio/version-mapping.md).
+- `--keep-studio-cli`: Keeps the ABP Studio CLI installed by `--version` instead of deleting it after the solution is created.
 - `--output-folder` or `-o`: Specifies the output folder. Default value is the current directory.
 - `--local-framework-ref` or `-lfr`: Uses local projects references to the ABP framework instead of using the NuGet packages. It tries to find the paths from `ide-state.json`. The file is located at `%UserProfile%\.abp\studio\ui\ide-state.json` (for Windows) and `~/.abp/studio/ui/ide-state.json` (for MAC).
 - `--create-solution-folder` or `-csf`: Specifies if the project will be in a new folder in the output folder or directly the output folder.
