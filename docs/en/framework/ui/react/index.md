@@ -307,5 +307,6 @@ Permissions, validation and business rules are in the backend, so test them with
 
 ## See Also
 
+* [Book Store Tutorial with React](../../../tutorials/book-store-react/index.md)
 * [React Application Template](../../../solution-templates/react-application/index.md)
 * [React UI of the Modern Templates](./modern-templates.md)

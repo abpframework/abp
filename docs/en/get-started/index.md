@@ -85,6 +85,7 @@ You now have an application with login, registration, user, role, tenant and set
 
 ## Next Steps
 
+* [Book Store Tutorial](../tutorials/book-store-react/index.md): build a small application in four short parts.
 * [React Application](../solution-templates/react-application/index.md): the structure of the solution, its configuration and publishing it.
 * [React UI](../framework/ui/react/index.md): add a page, call the backend, check permissions and localize texts.
 * The backend: [entities](../framework/architecture/domain-driven-design/entities.md), [application services](../framework/architecture/domain-driven-design/application-services.md), [authorization](../framework/fundamentals/authorization/index.md) and [multi-tenancy](../framework/architecture/multi-tenancy/index.md).

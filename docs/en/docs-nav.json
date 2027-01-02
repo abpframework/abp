@@ -61,6 +61,39 @@
           "isIndex": true
         },
         {
+          "text": "Book Store Application with React",
+          "isLazyExpandable": true,
+          "path": "tutorials/book-store-react",
+          "items": [
+            {
+              "text": "Overview",
+              "path": "tutorials/book-store-react",
+              "isIndex": true,
+              "isInSeries": true
+            },
+            {
+              "text": "1: The Backend",
+              "path": "tutorials/book-store-react/part-01.md",
+              "isInSeries": true
+            },
+            {
+              "text": "2: The Book Page",
+              "path": "tutorials/book-store-react/part-02.md",
+              "isInSeries": true
+            },
+            {
+              "text": "3: The Tests",
+              "path": "tutorials/book-store-react/part-03.md",
+              "isInSeries": true
+            },
+            {
+              "text": "4: The Authors",
+              "path": "tutorials/book-store-react/part-04.md",
+              "isInSeries": true
+            }
+          ]
+        },
+        {
           "text": "TODO Application",
           "isLazyExpandable": true,
           "path": "tutorials/todo",

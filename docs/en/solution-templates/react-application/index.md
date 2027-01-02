@@ -136,6 +136,7 @@ The command does not change your application. It writes the source code of the m
 
 ## See Also
 
+* [Book Store Tutorial with React](../../tutorials/book-store-react/index.md)
 * [React UI](../../framework/ui/react/index.md)
 * [Application Modules](../../modules/index.md)
 * [Solution Template Selection Guide](../guide.md)

@@ -9,6 +9,7 @@
 
 The following introductory tutorials explain how to build applications based on the ABP platform:
 
+* [Book Store Application with React](book-store-react/index.md): Builds a small application with the free React template in four short parts: the backend, a page, the tests and a second entity. Start with this tutorial if you are new to ABP.
 * [TODO Application](todo/index.md): This is a single-part, quick-start tutorial to build a simple application with ABP. Start with this tutorial if you want to quickly understand how ABP works.
 * [Book Store Application](book-store/index.md): A complete tutorial to build a bookstore application with ABP. Start with this tutorial if you want to create a layered solution with ABP and apply DDD best practices.
 * [Book Store Application (with ABP Suite)](book-store-with-abp-suite/index.md): Shows how to build a bookstore application with ABP Suite. Start with this tutorial if you want to see the capabilities of the ABP Suite and design your application without needing to write a single line of code.
