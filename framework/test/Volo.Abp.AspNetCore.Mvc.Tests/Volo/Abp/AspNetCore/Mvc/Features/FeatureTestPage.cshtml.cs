@@ -1,11 +1,11 @@
 ﻿using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
-using Volo.Abp.AspNetCore.Mvc.UI.RazorPages;
+using Microsoft.AspNetCore.Mvc.RazorPages;
 using Volo.Abp.Features;
 
 namespace Volo.Abp.AspNetCore.Mvc.Features;
 
-public class FeatureTestPage : AbpPageModel
+public class FeatureTestPage : PageModel
 {
     [RequiresFeature("AllowedFeature")]
     public Task OnGetAllowedFeatureAsync()

@@ -6,18 +6,6 @@
     }
   },
   "packages": {
-    "Volo.Abp.TenantManagement.Blazor": {
-      "path": "src/Volo.Abp.TenantManagement.Blazor/Volo.Abp.TenantManagement.Blazor.abppkg",
-      "folder": "src"
-    },
-    "Volo.Abp.TenantManagement.Blazor.WebAssembly": {
-      "path": "src/Volo.Abp.TenantManagement.Blazor.WebAssembly/Volo.Abp.TenantManagement.Blazor.WebAssembly.abppkg",
-      "folder": "src"
-    },
-    "Volo.Abp.TenantManagement.Blazor.Server": {
-      "path": "src/Volo.Abp.TenantManagement.Blazor.Server/Volo.Abp.TenantManagement.Blazor.Server.abppkg",
-      "folder": "src"
-    },
     "Volo.Abp.TenantManagement.HttpApi": {
       "path": "src/Volo.Abp.TenantManagement.HttpApi/Volo.Abp.TenantManagement.HttpApi.abppkg",
       "folder": "src"

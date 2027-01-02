@@ -1,11 +1,11 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Extensions.Options;
-using Volo.Abp.AspNetCore.Mvc.UI.RazorPages;
 using Volo.Abp.Auditing;
 
 namespace Volo.Abp.AspNetCore.Mvc.Auditing;
 
-public class AuditTestPage : AbpPageModel
+public class AuditTestPage : PageModel
 {
     private readonly AbpAuditingOptions _options;
 

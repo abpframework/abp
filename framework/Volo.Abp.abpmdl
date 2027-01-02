@@ -46,14 +46,6 @@
       "path": "src/Volo.Abp.TestBase/Volo.Abp.TestBase.abppkg",
       "folder": "src"
     },
-    "Volo.Abp.AspNetCore.Mvc.UI": {
-      "path": "src/Volo.Abp.AspNetCore.Mvc.UI/Volo.Abp.AspNetCore.Mvc.UI.abppkg",
-      "folder": "src"
-    },
-    "Volo.Abp.AspNetCore.Mvc.UI.Bootstrap": {
-      "path": "src/Volo.Abp.AspNetCore.Mvc.UI.Bootstrap/Volo.Abp.AspNetCore.Mvc.UI.Bootstrap.abppkg",
-      "folder": "src"
-    },
     "Volo.Abp.Autofac": {
       "path": "src/Volo.Abp.Autofac/Volo.Abp.Autofac.abppkg",
       "folder": "src"
@@ -290,24 +282,12 @@
       "path": "src/Volo.Abp.EntityFrameworkCore.SqlServer/Volo.Abp.EntityFrameworkCore.SqlServer.abppkg",
       "folder": "src"
     },
-    "Volo.Abp.AspNetCore.Mvc.UI.Tests": {
-      "path": "test/Volo.Abp.AspNetCore.Mvc.UI.Tests/Volo.Abp.AspNetCore.Mvc.UI.Tests.abppkg",
-      "folder": "test"
-    },
     "Volo.Abp.Emailing": {
       "path": "src/Volo.Abp.Emailing/Volo.Abp.Emailing.abppkg",
       "folder": "src"
     },
     "Volo.Abp.Sms": {
       "path": "src/Volo.Abp.Sms/Volo.Abp.Sms.abppkg",
-      "folder": "src"
-    },
-    "Volo.Abp.AspNetCore.Mvc.UI.Bundling": {
-      "path": "src/Volo.Abp.AspNetCore.Mvc.UI.Bundling/Volo.Abp.AspNetCore.Mvc.UI.Bundling.abppkg",
-      "folder": "src"
-    },
-    "Volo.Abp.AspNetCore.Mvc.UI.Packages": {
-      "path": "src/Volo.Abp.AspNetCore.Mvc.UI.Packages/Volo.Abp.AspNetCore.Mvc.UI.Packages.abppkg",
       "folder": "src"
     },
     "Volo.Abp.EntityFrameworkCore.MySQL": {
@@ -574,24 +554,8 @@
       "path": "test/Volo.Abp.MultiLingualObjects.Tests/Volo.Abp.MultiLingualObjects.Tests.abppkg",
       "folder": "test"
     },
-    "Volo.Abp.Http.Client.IdentityModel.WebAssembly": {
-      "path": "src/Volo.Abp.Http.Client.IdentityModel.WebAssembly/Volo.Abp.Http.Client.IdentityModel.WebAssembly.abppkg",
-      "folder": "src"
-    },
     "Volo.Abp.AspNetCore.Mvc.Client.Common": {
       "path": "src/Volo.Abp.AspNetCore.Mvc.Client.Common/Volo.Abp.AspNetCore.Mvc.Client.Common.abppkg",
-      "folder": "src"
-    },
-    "Volo.Abp.AspNetCore.Components.WebAssembly": {
-      "path": "src/Volo.Abp.AspNetCore.Components.WebAssembly/Volo.Abp.AspNetCore.Components.WebAssembly.abppkg",
-      "folder": "src"
-    },
-    "Volo.Abp.AspNetCore.Components.WebAssembly.Theming": {
-      "path": "src/Volo.Abp.AspNetCore.Components.WebAssembly.Theming/Volo.Abp.AspNetCore.Components.WebAssembly.Theming.abppkg",
-      "folder": "src"
-    },
-    "Volo.Abp.Autofac.WebAssembly": {
-      "path": "src/Volo.Abp.Autofac.WebAssembly/Volo.Abp.Autofac.WebAssembly.abppkg",
       "folder": "src"
     },
     "Volo.Abp.AspNetCore.Authentication.OpenIdConnect": {
@@ -600,10 +564,6 @@
     },
     "Volo.Abp.ExceptionHandling": {
       "path": "src/Volo.Abp.ExceptionHandling/Volo.Abp.ExceptionHandling.abppkg",
-      "folder": "src"
-    },
-    "Volo.Abp.AspNetCore.Components": {
-      "path": "src/Volo.Abp.AspNetCore.Components/Volo.Abp.AspNetCore.Components.abppkg",
       "folder": "src"
     },
     "Volo.Abp.Swashbuckle": {
@@ -618,14 +578,6 @@
       "path": "test/Volo.Abp.Http.Tests/Volo.Abp.Http.Tests.abppkg",
       "folder": "test"
     },
-    "Volo.Abp.AspNetCore.Components.Web": {
-      "path": "src/Volo.Abp.AspNetCore.Components.Web/Volo.Abp.AspNetCore.Components.Web.abppkg",
-      "folder": "src"
-    },
-    "Volo.Abp.AspNetCore.Components.Web.Theming": {
-      "path": "src/Volo.Abp.AspNetCore.Components.Web.Theming/Volo.Abp.AspNetCore.Components.Web.Theming.abppkg",
-      "folder": "src"
-    },
     "Volo.Abp.EventBus.Abstractions": {
       "path": "src/Volo.Abp.EventBus.Abstractions/Volo.Abp.EventBus.Abstractions.abppkg",
       "folder": "src"
@@ -637,18 +589,6 @@
     "Volo.Abp.Sms.Aliyun.Tests": {
       "path": "test/Volo.Abp.Sms.Aliyun.Tests/Volo.Abp.Sms.Aliyun.Tests.abppkg",
       "folder": "test"
-    },
-    "Volo.Abp.AspNetCore.Components.Server": {
-      "path": "src/Volo.Abp.AspNetCore.Components.Server/Volo.Abp.AspNetCore.Components.Server.abppkg",
-      "folder": "src"
-    },
-    "Volo.Abp.AspNetCore.Components.Server.Theming": {
-      "path": "src/Volo.Abp.AspNetCore.Components.Server.Theming/Volo.Abp.AspNetCore.Components.Server.Theming.abppkg",
-      "folder": "src"
-    },
-    "Volo.Abp.AspNetCore.Mvc.UI.Bundling.Abstractions": {
-      "path": "src/Volo.Abp.AspNetCore.Mvc.UI.Bundling.Abstractions/Volo.Abp.AspNetCore.Mvc.UI.Bundling.Abstractions.abppkg",
-      "folder": "src"
     },
     "Volo.Abp.Authorization.Abstractions": {
       "path": "src/Volo.Abp.Authorization.Abstractions/Volo.Abp.Authorization.Abstractions.abppkg",

@@ -1,19 +1,23 @@
 ﻿using System.Threading;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
 using Shouldly;
-using Volo.Abp.AspNetCore.Mvc.UI.RazorPages;
 using Volo.Abp.Uow;
 
 namespace Volo.Abp.AspNetCore.Mvc.Uow;
 
 [IgnoreAntiforgeryToken]
-public class UnitOfWorkTestPage : AbpPageModel
+public class UnitOfWorkTestPage : PageModel
 {
     private readonly TestUnitOfWorkConfig _testUnitOfWorkConfig;
+    private readonly IUnitOfWorkManager _unitOfWorkManager;
 
-    public UnitOfWorkTestPage(TestUnitOfWorkConfig testUnitOfWorkConfig)
+    private IUnitOfWork CurrentUnitOfWork => _unitOfWorkManager.Current;
+
+    public UnitOfWorkTestPage(TestUnitOfWorkConfig testUnitOfWorkConfig, IUnitOfWorkManager unitOfWorkManager)
     {
         _testUnitOfWorkConfig = testUnitOfWorkConfig;
+        _unitOfWorkManager = unitOfWorkManager;
     }
 
     public IActionResult OnGetRequiresUow()

@@ -6,18 +6,6 @@
     }
   },
   "packages": {
-    "Volo.Abp.PermissionManagement.Blazor": {
-      "path": "src/Volo.Abp.PermissionManagement.Blazor/Volo.Abp.PermissionManagement.Blazor.abppkg",
-      "folder": "src"
-    },
-    "Volo.Abp.PermissionManagement.Blazor.Server": {
-      "path": "src/Volo.Abp.PermissionManagement.Blazor.Server/Volo.Abp.PermissionManagement.Blazor.Server.abppkg",
-      "folder": "src"
-    },
-    "Volo.Abp.PermissionManagement.Blazor.WebAssembly": {
-      "path": "src/Volo.Abp.PermissionManagement.Blazor.WebAssembly/Volo.Abp.PermissionManagement.Blazor.WebAssembly.abppkg",
-      "folder": "src"
-    },
     "Volo.Abp.PermissionManagement.HttpApi": {
       "path": "src/Volo.Abp.PermissionManagement.HttpApi/Volo.Abp.PermissionManagement.HttpApi.abppkg",
       "folder": "src"

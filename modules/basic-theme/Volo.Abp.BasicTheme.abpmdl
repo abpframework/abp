@@ -6,29 +6,5 @@
     }
   },
   "packages": {
-    "Volo.Abp.AspNetCore.Components.Server.BasicTheme": {
-      "path": "src/Volo.Abp.AspNetCore.Components.Server.BasicTheme/Volo.Abp.AspNetCore.Components.Server.BasicTheme.abppkg",
-      "folder": "src"
-    },
-    "Volo.Abp.AspNetCore.Components.Web.BasicTheme": {
-      "path": "src/Volo.Abp.AspNetCore.Components.Web.BasicTheme/Volo.Abp.AspNetCore.Components.Web.BasicTheme.abppkg",
-      "folder": "src"
-    },
-    "Volo.Abp.AspNetCore.Components.WebAssembly.BasicTheme": {
-      "path": "src/Volo.Abp.AspNetCore.Components.WebAssembly.BasicTheme/Volo.Abp.AspNetCore.Components.WebAssembly.BasicTheme.abppkg",
-      "folder": "src"
-    },
-    "Volo.Abp.AspNetCore.Components.Server.MudBlazorBasicTheme": {
-      "path": "src/Volo.Abp.AspNetCore.Components.Server.MudBlazorBasicTheme/Volo.Abp.AspNetCore.Components.Server.MudBlazorBasicTheme.abppkg",
-      "folder": "src"
-    },
-    "Volo.Abp.AspNetCore.Components.Web.MudBlazorBasicTheme": {
-      "path": "src/Volo.Abp.AspNetCore.Components.Web.MudBlazorBasicTheme/Volo.Abp.AspNetCore.Components.Web.MudBlazorBasicTheme.abppkg",
-      "folder": "src"
-    },
-    "Volo.Abp.AspNetCore.Components.WebAssembly.MudBlazorBasicTheme": {
-      "path": "src/Volo.Abp.AspNetCore.Components.WebAssembly.MudBlazorBasicTheme/Volo.Abp.AspNetCore.Components.WebAssembly.MudBlazorBasicTheme.abppkg",
-      "folder": "src"
-    }
   }
 }

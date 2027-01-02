@@ -1,12 +1,12 @@
 ﻿using System;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Volo.Abp.AspNetCore.Mvc.UI.RazorPages;
+using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace Volo.Abp.AspNetCore.Mvc.Authorization;
 
 [Authorize]
-public class AuthTestPage : AbpPageModel
+public class AuthTestPage : PageModel
 {
     public static Guid FakeUserId { get; } = Guid.NewGuid();
 

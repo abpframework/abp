@@ -1,11 +1,11 @@
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
-using Volo.Abp.AspNetCore.Mvc.UI.RazorPages;
+using Microsoft.AspNetCore.Mvc.RazorPages;
 using Volo.Abp.Authorization;
 
 namespace Volo.Abp.AspNetCore.Mvc.ExceptionHandling;
 
-public class ExceptionTestPage : AbpPageModel
+public class ExceptionTestPage : PageModel
 {
     public void OnGetUserFriendlyException_void()
     {

@@ -62,18 +62,6 @@
     "MyCompanyName.MyProjectName.Host.Shared": {
       "path": "host/MyCompanyName.MyProjectName.Host.Shared/MyCompanyName.MyProjectName.Host.Shared.abppkg",
       "folder": "host"
-    },
-    "MyCompanyName.MyProjectName.Blazor": {
-      "path": "src/MyCompanyName.MyProjectName.Blazor/MyCompanyName.MyProjectName.Blazor.abppkg",
-      "folder": "src"
-    },
-    "MyCompanyName.MyProjectName.Blazor.Server": {
-      "path": "src/MyCompanyName.MyProjectName.Blazor.Server/MyCompanyName.MyProjectName.Blazor.Server.abppkg",
-      "folder": "src"
-    },
-    "MyCompanyName.MyProjectName.Blazor.WebAssembly": {
-      "path": "src/MyCompanyName.MyProjectName.Blazor.WebAssembly/MyCompanyName.MyProjectName.Blazor.WebAssembly.abppkg",
-      "folder": "src"
     }
   }
 }
