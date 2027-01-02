@@ -32,7 +32,6 @@ if ($full -eq "-f")
 		"../templates/module/aspnet-core",
 		"../templates/app/aspnet-core",
 		"../templates/console",
-		"../templates/app-nolayers/aspnet-core",
 		"../source-code"
 	)
 	if ($env:OS -eq "Windows_NT") {

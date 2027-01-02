@@ -89,6 +89,8 @@ public class NewCommand : ProjectCreationCommandBase, IConsoleCommand, ITransien
             template = (await TemplateInfoProvider.GetDefaultAsync()).Name;
         }
 
+        TemplateAvailabilityChecker.Check(template, projectName, commandLineArgs);
+
         var isTiered = commandLineArgs.Options.ContainsKey(Options.Tiered.Long);
         if (isTiered)
         {
